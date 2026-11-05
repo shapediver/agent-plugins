@@ -5,8 +5,8 @@ description: >
   the ready-made configurator UI. Routes to the correct App Builder strategy:
   iframe embedding (zero code), App Builder with optional custom theme, or
   forking the open-source React app. Activate when the user mentions App
-  Builder, embedding a ShapeDiver model, or wants to use ShapeDiver without
-  writing custom Viewer API code.
+  Builder, embedding a ShapeDiver model, building an App Builder app in
+  Grasshopper, or wants to use ShapeDiver without writing custom Viewer API code.
 license: MIT
 ---
 
@@ -40,12 +40,17 @@ confirm it directly. If ambiguous, ask.
 | **Iframe**      | 1/5           | Fastest path. Paste an iframe snippet, done.                      | `shapediver-appbuilder-iframe` |
 | **App Builder** | 2/5           | Use the App Builder directly, optionally with a custom theme.     | `shapediver-appbuilder-theme`  |
 | **Fork**        | 3/5           | Custom React components while keeping App Builder infrastructure. | `shapediver-appbuilder-fork`   |
+| **Grasshopper** | Authoring     | Build or change the app skeleton in Grasshopper with App Builder components, through Rhino MCP. | `shapediver-appbuilder-grasshopper` |
 
 **Decision guide:**
 
 - "I just want my model on a page" → **Iframe**.
 - "I want to match my brand (colors, fonts, logo)" → **App Builder + Theme**.
 - "I need custom panels, components, or backend integrations" → **Fork**.
+- "I want to build or change the App Builder app (containers, widgets, toolbar, parameter
+  controls) inside Grasshopper, with Rhino open" → **Grasshopper**. This authors the
+  app inside the model. If the user also needs iframe embedding or a theme, finish the
+  Grasshopper work first, then return here for the delivery strategy.
 - Need programmatic control over viewport, camera, or custom materials? → The App Builder
   is not the right path. Use the `shapediver-viewer` skill instead.
 
@@ -73,6 +78,13 @@ Collect the required information for the chosen strategy before handing off.
 - [ ] **Slug or full App Builder URL** (or `ticket` + `modelViewUrl`).
 - [ ] Description of custom UI components or backend integrations needed.
 
+#### Grasshopper
+
+- [ ] Rhino is open and McNeel's Rhino MCP is connected (the sub-skill checks this).
+- [ ] Description of the app to build: containers, widgets, which parameters to expose.
+- [ ] Whether the user names `staging` or `development` as the App Builder ref. Otherwise
+      the latest release is used. No slug is needed to author the definition.
+
 **Checkpoint:** All required items for the chosen strategy are collected.
 
 ### Step 3: Hand Off
@@ -82,6 +94,7 @@ Read the corresponding skill before writing any code:
 - **Iframe:** Read `shapediver-appbuilder-iframe`.
 - **App Builder (with optional theme):** Read `shapediver-appbuilder-theme`.
 - **Fork:** Read `shapediver-appbuilder-fork`.
+- **Grasshopper:** Read `shapediver-appbuilder-grasshopper`.
 
 **Checkpoint:** You have read the sub-skill file and are now following its workflow.
 

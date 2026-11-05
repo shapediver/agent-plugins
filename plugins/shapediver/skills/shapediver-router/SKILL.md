@@ -3,7 +3,7 @@ name: shapediver-router
 description: >
   Use this skill at the start of any ShapeDiver or 3D configurator project.
   Guides the user through choosing an integration strategy — App Builder iframe,
-  App Builder theme/fork, Viewer V3 API, Platform Backend, Geometry Backend, or
+  App Builder theme/fork/Grasshopper authoring, Viewer V3 API, Platform Backend, Geometry Backend, or
   combined Platform+Geometry workflows — and gathers the required credentials
   (ticket, modelViewUrl) and model metadata before handing off to the correct
   implementation skill. Activate whenever the user mentions ShapeDiver,
@@ -63,7 +63,7 @@ Present these options to the user **only if they haven't already decided** on an
 
 | Integration Path | Customization | Best For                                                                 | Skill File                                 |
 | :--------------- | :------------ | :----------------------------------------------------------------------- | :----------------------------------------- |
-| **App Builder**  | 1–3/5         | Iframe, custom theme, or fork — guided by the App Builder router.        | `shapediver-appbuilder`                    |
+| **App Builder**  | 1–3/5         | Iframe, custom theme, fork, or authoring the app in Grasshopper — guided by the App Builder router. | `shapediver-appbuilder`                    |
 | **Viewer 3 API** | 5/5           | Full creative control — custom layout, interactions, drawing tools, etc. | `shapediver-viewer`                        |
 | **Platform Backend** | Control plane | Auth, models, users, orgs, domains, saved states, sharing, tokens, logs. | `shapediver-platform-backend`              |
 | **Geometry SDK** | Headless      | Pure backend/runtime computations when `modelViewUrl` and GB credentials are already known. | `shapediver-geometry-backend` |
@@ -72,6 +72,7 @@ Present these options to the user **only if they haven't already decided** on an
 **Decision Guide:**
 
 - "Do you want to use ShapeDiver's ready-made UI (iframe, themed, or forked)?" → **App Builder**.
+- "Do you want to build or change the App Builder app itself inside Grasshopper (App Builder components, Rhino open)?" → **App Builder**, then the Grasshopper sub-skill.
 - "Do you need complete control over the UI, interactions, or layout?" → **Viewer 3 API**.
 - "Do you need to manage Platform resources such as domains, saved states, sharing, users, or API tokens?" → **Platform Backend**.
 - "Do you only need Platform-side model lookup, embedding/backend ticket retrieval, or Geometry Backend JWT issuance, but not the runtime computation itself?" → **Platform Backend**.
@@ -87,7 +88,8 @@ Once a strategy is selected, you **must** collect the following before proceedin
 ### Checklist A: App Builder
 
 - [ ] **Slug or full App Builder URL** (e.g., `https://www.shapediver.com/app/builder/v1/main/latest/?slug=my-model`).
-- [ ] Customization needs (iframe only? branding? custom components?).
+      Not needed when the task is authoring the app in Grasshopper.
+- [ ] Customization needs (iframe only? branding? custom components? authoring in Grasshopper?).
 
 ### Checklist B: Viewer 3 API
 
@@ -167,7 +169,7 @@ Never skip either step. The handoff announcement is a required part of the respo
 
 Skill mapping:
 
-- **App Builder (iframe, theme, or fork):** Tell the user you will now read the `shapediver-appbuilder` skill (or the specific sub-skill: `shapediver-appbuilder-iframe`, `shapediver-appbuilder-theme`, or `shapediver-appbuilder-fork` if the sub-strategy is already clear). Then read it — it will guide the user to the right sub-strategy.
+- **App Builder (iframe, theme, fork, or Grasshopper authoring):** Tell the user you will now read the `shapediver-appbuilder` skill (or the specific sub-skill: `shapediver-appbuilder-iframe`, `shapediver-appbuilder-theme`, `shapediver-appbuilder-fork`, or `shapediver-appbuilder-grasshopper` if the sub-strategy is already clear). Then read it — it will guide the user to the right sub-strategy.
 - **Viewer 3 API:** Tell the user you will now read the `shapediver-viewer` skill, then read it. It contains **critical rules (1–11)** at the top that must be followed — they prevent the most common LLM code generation errors. Interaction features (selection, drag, drawing tools, gumball) are included as references within the viewer skill.
 - **Platform Backend:** Tell the user you will now read the `shapediver-platform-backend` skill, then read it.
 - **Geometry SDK:** Tell the user you will now read the `shapediver-geometry-backend` skill, then read it.
@@ -193,6 +195,9 @@ workflow end-to-end** before delivering. This step applies to all strategies.
      calls `customize()`.
    - If they asked for an export download → `export.request()` is called and the result is
      downloaded.
+   - If they asked to author an App Builder app in Grasshopper → the work is a canvas
+     edit, not a code file. Follow the Verify steps of `shapediver-appbuilder-grasshopper`
+     instead of the runnable-artifact and browser-test items below.
    - If they asked for an iframe embed → the domain setup prerequisites are mentioned and
      the `<iframe>` tag is correct.
    - If they asked for Platform resource management → the response stays on the Platform side and does not invent Geometry runtime steps.

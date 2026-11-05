@@ -40,6 +40,10 @@
         "should_trigger": true
     },
     {
+        "query": "use the Rhino MCP to add a ShapeDiver App Builder toolbar to my Grasshopper definition",
+        "should_trigger": true
+    },
+    {
         "query": "How do I create a Grasshopper definition from scratch?",
         "should_trigger": false
     },

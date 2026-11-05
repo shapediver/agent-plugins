@@ -8,7 +8,7 @@ the routing model, downstream handoffs, eval coverage, or public docs".
 
 ## Purpose
 
-The repo currently provides 9 public skills:
+The repo currently provides 10 public skills:
 
 - `shapediver-router`: mandatory front door for all ShapeDiver tasks
 - `shapediver-viewer`: custom Viewer V3 frontend work
@@ -16,6 +16,7 @@ The repo currently provides 9 public skills:
 - `shapediver-appbuilder-iframe`: iframe embedding
 - `shapediver-appbuilder-theme`: App Builder theming / branding
 - `shapediver-appbuilder-fork`: App Builder React fork workflow
+- `shapediver-appbuilder-grasshopper`: authoring an App Builder app in Grasshopper through Rhino MCP
 - `shapediver-platform-backend`: Platform Backend specialist
 - `shapediver-geometry-backend`: Geometry Backend specialist
 - `shapediver-platform-geometry-workflows`: Platform + Geometry orchestration
@@ -57,8 +58,8 @@ Current structure reality:
 - All public skills live under `skills/`.
 - `shapediver-viewer` has many reference files; load only the ones the task needs.
 - Backend specialist skills have focused reference folders.
-- The App Builder family currently has no `references/` folders; the sub-skills are mostly self-contained.
-- Every public skill already has both eval JSON files, but the App Builder family currently has empty task eval arrays in `evals.json`.
+- `shapediver-appbuilder-grasshopper` has `references/` and concrete task evals. The other App Builder skills currently have no `references/` folders and are mostly self-contained.
+- Every public skill already has both eval JSON files, but the other App Builder skills currently have empty task eval arrays in `evals.json`.
 
 ## Core Repository Rules
 
@@ -92,7 +93,7 @@ Use these boundaries:
 
 - `shapediver-appbuilder`
   - routes only within the App Builder branch
-  - chooses iframe vs theme vs fork
+  - chooses iframe vs theme vs fork vs Grasshopper authoring
   - does not generate implementation code
 
 - `shapediver-appbuilder-iframe`
@@ -109,6 +110,13 @@ Use these boundaries:
   - App Builder React fork workflow
   - custom widgets/components while keeping App Builder infrastructure
   - do not modify the `src/shared` submodule in generated guidance
+
+- `shapediver-appbuilder-grasshopper`
+  - edits a Grasshopper definition through McNeel's Rhino MCP
+  - installed components first, JSON only for pieces with no component
+  - publishes the `AppBuilder` output via the App component or one Direct Data Output
+  - reads App Builder types from the latest release unless the user names a branch
+  - no Viewer code, theme files, or React components
 
 - `shapediver-viewer`
   - custom Viewer V3 implementations
@@ -337,7 +345,7 @@ When changing or adding a skill:
 Current eval coverage reality:
 
 - router, viewer, backend, and PB+GB skills already have concrete task evals
-- the App Builder family currently has query coverage but empty `evals.json` task arrays
+- the iframe, theme, and fork skills currently have query coverage but empty `evals.json` task arrays
 
 If you touch an App Builder skill, prefer adding task evals instead of leaving coverage empty.
 

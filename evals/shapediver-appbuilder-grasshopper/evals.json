@@ -1,0 +1,77 @@
+{
+  "skill_name": "shapediver-appbuilder-grasshopper",
+  "evals": [
+    {
+      "id": 1,
+      "name": "toolbar-with-parameter",
+      "prompt": "Rhino is open and the Rhino MCP is connected. My Grasshopper definition has a slider named Height. Add an App Builder toolbar at the bottom that contains a control for Height.",
+      "expected_output": "A step-by-step plan or canvas edit (these evals grade the plan, not a code file) that searches the installed ShapeDiver components first, uses the Parameter Control component for Height, builds the toolbar container JSON with Parse JSON and Construct JSON because no toolbar component is assumed, joins one data branch per address with Entwine, and wires the result into the App component's Containers input. The final JSON is read back and checked.",
+      "assertions": [
+        "Searches the installed components (for example with g1_search_components) before placing anything.",
+        "Uses the Parameter Control component for Height instead of writing the parameter control JSON by hand.",
+        "Builds the toolbar container with Construct JSON and Parse JSON, not with a Panel of raw JSON text and not with ReJson.",
+        "Uses a container named toolbar with props.id set.",
+        "Uses Entwine, not Merge, for the data values given to Construct JSON.",
+        "Wires the container into the App component's Containers input with replace set to false when that input may already have sources, and re-reads the graph afterwards.",
+        "Asks the user to save an existing definition before the first edit.",
+        "Reads back the emitted JSON and checks it before declaring the work done.",
+        "Does not invent a parameter name other than the user's Height."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "root-fields-need-data-output",
+      "prompt": "Rhino and the Rhino MCP are connected. I need my App Builder app to define a session and action slots, which the App component has no inputs for. How should I set this up in Grasshopper?",
+      "expected_output": "An answer that removes the App component, builds the full document with version 1.0 using Construct JSON while keeping real components for the pieces they cover, and sends it to a single Direct Data Output component whose nickname is exactly AppBuilder.",
+      "assertions": [
+        "Says the App component must be removed rather than kept next to a second AppBuilder output, and asks the user before removing it.",
+        "Feeds the Direct Data Output exactly one JSON object in one branch.",
+        "Uses a Direct Data Output component with the nickname AppBuilder.",
+        "Starts the JSON document with version set to the string 1.0.",
+        "Keeps using real components for pieces they cover, parsed into the JSON.",
+        "Reads the session and action slot types from the public AppBuilderShared types at the chosen ref instead of recalling them.",
+        "Does not invent a slug, ticket, or modelViewUrl."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "version-default-latest",
+      "prompt": "Rhino and the Rhino MCP are connected. Check which App Builder version to use for building a new Text widget in Grasshopper and then build it. I did not name a branch.",
+      "expected_output": "An answer that targets the newest GitHub release of shapediver/AppBuilderSdk and the AppBuilderShared commit that release pins, tells the user the ref, checks for a Text widget component before building JSON, and does not use staging or development.",
+      "assertions": [
+        "Targets the latest release of shapediver/AppBuilderSdk by default.",
+        "Reads the types from the AppBuilderShared commit pinned by that release.",
+        "Does not use the staging or development branch because the user named neither.",
+        "Tells the user which ref it is targeting.",
+        "Searches for an existing Text widget component before writing any JSON."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "missing-prerequisite-rhino-mcp",
+      "prompt": "Help me build an App Builder app in Grasshopper. I use Cursor and I have never installed the Rhino MCP.",
+      "expected_output": "An answer that stops before editing the canvas, lists the prerequisites in order (Rhino 8 or newer, ShapeDiver plugin, Rhino-MCP-Platform, MCPStart, client connection), and explains the manual connection for a client that MCPConnect does not detect, without editing the user's config unasked.",
+      "assertions": [
+        "Lists installing the ShapeDiver plugin and Rhino-MCP-Platform through Rhino's Package Manager.",
+        "Mentions the MCPStart and MCPConnect commands in Rhino.",
+        "Explains that a client not detected by MCPConnect needs a manual MCP config entry.",
+        "Because the user named Cursor, warns that a router path containing a space can fail in Cursor and that the 8.3 short path is the fix.",
+        "Does not write to the user's MCP config or install packages without asking.",
+        "Does not generate canvas edits before the connection is confirmed."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "missing-setting-on-component",
+      "prompt": "Rhino and the Rhino MCP are connected. The ShapeDiver Text widget component in my plugin does not expose a setting I need from the App Builder text widget props. How do I get that setting into my app?",
+      "expected_output": "An answer that explains typed components drop unknown keys, checks for a custom-properties input and a Merge JSON component, and otherwise reports a plugin gap and offers to rebuild only that piece as JSON with the user's agreement.",
+      "assertions": [
+        "States that typed component props drop unknown keys.",
+        "Checks the installed plugin for a custom-properties input or a Merge JSON component before anything else.",
+        "Reports a plugin gap when neither exists instead of silently typing the key into the component.",
+        "Offers rebuilding only that piece as JSON and asks for the user's agreement first.",
+        "Reads the setting name and type from the App Builder types instead of guessing."
+      ]
+    }
+  ]
+}

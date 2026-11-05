@@ -71,10 +71,11 @@ the chat slash menu.
 | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
 | [`shapediver-router`](skills/shapediver-router/SKILL.md)                       | Entry point for all ShapeDiver projects. Identifies integration strategy and gathers credentials. |
 | [`shapediver-viewer`](skills/shapediver-viewer/SKILL.md)                       | Viewer V3 API for custom 3D configurators, including interaction features (CDN, NPM, React).      |
-| [`shapediver-appbuilder`](skills/shapediver-appbuilder/SKILL.md)               | App Builder router — guides to iframe, theme, or fork strategy.                                   |
+| [`shapediver-appbuilder`](skills/shapediver-appbuilder/SKILL.md)               | App Builder router — guides to iframe, theme, fork, or Grasshopper authoring.                      |
 | [`shapediver-appbuilder-iframe`](skills/shapediver-appbuilder-iframe/SKILL.md) | App Builder iframe embedding — fastest path, zero code.                                           |
 | [`shapediver-appbuilder-theme`](skills/shapediver-appbuilder-theme/SKILL.md)   | App Builder with optional custom theme (colors, fonts, logo).                                     |
 | [`shapediver-appbuilder-fork`](skills/shapediver-appbuilder-fork/SKILL.md)     | Fork the open-source App Builder React app for custom components.                                 |
+| [`shapediver-appbuilder-grasshopper`](skills/shapediver-appbuilder-grasshopper/SKILL.md) | Author an App Builder app in Grasshopper with the ShapeDiver components through McNeel's Rhino MCP. Uses components first and JSON only for missing pieces. |
 | [`shapediver-platform-backend`](skills/shapediver-platform-backend/SKILL.md)   | Platform Backend API/SDK: authentication, models, users, organizations, domains, saved states, API tokens, sharing, and Geometry Backend token requests. |
 | [`shapediver-geometry-backend`](skills/shapediver-geometry-backend/SKILL.md)   | Geometry Backend SDKs for TypeScript, Python, and PHP: sessions, outputs, exports, file parameters, tickets/JWTs, and modelViewUrl. |
 | [`shapediver-platform-geometry-workflows`](skills/shapediver-platform-geometry-workflows/SKILL.md) | Combined Platform Backend + Geometry Backend orchestration: slug/id/account credentials to runtime metadata, compute/export, upload/publish, and GB analytics flows. |
@@ -113,6 +114,14 @@ skills/
 │   └── SKILL.md
 ├── shapediver-appbuilder-fork/
 │   └── SKILL.md
+├── shapediver-appbuilder-grasshopper/
+│   ├── SKILL.md
+│   ├── evals/
+│   │   ├── evals.json
+│   │   └── eval_queries.json
+│   └── references/
+│       ├── prerequisites.md
+│       └── grasshopper-recipes.md
 ├── shapediver-platform-backend/
 │   ├── SKILL.md
 │   ├── evals/

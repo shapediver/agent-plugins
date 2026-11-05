@@ -32,6 +32,10 @@
         "should_trigger": true
     },
     {
+        "query": "I want to build my App Builder app inside Grasshopper with the ShapeDiver components and the Rhino MCP",
+        "should_trigger": true
+    },
+    {
         "query": "I need full custom code control over my ShapeDiver 3D viewer with JavaScript",
         "should_trigger": false
     },
