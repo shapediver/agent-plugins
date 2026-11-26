@@ -291,7 +291,7 @@ Work packages and pull-request order: [M0 implementation plan](m0-implementation
 
 ### M1 · Local server with account access (about 3–4 weeks, no platform work required)
 
-- TypeScript MCP server (official MCP SDK, ShapeDiver Platform and Geometry Backend SDKs), stdio, bundled build, read-only M1 tools.
+- TypeScript MCP server (official MCP SDK; one small typed fetch client for both ShapeDiver APIs, because the ShapeDiver SDKs call the global `fetch` and cannot be routed through the egress guard), stdio, bundled build, read-only M1 tools. Compute and export use short-lived `group.view` and `group.export` tokens; analysis uses `group.analytics`.
 - Credentials from environment only (methods A and B); the server stores none.
 - Local compute target (only `127.0.0.1` in the local port range; one request at a time per document), version resources.
 - The act skill `shapediver-models` for the lookup, compute and export tools, with the credit impact of each compute or export.
@@ -304,7 +304,8 @@ Work packages and pull-request order: [M0 implementation plan](m0-implementation
 - Analytics references in `shapediver-geometry-backend` and `shapediver-platform-backend` (computation log, session analytics, credit metrics, `group.analytics` tokens). They are the one home for the field meanings and quirks that `shapediver-model-insights` links to.
 - To verify with a non-admin key at the start of M1: which scopes and plans allow a `group.analytics` token; whether `strict_limit=true` returns full pages of 100 log records; how long the computation log is kept (about two months observed).
 - Client-specific prompts and packaging per delta (Claude `userConfig`, `.mcpb` and status hook; Antigravity configuration variables if verified).
-- Optional platform work: "Create key for AI assistants" preset.
+- Platform work needed: an OAuth client id for the MCP server's password grant (the server ships with an empty `SHAPEDIVER_MCP_CLIENT_ID` and reports "OAuth client not configured" until one is registered). Optional: the "Create key for AI assistants" preset.
+- Release workflow: builds `server/index.mjs`, commits it on the `vX.Y.Z` tag, packs and signs the `.mcpb`.
 
 **Dependencies on other teams:** the Grasshopper plugin items that the local compute target and the version resources need: a release with local compute (PR #701 is in `dev`); a Rhino command to start and stop it; a discovery file per served document (port, ticket, document path); the capability manifest and version notes in the Yak package; `/capabilities` and `/guide` routes; fixes for the two open Bugbot findings (409 instead of 404 for a closed session, baked blocks left after a failed export). Until that release ships, the local compute target is built and tested against `dev` builds, and the local-compute part of the exit waits for the release.
 
@@ -435,6 +436,7 @@ Shared open questions (client-specific ones are in each delta):
 - [x] Repository visibility? → Private until the M0 release, public at release.
 - [ ] How are OAuth clients and redirect URIs registered on the platform today? (The backend and frontend repos returned 403 to me.)
 - [ ] Platform OAuth timeline, now gating every non-Claude client.
+- [ ] Which OAuth client id does the MCP server use for the password grant? It needs one registered on the platform before any account tool works.
 - [ ] Which scopes and plans let an ordinary key get a `group.analytics` token? (Credit metrics need `user-model-sessions-read` or `organization-model-sessions-read`.) Are API tokens available on every plan?
 - [ ] How long does the Geometry Backend keep the computation log (about two months observed) and session analytics, and can that be documented?
 - [ ] Is upload and publish in scope for the first release with account access, or read-only first?
