@@ -1,5 +1,8 @@
 # AGENTS.md
 
+> This guide came from `shapediver/agent-skills`. In this repository the main plan
+> (`docs/plan/main-plan.md`) and `AGENTS.md` take precedence where they differ.
+
 Guidance for AI agents working in this repository.
 
 This repository contains ShapeDiver-focused Agent Skills. Most work here is not
@@ -34,32 +37,44 @@ The current topology is:
 
 Use these sources in this order:
 
-1. The relevant `skills/<skill>/SKILL.md`
+1. The relevant `plugins/shapediver/skills/<skill>/SKILL.md`
 2. Skill-local `references/*.md` for that skill
 3. Related neighboring skills when the boundary or handoff is relevant
-4. `scripts/get-model-info.js` for the real helper behavior
-5. `README.md` and `EVALS.md` for public positioning and eval workflow
+4. `plugins/shapediver/skills/shapediver-router/SKILL.md` (Step 4) for identifiers and credentials; there is no helper script
+5. `README.md` and `evals/EVALS.md` for public positioning and eval workflow
 
 ## Repo Layout
 
 Main files and directories:
 
-- `skills/<skill-name>/SKILL.md`: skill entrypoint and source of truth for role boundaries
-- `skills/<skill-name>/references/*.md`: deeper material when that skill uses progressive disclosure
-- `skills/<skill-name>/evals/eval_queries.json`: trigger/classification evals
-- `skills/<skill-name>/evals/evals.json`: task/code evals
+- `plugins/shapediver/skills/<skill-name>/SKILL.md`: skill entrypoint and source of truth for role boundaries
+- `plugins/shapediver/skills/<skill-name>/references/*.md`: deeper material when that skill uses progressive disclosure
+- `evals/<skill-name>/eval_queries.json`: trigger/classification evals
+- `evals/<skill-name>/evals.json`: task/code evals
 - `README.md`: public skill inventory and high-level structure
-- `EVALS.md`: eval workflow and script usage
-- `scripts/get-model-info.js`: shared PB -> GB metadata helper
-- `scripts/execute-evals.js`, `scripts/run-evals.js`, `scripts/grade-evals.js`: eval tooling
+- `evals/EVALS.md`: eval workflow and script usage
+- `evals/tools/execute-evals.js`, `evals/tools/run-evals.js`, `evals/tools/grade-evals.js`: eval tooling
 
 Current structure reality:
 
-- All public skills live under `skills/`.
+- All public skills live under `plugins/shapediver/skills/`. Their evals live under `evals/<skill-name>/`, outside the skill folder.
 - `shapediver-viewer` has many reference files; load only the ones the task needs.
 - Backend specialist skills have focused reference folders.
 - `shapediver-appbuilder-grasshopper` has `references/` and concrete task evals. The other App Builder skills currently have no `references/` folders and are mostly self-contained.
 - Every public skill already has both eval JSON files, but the other App Builder skills currently have empty task eval arrays in `evals.json`.
+
+## Skill kinds
+
+Every ShapeDiver request starts at `shapediver-router`, which decides one kind per request. A request with parts of two kinds is handled in order, one skill per part.
+
+- **Setup:** install or connect the plugin, the ShapeDiver account or Rhino MCP, or check that connection. Goes to `shapediver-setup`.
+- **Act:** the assistant does something now with the user's own account, models or open Grasshopper document, through MCP tools or Rhino MCP. Goes to the act skill for that task.
+- **Build:** software or configuration the user runs themselves. Goes to the build skill for that area; the assistant writes code and never acts on the account for the user.
+
+Rules that keep this unambiguous:
+
+- **Descriptions name the neighbour.** Each skill description says when to use it and which skill takes the other kind of request.
+- **One home per API fact.** Endpoints, fields, units, limits and known quirks live once, in a reference file of the build skill for that API. Act skills link to those files instead of copying them.
 
 ## Core Repository Rules
 
@@ -73,12 +88,12 @@ When editing an existing `SKILL.md`:
 
 This is especially important for:
 
-- `skills/shapediver-router/SKILL.md`
-- `skills/shapediver-viewer/SKILL.md`
-- `skills/shapediver-appbuilder/SKILL.md`
-- `skills/shapediver-appbuilder-iframe/SKILL.md`
-- `skills/shapediver-appbuilder-theme/SKILL.md`
-- `skills/shapediver-appbuilder-fork/SKILL.md`
+- `plugins/shapediver/skills/shapediver-router/SKILL.md`
+- `plugins/shapediver/skills/shapediver-viewer/SKILL.md`
+- `plugins/shapediver/skills/shapediver-appbuilder/SKILL.md`
+- `plugins/shapediver/skills/shapediver-appbuilder-iframe/SKILL.md`
+- `plugins/shapediver/skills/shapediver-appbuilder-theme/SKILL.md`
+- `plugins/shapediver/skills/shapediver-appbuilder-fork/SKILL.md`
 
 ### 2. Keep one role per skill
 
@@ -218,44 +233,17 @@ still expect the same prerequisites.
 
 ## High-Value Repo-Specific Gotchas
 
-### Helper script behavior
+### Identifiers and credentials
 
-The shared helper command is:
+There is no helper script. The router gathers only non-secret identifiers (a slug, a model view URL, or an embedding ticket for browser use). When the account is connected, the read-only lookup tools fill them in.
 
-```bash
-node scripts/get-model-info.js <accessKeyId> <accessKeySecret> <slug>
-```
+Generated code reads credentials from the environment only:
 
-Do not reverse the argument order.
+- `SHAPEDIVER_ACCESS_KEY_ID`
+- `SHAPEDIVER_ACCESS_KEY_SECRET`
+- `SHAPEDIVER_PLATFORM_URL`
 
-When called from a skill directory, the common relative form is:
-
-```bash
-node ../../scripts/get-model-info.js <accessKeyId> <accessKeySecret> <slug>
-```
-
-What the script actually does today:
-
-- authenticates to the Platform Backend
-- fetches model data including embedding ticket, backend ticket, backend system, access domains, and a GB access token
-- uses the returned GB JWT/token plus model `guid` to open a metadata session on the Geometry Backend
-- closes that session after reading metadata
-- outputs structured JSON with:
-  - `model.ticket`
-  - `model.backendTicket`
-  - `model.modelViewUrl`
-  - `model.allowedDomains`
-  - `parameters`
-  - `outputs`
-  - `exports`
-
-Important implications:
-
-- it is a PB -> GB bridge helper, not a general-purpose client
-- it auto-installs its npm dependencies on first run
-- use `ticket` + `modelViewUrl` for Viewer/browser work
-- use `backendTicket` + `modelViewUrl` for headless/server-side work
-- use `allowedDomains` when local domain whitelisting matters
+Keys never go into the chat or onto command lines. Skills never ask the user to paste a key, and generated code never contains one.
 
 ### Viewer-specific traps
 
@@ -270,7 +258,7 @@ The Viewer skill currently encodes several hard requirements:
 - localhost whitelist check via `allowedDomains`
 
 If you change credential gathering or model metadata flow in `shapediver-viewer`,
-also inspect `shapediver-router` and `scripts/get-model-info.js`.
+also inspect `shapediver-router` (Step 4).
 
 ### App Builder-specific traps
 
@@ -315,9 +303,8 @@ For current repo work, use:
 - the relevant `SKILL.md`
 - that skill's `references/*.md`
 - neighboring skills that participate in the same handoff
-- `scripts/get-model-info.js` when metadata or credential flow matters
 - `README.md` for the public skill surface
-- `EVALS.md` plus per-skill eval files for coverage expectations
+- `evals/EVALS.md` plus per-skill eval files for coverage expectations
 
 When changing a boundary, compare all affected skills directly rather than relying on
 separate design notes.
@@ -337,8 +324,8 @@ the public-facing structure or positioning would otherwise become misleading.
 
 When changing or adding a skill:
 
-- update `evals/eval_queries.json`
-- update `evals/evals.json`
+- update `evals/<skill>/eval_queries.json`
+- update `evals/<skill>/evals.json`
 - keep trigger queries realistic, with both positive and negative cases
 - keep task evals concrete and assertion-based
 
@@ -352,17 +339,17 @@ If you touch an App Builder skill, prefer adding task evals instead of leaving c
 Useful commands:
 
 ```bash
-node scripts/execute-evals.js all 1 --dry-run
-node scripts/execute-evals.js all 1 --skill <skill-name>
+node evals/tools/execute-evals.js all 1 --dry-run
+node evals/tools/execute-evals.js all 1 --skill <skill-name>
 ```
 
 If you only need to sanity-check JSON:
 
 ```bash
-node -e "JSON.parse(require('fs').readFileSync('skills/<skill>/evals/evals.json','utf8')); JSON.parse(require('fs').readFileSync('skills/<skill>/evals/eval_queries.json','utf8')); console.log('ok')"
+node -e "JSON.parse(require('fs').readFileSync('evals/<skill>/evals.json','utf8')); JSON.parse(require('fs').readFileSync('evals/<skill>/eval_queries.json','utf8')); console.log('ok')"
 ```
 
-Read `EVALS.md` before changing the eval workflow itself.
+Read `evals/EVALS.md` before changing the eval workflow itself.
 
 ## Editing Conventions
 
@@ -383,10 +370,9 @@ Before finishing a change, verify:
 1. The changed skill boundaries still match the current routing model.
 2. No renamed or removed skill is still referenced in:
    - `README.md`
-   - `skills/*/SKILL.md`
-   - `skills/*/evals/*.json`
-3. Helper script usage still matches:
-   - `node scripts/get-model-info.js <accessKeyId> <accessKeySecret> <slug>`
+   - `plugins/shapediver/skills/*/SKILL.md`
+   - `evals/*/*.json`
+3. Credentials: skills and generated code read only the `SHAPEDIVER_*` environment variables; no key appears in text, examples or command lines.
 4. Model-specific values are never invented in new or edited skill text.
 5. New or changed eval JSON parses.
 6. `README.md` still matches the public skill surface.
