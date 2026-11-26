@@ -104,7 +104,7 @@ Ticket lifecycle rule:
 - that ticket is only usable after the Platform-side model exists and the Grasshopper file
   upload/check lifecycle has completed successfully.
 
-Scope choice:
+Scope choice (the names below are SDK enum members; REST bodies use the strings `"group.view"`, `"group.export"`, `"group.owner"`, `"group.analytics"`):
 
 - `GroupView`: metadata inspection and output computation,
 - `GroupExport`: export computation,

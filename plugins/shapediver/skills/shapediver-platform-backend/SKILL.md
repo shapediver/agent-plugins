@@ -143,6 +143,8 @@ const model = await client.models.get("MODEL_ID_OR_SLUG", [
 ]);
 ```
 
+Model token scopes are strings in REST bodies (`"group.view"`, `"group.export"`, `"group.owner"`, `"group.analytics"`) and enum members in the TypeScript SDK (`SdPlatformModelTokenScopes.GroupView`, `...GroupExport`, `...GroupOwner`, `...GroupAnalytics`).
+
 GB JWT/model token request:
 
 ```ts

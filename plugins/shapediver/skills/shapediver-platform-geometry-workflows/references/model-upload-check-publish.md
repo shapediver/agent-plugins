@@ -33,10 +33,7 @@ This workflow is different from ordinary runtime compute/export flows:
 
 ## Required Scopes
 
-For model upload/check/publish, request:
-
-- `GroupOwner`
-- `GroupView`
+For model upload/check/publish, request the SDK enum members `SdPlatformModelTokenScopes.GroupOwner` and `SdPlatformModelTokenScopes.GroupView`, which are the REST strings `"group.owner"` and `"group.view"`.
 
 Do not reuse an export-oriented token helper that only requests `GroupView` or
 `GroupView + GroupExport`.

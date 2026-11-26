@@ -138,6 +138,8 @@ Remember:
 
 ## API Token Create And Query
 
+API token scopes are hyphenated strings such as `"models-read"`, `"models-write"` and `"models-full"`; in the TypeScript SDK they are enum members such as `SdPlatformApiTokenScopes.ModelsWrite`.
+
 ```bash
 curl -X POST "${SHAPEDIVER_PLATFORM_URL:-https://app.shapediver.com}/api/v1/apitokens" \
   -H "Authorization: Bearer ${PLATFORM_ACCESS_TOKEN}" \
@@ -145,7 +147,7 @@ curl -X POST "${SHAPEDIVER_PLATFORM_URL:-https://app.shapediver.com}/api/v1/apit
   -H "Content-Type: application/json" \
   -d '{
     "description": "CI integration token",
-    "scope": ["models.write"],
+    "scope": ["models-write"],
     "valid_until": 1893456000
   }'
 ```
@@ -160,6 +162,8 @@ Warning:
 
 Use the Platform Backend to request Geometry Backend authorization tokens when strong
 authorization or scoped backend access is needed.
+
+Model token scopes are strings in REST bodies (`"group.view"`, `"group.export"`, `"group.owner"`, `"group.analytics"`) and enum members in the TypeScript SDK (`SdPlatformModelTokenScopes.GroupView`, `...GroupExport`, `...GroupOwner`, `...GroupAnalytics`).
 
 ```bash
 curl -X POST "${SHAPEDIVER_PLATFORM_URL:-https://app.shapediver.com}/api/v1/tokens" \

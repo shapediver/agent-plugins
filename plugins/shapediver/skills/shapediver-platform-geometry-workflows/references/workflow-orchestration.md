@@ -105,6 +105,8 @@ Default server-side rule:
 
 ## Scope Selection
 
+The names below are SDK enum members (`SdPlatformModelTokenScopes.GroupView` and so on). REST bodies use the strings `"group.view"`, `"group.export"`, `"group.owner"` and `"group.analytics"`.
+
 Request the minimum GB JWT scopes needed:
 
 - `GroupView`: inspect metadata or compute outputs,

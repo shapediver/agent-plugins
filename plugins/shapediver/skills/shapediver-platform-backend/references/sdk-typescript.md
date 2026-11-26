@@ -198,6 +198,8 @@ console.log(key_id, key_secret);
 
 ### Request A Geometry Backend JWT/Token
 
+Model token scopes are strings in REST bodies (`"group.view"`, `"group.export"`, `"group.owner"`, `"group.analytics"`) and enum members in the TypeScript SDK (`SdPlatformModelTokenScopes.GroupView`, `...GroupExport`, `...GroupOwner`, `...GroupAnalytics`).
+
 ```ts
 const token = await client.modelTokens.create({
   id: "PLATFORM_MODEL_ID",
