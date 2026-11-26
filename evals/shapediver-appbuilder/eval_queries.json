@@ -1,4 +1,4 @@
-﻿[
+[
     {
         "query": "I want to use the ShapeDiver App Builder for my model",
         "should_trigger": true
@@ -32,8 +32,12 @@
         "should_trigger": true
     },
     {
-        "query": "I want to build my App Builder app inside Grasshopper with the ShapeDiver components and the Rhino MCP",
+        "query": "I don't know whether to embed, theme or fork the App Builder for my configurator",
         "should_trigger": true
+    },
+    {
+        "query": "I want to build my App Builder app inside Grasshopper with the ShapeDiver components and the Rhino MCP",
+        "should_trigger": false
     },
     {
         "query": "I need full custom code control over my ShapeDiver 3D viewer with JavaScript",
@@ -65,6 +69,14 @@
     },
     {
         "query": "how do I upload my Grasshopper definition to ShapeDiver?",
+        "should_trigger": false
+    },
+    {
+        "query": "add a Height slider to my App Builder app in my open Grasshopper file",
+        "should_trigger": false
+    },
+    {
+        "query": "List my ShapeDiver models that use the App Builder.",
         "should_trigger": false
     }
 ]

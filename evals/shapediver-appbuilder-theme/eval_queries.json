@@ -28,6 +28,10 @@
         "should_trigger": true
     },
     {
+        "query": "make my App Builder app use our corporate blue and the Inter font",
+        "should_trigger": true
+    },
+    {
         "query": "embed my ShapeDiver model on my website using an iframe",
         "should_trigger": false
     },
@@ -57,6 +61,14 @@
     },
     {
         "query": "how do I upload my Grasshopper model to ShapeDiver?",
+        "should_trigger": false
+    },
+    {
+        "query": "add a Height slider to the App Builder app in my open Grasshopper file",
+        "should_trigger": false
+    },
+    {
+        "query": "check which of my ShapeDiver models have the App Builder enabled",
         "should_trigger": false
     }
 ]

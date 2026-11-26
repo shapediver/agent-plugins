@@ -32,6 +32,18 @@
     "should_trigger": true
   },
   {
+    "query": "write code that lists my ShapeDiver models",
+    "should_trigger": true
+  },
+  {
+    "query": "write code that fetches my organisation's ShapeDiver credit usage per month",
+    "should_trigger": true
+  },
+  {
+    "query": "write a cURL request that adds an embedding domain to a ShapeDiver model",
+    "should_trigger": true
+  },
+  {
     "query": "given a ShapeDiver model slug and access keys, get a backend ticket and then compute an export",
     "should_trigger": false
   },
@@ -65,6 +77,22 @@
   },
   {
     "query": "show Three.js code for a 3D viewer",
+    "should_trigger": false
+  },
+  {
+    "query": "List my ShapeDiver models.",
+    "should_trigger": false
+  },
+  {
+    "query": "add the embedding domain www.example.com to my ShapeDiver model for me",
+    "should_trigger": false
+  },
+  {
+    "query": "connect my ShapeDiver account to Claude Code",
+    "should_trigger": false
+  },
+  {
+    "query": "write a script that reads the computation log of my ShapeDiver model",
     "should_trigger": false
   }
 ]

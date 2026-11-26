@@ -32,6 +32,10 @@
         "should_trigger": true
     },
     {
+        "query": "I need my own React price widget inside a copy of the App Builder that I host myself",
+        "should_trigger": true
+    },
+    {
         "query": "embed my ShapeDiver model using an iframe snippet",
         "should_trigger": false
     },
@@ -61,6 +65,14 @@
     },
     {
         "query": "upload my Grasshopper model to the ShapeDiver platform",
+        "should_trigger": false
+    },
+    {
+        "query": "add a toolbar to the App Builder app in my open Grasshopper definition",
+        "should_trigger": false
+    },
+    {
+        "query": "List my ShapeDiver models.",
         "should_trigger": false
     }
 ]

@@ -1,4 +1,4 @@
-﻿[
+[
     {
         "query": "I have a Grasshopper model on ShapeDiver and want to make a web configurator",
         "should_trigger": true
@@ -44,6 +44,30 @@
         "should_trigger": true
     },
     {
+        "query": "List my ShapeDiver models.",
+        "should_trigger": true
+    },
+    {
+        "query": "why is my ShapeDiver model so slow to compute?",
+        "should_trigger": true
+    },
+    {
+        "query": "compute my ShapeDiver chair model with width 120 and give me the STL",
+        "should_trigger": true
+    },
+    {
+        "query": "upload my Grasshopper definition to my ShapeDiver account and publish it for me",
+        "should_trigger": true
+    },
+    {
+        "query": "add a Height slider to my App Builder app in my open Grasshopper file",
+        "should_trigger": true
+    },
+    {
+        "query": "write a Node.js script that lists my ShapeDiver models with the Platform SDK",
+        "should_trigger": true
+    },
+    {
         "query": "How do I create a Grasshopper definition from scratch?",
         "should_trigger": false
     },
@@ -73,6 +97,18 @@
     },
     {
         "query": "I need to render parametric facades in Blender with Python scripting",
+        "should_trigger": false
+    },
+    {
+        "query": "How do I install the ShapeDiver plugin in Claude Code?",
+        "should_trigger": false
+    },
+    {
+        "query": "is my ShapeDiver account connected, and when does my key expire?",
+        "should_trigger": false
+    },
+    {
+        "query": "connect Rhino MCP to Codex so you can drive Grasshopper",
         "should_trigger": false
     }
 ]

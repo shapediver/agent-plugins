@@ -40,6 +40,14 @@
     "should_trigger": true
   },
   {
+    "query": "write a script that reads the computation log of my ShapeDiver model and prints the slowest computations",
+    "should_trigger": true
+  },
+  {
+    "query": "write TypeScript that lists failed computations from my ShapeDiver model's computation log",
+    "should_trigger": true
+  },
+  {
     "query": "I only have a ShapeDiver model slug and Platform API access keys, write Geometry Backend SDK code to compute outputs",
     "should_trigger": false
   },
@@ -69,6 +77,18 @@
   },
   {
     "query": "help me model a parametric chair in Grasshopper",
+    "should_trigger": false
+  },
+  {
+    "query": "why is my ShapeDiver model so slow?",
+    "should_trigger": false
+  },
+  {
+    "query": "did any computations of my ShapeDiver model fail this week?",
+    "should_trigger": false
+  },
+  {
+    "query": "write code that lists my ShapeDiver models with the Platform SDK",
     "should_trigger": false
   }
 ]

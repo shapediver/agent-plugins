@@ -32,6 +32,10 @@
         "should_trigger": true
     },
     {
+        "query": "embed my App Builder app in my site",
+        "should_trigger": true
+    },
+    {
         "query": "I want to customize the App Builder colors, fonts, and logo",
         "should_trigger": false
     },
@@ -61,6 +65,14 @@
     },
     {
         "query": "I need to upload my Grasshopper model to ShapeDiver",
+        "should_trigger": false
+    },
+    {
+        "query": "add a Height slider to my App Builder app in my open Grasshopper file",
+        "should_trigger": false
+    },
+    {
+        "query": "look up the embed link of my configurator model in my ShapeDiver account for me",
         "should_trigger": false
     }
 ]

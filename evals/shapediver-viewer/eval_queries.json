@@ -1,4 +1,4 @@
-﻿[
+[
     {
         "query": "create a webpage with a ShapeDiver 3D viewer and parameter controls",
         "should_trigger": true
@@ -48,6 +48,10 @@
         "should_trigger": true
     },
     {
+        "query": "write a web page with the ShapeDiver Viewer that shows my model with a slider for each parameter",
+        "should_trigger": true
+    },
+    {
         "query": "how do I embed a ShapeDiver model using the App Builder iframe?",
         "should_trigger": false
     },
@@ -77,6 +81,14 @@
     },
     {
         "query": "add drag and drop file upload to my React app",
+        "should_trigger": false
+    },
+    {
+        "query": "show me the parameters of my ShapeDiver model",
+        "should_trigger": false
+    },
+    {
+        "query": "List my ShapeDiver models.",
         "should_trigger": false
     }
 ]

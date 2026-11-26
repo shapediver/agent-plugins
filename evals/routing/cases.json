@@ -1,0 +1,182 @@
+[
+  {
+    "query": "List my ShapeDiver models.",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write a Node.js script that lists my ShapeDiver models with the Platform SDK.",
+    "expected_skill": "shapediver-platform-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Why is my ShapeDiver model so slow?",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write a script that reads the computation log of my ShapeDiver model and prints the slowest computations.",
+    "expected_skill": "shapediver-geometry-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Add a Height slider to my App Builder app in my open Grasshopper file.",
+    "expected_skill": "shapediver-appbuilder-grasshopper",
+    "kind": "act"
+  },
+  {
+    "query": "Embed my App Builder app in my website.",
+    "expected_skill": "shapediver-appbuilder-iframe",
+    "kind": "build"
+  },
+  {
+    "query": "Compute my ShapeDiver chair model with width 120 and give me the STL.",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write a Python script that takes my ShapeDiver model slug, sets width to 120 and downloads the STL export.",
+    "expected_skill": "shapediver-platform-geometry-workflows",
+    "kind": "build"
+  },
+  {
+    "query": "Upload my Grasshopper definition to ShapeDiver and publish it for me.",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write a CI script that uploads a .gh file to ShapeDiver and publishes the model once the check passes.",
+    "expected_skill": "shapediver-platform-geometry-workflows",
+    "kind": "build"
+  },
+  {
+    "query": "How many ShapeDiver credits did my models use last month?",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write code that fetches my organisation's ShapeDiver credit usage per month.",
+    "expected_skill": "shapediver-platform-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Which saved states does my ShapeDiver chair model have?",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write code that creates a saved state for my ShapeDiver model with the Platform SDK.",
+    "expected_skill": "shapediver-platform-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Show me the parameters of my ShapeDiver model.",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write a web page with the ShapeDiver Viewer that shows my model with a slider for each parameter.",
+    "expected_skill": "shapediver-viewer",
+    "kind": "build"
+  },
+  {
+    "query": "Move the Export button to the top of the App Builder toolbar in my open Grasshopper definition.",
+    "expected_skill": "shapediver-appbuilder-grasshopper",
+    "kind": "act"
+  },
+  {
+    "query": "Change the colours and logo of my ShapeDiver App Builder app to match our brand.",
+    "expected_skill": "shapediver-appbuilder-theme",
+    "kind": "build"
+  },
+  {
+    "query": "Did any computations of my ShapeDiver model fail this week?",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write TypeScript that lists failed computations from my ShapeDiver model's computation log.",
+    "expected_skill": "shapediver-geometry-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Add the embedding domain www.example.com to my ShapeDiver model for me.",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write a cURL request that adds an embedding domain to a ShapeDiver model.",
+    "expected_skill": "shapediver-platform-backend",
+    "kind": "build"
+  },
+  {
+    "query": "There is no App Builder component for the widget I need; add it to the app in my open Grasshopper file anyway.",
+    "expected_skill": "shapediver-appbuilder-grasshopper",
+    "kind": "act"
+  },
+  {
+    "query": "Fork the ShapeDiver App Builder and add my own React widget that shows the price.",
+    "expected_skill": "shapediver-appbuilder-fork",
+    "kind": "build"
+  },
+  {
+    "query": "Export my ShapeDiver model as glTF for me.",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Write Geometry Backend SDK code that requests a glTF export, reading modelViewUrl and the backend ticket from environment variables.",
+    "expected_skill": "shapediver-geometry-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Give me the embed link of my configurator model from my ShapeDiver account.",
+    "expected_skill": "shapediver-router",
+    "kind": "act"
+  },
+  {
+    "query": "Give me the iframe snippet to put my ShapeDiver configurator on my Squarespace page.",
+    "expected_skill": "shapediver-appbuilder-iframe",
+    "kind": "build"
+  },
+  {
+    "query": "How do I install the ShapeDiver plugin in Codex?",
+    "expected_skill": "shapediver-setup",
+    "kind": "setup"
+  },
+  {
+    "query": "Connect my ShapeDiver account.",
+    "expected_skill": "shapediver-setup",
+    "kind": "setup"
+  },
+  {
+    "query": "Is my ShapeDiver account connected, and when does my key expire?",
+    "expected_skill": "shapediver-setup",
+    "kind": "setup"
+  },
+  {
+    "query": "Set up Rhino MCP in Claude Code so you can work in my Grasshopper file.",
+    "expected_skill": "shapediver-setup",
+    "kind": "setup"
+  },
+  {
+    "query": "Write me a Three.js scene with a rotating cube.",
+    "expected_skill": null,
+    "kind": "none"
+  },
+  {
+    "query": "Help me model a parametric staircase in Grasshopper.",
+    "expected_skill": null,
+    "kind": "none"
+  },
+  {
+    "query": "I need help deploying my Node.js app to Vercel.",
+    "expected_skill": null,
+    "kind": "none"
+  },
+  {
+    "query": "How do I use the Speckle viewer to display Revit models?",
+    "expected_skill": null,
+    "kind": "none"
+  }
+]

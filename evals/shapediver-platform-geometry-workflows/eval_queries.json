@@ -16,6 +16,14 @@
     "should_trigger": true
   },
   {
+    "query": "write a Python script that takes my ShapeDiver model slug, sets width to 120 and downloads the STL export",
+    "should_trigger": true
+  },
+  {
+    "query": "write a CI script that uploads a .gh file to ShapeDiver and publishes the model once the check passes",
+    "should_trigger": true
+  },
+  {
     "query": "I only need to authenticate to the ShapeDiver Platform Backend and list models",
     "should_trigger": false
   },
@@ -29,6 +37,18 @@
   },
   {
     "query": "embed ShapeDiver using the App Builder iframe",
+    "should_trigger": false
+  },
+  {
+    "query": "compute my ShapeDiver model with width 120 and give me the STL",
+    "should_trigger": false
+  },
+  {
+    "query": "upload my Grasshopper definition to ShapeDiver and publish it for me",
+    "should_trigger": false
+  },
+  {
+    "query": "write code that adds an embedding domain with the ShapeDiver Platform API",
     "should_trigger": false
   }
 ]

@@ -28,6 +28,14 @@
         "should_trigger": true
     },
     {
+        "query": "I just installed the ShapeDiver plugin, what do I do next?",
+        "should_trigger": true
+    },
+    {
+        "query": "when can I connect my ShapeDiver account in Claude Desktop?",
+        "should_trigger": true
+    },
+    {
         "query": "write a React viewer for my ShapeDiver model",
         "should_trigger": false
     },
@@ -45,6 +53,14 @@
     },
     {
         "query": "write a Node script that lists my ShapeDiver models with the Platform API",
+        "should_trigger": false
+    },
+    {
+        "query": "List my ShapeDiver models.",
+        "should_trigger": false
+    },
+    {
+        "query": "embed my ShapeDiver model in my website",
         "should_trigger": false
     }
 ]
