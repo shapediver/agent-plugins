@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { estimateCostUsd, parseCodexEvents, skillsIn } from "../src/codex-events.ts";
+
+const KNOWN = ["shapediver-router", "shapediver-appbuilder", "shapediver-appbuilder-fork"];
+const SKILLS = "/tmp/home/plugins/cache/shapediver/shapediver/0.0.0/skills";
+
+function line(value: unknown): string {
+  return JSON.stringify(value);
+}
+
+test("skillsIn finds known skills by their SKILL.md path only", () => {
+  assert.deepEqual(skillsIn(`sed -n '1,200p' ${SKILLS}/shapediver-appbuilder-fork/SKILL.md`, KNOWN), ["shapediver-appbuilder-fork"]);
+  assert.deepEqual(skillsIn(`cat ${SKILLS}/shapediver-router/SKILL.md ${SKILLS}/shapediver-appbuilder/SKILL.md`, KNOWN), [
+    "shapediver-router",
+    "shapediver-appbuilder",
+  ]);
+  assert.deepEqual(skillsIn(`ls ${SKILLS}/shapediver-appbuilder/`, KNOWN), []);
+  assert.deepEqual(skillsIn(`cat ~/.agents/skills/pdf/SKILL.md`, KNOWN), []);
+});
+
+test("parseCodexEvents reads commands, usage and ignores log lines and output", () => {
+  const stdout = [
+    line({ type: "thread.started", thread_id: "t" }),
+    line({ type: "turn.started" }),
+    "2026-11-26T22:43:14Z ERROR codex_api: something logged",
+    line({ type: "item.started", item: { id: "1", type: "command_execution", command: `bash -lc "sed -n '1,120p' ${SKILLS}/shapediver-router/SKILL.md"`, status: "in_progress" } }),
+    line({
+      type: "item.completed",
+      item: {
+        id: "2",
+        type: "command_execution",
+        command: `bash -lc "cat ${SKILLS}/shapediver-appbuilder/SKILL.md"`,
+        aggregated_output: `see ${SKILLS}/shapediver-appbuilder-fork/SKILL.md`,
+        exit_code: 0,
+        status: "completed",
+      },
+    }),
+    line({ type: "item.completed", item: { id: "3", type: "agent_message", text: `I used ${SKILLS}/shapediver-appbuilder-fork/SKILL.md` } }),
+    line({ type: "turn.completed", usage: { input_tokens: 20000, cached_input_tokens: 10000, output_tokens: 1000 } }),
+  ].join("\n");
+  const run = parseCodexEvents(stdout, KNOWN);
+  assert.deepEqual(run.used, ["shapediver-router", "shapediver-appbuilder"]);
+  assert.equal(run.completed, true);
+  assert.equal(run.error, undefined);
+  assert.deepEqual(run.usage, { inputTokens: 20000, cachedInputTokens: 10000, outputTokens: 1000 });
+});
+
+test("parseCodexEvents reports the last error when the turn never completes", () => {
+  const stdout = [
+    line({ type: "thread.started", thread_id: "t" }),
+    line({ type: "error", message: "Reconnecting... 5/5 (unexpected status 401 Unauthorized)" }),
+    line({ type: "turn.failed", error: { message: "unexpected status 401 Unauthorized" } }),
+  ].join("\n");
+  const run = parseCodexEvents(stdout, KNOWN);
+  assert.equal(run.completed, false);
+  assert.equal(run.error, "unexpected status 401 Unauthorized");
+  assert.equal(parseCodexEvents("", KNOWN).error, "no turn.completed event");
+});
+
+test("estimateCostUsd prices uncached, cached and output tokens", () => {
+  const cost = estimateCostUsd({ inputTokens: 1_000_000, cachedInputTokens: 400_000, outputTokens: 100_000 }, { input: 2, cachedInput: 1, output: 10 });
+  assert.equal(cost, 0.6 * 2 + 0.4 * 1 + 0.1 * 10);
+});

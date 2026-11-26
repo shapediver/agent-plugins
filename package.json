@@ -14,8 +14,11 @@
     "release-check": "node tools/build/src/cli.ts release-check",
     "validate:clients": "node tools/build/src/client-validate.ts",
     "schemas:refresh": "node tools/build/src/schemas-refresh.ts",
-    "test": "node --test \"tools/build/test/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test \"tools/*/test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "eval:claude": "node tools/evals/src/claude.ts",
+    "eval:codex": "node tools/evals/src/codex.ts",
+    "eval:antigravity": "node tools/evals/src/antigravity.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

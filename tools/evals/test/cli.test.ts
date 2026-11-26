@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { main as antigravity, MESSAGE } from "../src/antigravity.ts";
+import { parseRunOptions } from "../src/cli-common.ts";
+
+test("run options have the documented defaults", () => {
+  assert.deepEqual(parseRunOptions([]), { maxCostUsd: 5, json: false, runs: 1, source: "all", keepTemp: false, baseline: false, help: false });
+});
+
+test("run options parse values and reject bad ones", () => {
+  const options = parseRunOptions(["--case", "embed", "--limit", "3", "--max-cost-usd", "1", "--json", "--runs", "2", "--source", "routing"]);
+  assert.equal(options.casePattern, "embed");
+  assert.equal(options.limit, 3);
+  assert.equal(options.maxCostUsd, 1);
+  assert.equal(options.json, true);
+  assert.equal(options.runs, 2);
+  assert.equal(options.source, "routing");
+  assert.throws(() => parseRunOptions(["--max-cost-usd", "0"]), /positive number/);
+  assert.throws(() => parseRunOptions(["--limit", "1.5"]), /positive integer/);
+  assert.throws(() => parseRunOptions(["--source", "x"]), /--source/);
+  assert.throws(() => parseRunOptions(["--unknown"]));
+});
+
+test("the Antigravity runner is a stub pointing at the manual check", () => {
+  const errors: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => void errors.push(args.join(" "));
+  try {
+    assert.equal(antigravity(), 1);
+  } finally {
+    console.error = original;
+  }
+  assert.deepEqual(errors, [MESSAGE]);
+  assert.equal(MESSAGE, "agy not installed; run the manual routing check in docs/testing/m0-install-matrix.md");
+});
