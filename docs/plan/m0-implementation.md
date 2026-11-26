@@ -27,6 +27,39 @@ M0 ships the `shapediver` plugin with skills only: no MCP server, no `mcp.json`,
 - Open facts are tested first; the result goes into the open questions of the client delta it belongs to (main plan rule 3).
 - No file anywhere may be named `claude.md`, `agents.md` or `gemini.md` in any letter case, except the repository's own `CLAUDE.md` and `AGENTS.md`: clients load such files as instructions. Use names like `client-claude.md` or `claude-setup.md`.
 
+## Model use during execution
+
+Execution work is delegated to the cheapest capable model (Haiku in Claude Code) wherever that costs little quality. Planning, design decisions and final review stay with the main model.
+
+- **Brief in detail.** Each delegated brief states:
+  - the work package and its goal;
+  - the exact files to read and to change, and which files must not be touched;
+  - the checklist or rules to apply, copied from this document;
+  - the commands to run (`npm test`, `npm run check`, the client validators);
+  - what to report back.
+
+  Haiku gets no open questions to decide; anything that needs a decision comes back to the main model.
+- **Verify before commit.** The main model checks every delegated result with the tests and validators and reads the diff before it is committed.
+- **Fit per work package:**
+
+| Work package | Delegate to Haiku | Keep on the main model |
+| --- | --- | --- |
+| WP1 Tooling | CI workflow, Dependabot, npm scripts from a given layout | Layout and dependency choices |
+| WP2 Generator | Unit tests and fixtures from the output table | Generator design and merge rules |
+| WP3 Manifest | Filling fields from the deltas, override files | Starter prompts |
+| WP4 Validators | One rule module with its passing and failing fixture per brief | Rule list, schema vendoring |
+| WP5 Import | All of it, as a scripted move | — |
+| WP6 Review | First pass of the checklist per skill, mechanical fixes (frontmatter, links, scope strings, the viewer helper text) | Router rewrite, descriptions that name neighbours, final review |
+| WP7 Setup skill | Per-client reference files from the deltas, eval queries | Skill structure and wording |
+| WP8 Version check | Evals | The check's logic |
+| WP9 Evals | Converting cases between formats, act/build query pairs from a given list | Runner design per client, thresholds |
+| WP10 Facts | Running the scripted checks and recording results | Judging unclear results |
+| WP11 Install tests | Matrix document, CI install steps | — |
+| WP12 Docs, WP13 Dashboard | Drafts from the plan and deltas | Final wording |
+| WP14 Release | Version bump, generator run, checks | Release decision |
+
+Clients without a cheaper model choice follow the same split with whatever delegation they offer.
+
 ## Decisions and inputs needed
 
 | Item | Recommendation | Needed by | From |
