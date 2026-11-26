@@ -13,7 +13,7 @@ What the research found:
 - **The platform is closer to OAuth than assumed.** `/oauth/authorize` and `/oauth/token` already support authorization code + PKCE (S256) and refresh tokens for the Rhino and desktop clients. Clients need discovery metadata, client registration, their redirect URIs and form-encoded token requests on top.
 - **Rhino is McNeel's.** Rhino MCP starts Rhino and drives Grasshopper; McNeel's Claude Code plugin is a dependency there, other clients configure it by hand until McNeel publishes an Agent Plugins version.
 - **Local compute changes authoring.** The Grasshopper plugin's local compute ([PR #701](https://github.com/shapediver/ShapeDiverGrasshopperPlugin/pull/701), merged into `dev`) serves an open document through the Geometry Backend API on `127.0.0.1`, so authoring can loop locally without uploads, credits or a key.
-- **Most content exists.** The ten skills in `shapediver/agent-skills` plus `shapediver-model-stats-report` and `shapediver-react-ui-builder` become the shared skill set.
+- **Most content exists.** The ten skills in `shapediver/agent-skills` become the base of the shared skill set. They cover writing code against ShapeDiver well, but no skill covers analytics. The know-how of an internal stats skill and an internal analysis toolkit fills that gap through a new skill and new server tools.
 
 ## How to use these documents
 
@@ -139,7 +139,7 @@ Every client reaches the same Platform API and Geometry Backend; the OAuth road 
 
 Design choices:
 
-- **Skills hold the workflow.** The router-first topology of `shapediver/agent-skills` is kept, and `SKILL.md` descriptions are written as user situations so every client loads them on its own. Skills never name a client-specific tool prefix; they refer to tools by function.
+- **Skills hold the workflow, tools hold the access.** The router-first topology of `shapediver/agent-skills` is kept, and `SKILL.md` descriptions are written as user situations so every client loads them on its own. Skills never name a client-specific tool prefix; they refer to tools by function. How a request finds its skill and tools is fixed under [Skills and routing](#skills-and-routing).
 - **Two MCP servers with fixed roles.** `shapediver-local` (stdio, from M1) serves account tools until M3, the local compute target and the version resources. `shapediver` (remote, from M3) serves account tools with OAuth. Because the server cannot tell a secure-prompt key from a CI variable, from M3 the generated client files and the `.mcpb` stop passing secure-prompt keys to `shapediver-local`; its account tools then stay on only for CI and headless runs, so the model never sees the same tool twice.
 - **Credentials never sit in package files.** `mcp.json` and the generated client files carry no keys, tokens or secret headers.
 - **Credentials come only from the environment.** The server never stores credentials; it reads only the environment variables `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`, set by a client's secure prompt (method A) or by CI (method B). Values that still look like `${...}` count as absent. Without credentials, tools return "not connected", explain when the user's client gets account access (through its secure prompt now, or with M3), and point to `shapediver-setup`.
@@ -147,6 +147,46 @@ Design choices:
 - **Rhino stays McNeel's.** Each client uses McNeel's Rhino MCP as its delta describes; ShapeDiver ships no Grasshopper agents and never bundles the router. McNeel is asked to publish an Agent Plugins version so every client installs it the same way.
 - **Facts come from the installed Grasshopper plugin.** Components come from Rhino MCP at runtime. Version-specific facts come from a capability manifest the Grasshopper plugin build writes into its Yak package (plugin version, App Builder schema version, feature flags such as local compute, known quirks), served by `shapediver-local` as MCP resources and by local compute at `/capabilities` and `/guide`. Rhino MCP does not accept tools from other plugins (checked in its code).
 - **Supported versions, not per-version skills.** Skills declare the Grasshopper plugin versions they were tested with and read the installed one from Rhino MCP's `rhino://host/plugins` resource; outside the current and previous release they recommend a `Yak` update. Bundled notes for supported versions are the fallback.
+
+## Skills and routing
+
+Every ShapeDiver request starts at `shapediver-router`. The router first decides what kind of help the user wants, then hands over to exactly one skill. The deciding question is: should the assistant do it now, or produce something the user will run themselves?
+
+| The user wants | Kind | Goes to | Reaches ShapeDiver through |
+| --- | --- | --- | --- |
+| To install or connect the plugin, the account or Rhino, or to check that connection | Setup | `shapediver-setup`, `shapediver-rhino-setup` | `whoami`, the shell, Rhino MCP |
+| The assistant to do something now with their own account, models or open Grasshopper document: look up, analyse, compute, author, upload | Act | The act skill for that task | MCP tools and Rhino MCP |
+| Software or configuration they will run themselves: a web app, viewer code, an App Builder setup, a backend integration, a script | Build | The build skill for that area | The code the assistant writes; the skill teaches the API |
+
+Rules that keep this unambiguous:
+
+- **One skill per request.** A request with parts of two kinds ("analyse my model, then write a dashboard for it") is handled in order, one skill per part.
+- **Act skills use tools.** They never write code to reach the account and never ask for keys. Without account access they say when the user's client gets it, with the same message as the tools. If the user then wants code to run with their own key, that is a build request.
+- **Build skills write code.** They never act on the account for the user. Generated code reads the `SHAPEDIVER_*` environment variables and never contains keys. When the account is connected they may use the read-only lookup tools (`whoami`, `list_models`, `get_model`) to fill in identifiers; otherwise they ask for non-secret identifiers such as a slug or model view URL.
+- **Descriptions name the neighbour.** Each skill description says when to use it and which skill takes the other kind of request, for example "Do NOT use this skill for writing code that reads computation logs; use `shapediver-geometry-backend`". Each tool description names the act skill that explains its results. Routing evals include pairs of act and build requests on the same topic.
+- **One home per fact.** API facts (endpoints, fields, units, limits, known quirks) live once, in a reference file of the build skill for that API. Act skills link to those files instead of copying them, and keep only workflow and interpretation. Tool results use the API's field names. Links between skills are relative paths inside `skills/`, since all skills ship together.
+
+| Skill | Kind | Covers | Milestone | Source |
+| --- | --- | --- | --- | --- |
+| `shapediver-router` | Entry | Picks the kind and the skill; gathers identifiers | M0 | `agent-skills`, revised |
+| `shapediver-setup` | Setup | Install, account access per client, Rhino MCP connection | M0; key steps in M1 | New |
+| `shapediver-rhino-setup` | Setup | Rhino and plugin versions, `Yak` install, Rhino MCP | M2 | New |
+| `shapediver-models` | Act | Find, inspect, compute and export the user's own models; saved states and embed links | M1 | New |
+| `shapediver-model-insights` | Act | Performance, failures, usage and credits of the user's own models and account; written report | M1 | New, from the know-how of the internal stats skill and analysis toolkit |
+| `shapediver-model-upload` | Act | Upload readiness, upload, check, publish | M2 | New |
+| `shapediver-appbuilder-grasshopper` | Act | App Builder authoring in the open Grasshopper document, local verification | M0; local loop in M2 | `agent-skills` |
+| `shapediver-appbuilder`, `-fork`, `-iframe`, `-theme` | Build | App Builder apps; `shapediver-appbuilder` picks one of the four, including `-grasshopper` | M0 | `agent-skills` |
+| `shapediver-viewer` | Build | Viewer V3 code, CDN and NPM, React | M0 | `agent-skills` |
+| `shapediver-platform-backend` | Build | Code against the Platform API | M0; coverage extended in M1–M2 | `agent-skills` |
+| `shapediver-geometry-backend` | Build | Code against the Geometry Backend API | M0; coverage extended in M1–M2 | `agent-skills` |
+| `shapediver-platform-geometry-workflows` | Build | Code that spans both APIs | M0; coverage extended in M1–M2 | `agent-skills` |
+
+**Coverage.** Build skills cover every user-facing area of both APIs:
+
+- **Platform API:** authentication, models (create, settings, slug, embedding and domains), saved states and their sharing, model sharing and transfers, tags and bookmarks, users and organisations (members, invitations), API tokens and clients, Geometry Backend tokens, credit metrics, notifications, and webhook triggers.
+- **Geometry Backend:** sessions, outputs, exports, files, sdTF, model states, assets and downloads, textures, glTF and AR, model configuration and definitions, and analytics (computation log, session analytics, credit metrics).
+
+They leave out payments, user and organisation secrets, platform administration, and endpoints that only ShapeDiver's own systems may call. Tools cover reads from M1 and confirmed writes from M2; never deletes, payments or secrets. Tools act only with the user's own token, so they see the user's own models and account and those of their organisations, never other customers' data. Analytics comes first (M1, with `shapediver-model-insights`); the remaining gaps follow in M2, ordered by user value.
 
 ## Account connection
 
@@ -169,7 +209,7 @@ What C needs on top of today's `/oauth/authorize` and `/oauth/token`:
 - Refresh-token rotation with `invalid_grant` errors, sub-10-second responses, and scopes mapped to the API-token scopes.
 - A consent screen that names the client, and listing plus revocation in the existing per-user "API clients" view.
 
-**Scope presets for an AI-assistant token.** Read-only (M1): `models-read`, `saved-states-read`, `organizations-read`, `users-read`, plus `tokens` if Geometry Backend tickets need it (to verify). Authoring (M2): add `models-write`. Never: `apiclients-full`, `users-full`, `organizations-full`, `policies-full`, `backendsystems-full`. Limited API tokens cannot create API tokens, so a leaked token cannot mint new ones. Default expiry 90 days via `valid_until`.
+**Scope presets for an AI-assistant token.** Read-only (M1): `models-read`, `saved-states-read`, `organizations-read`, `users-read`, `notifications-read`, `user-model-sessions-read` and `organization-model-sessions-read` (credit metrics), plus `tokens` for Geometry Backend tokens, including the `group.analytics` token the analysis tools need. Which scopes and plans let an ordinary key get a `group.analytics` token is to verify. Authoring (M2): add `models-write`. Never: `apiclients-full`, `users-full`, `organizations-full`, `policies-full`, `backendsystems-full`. Limited API tokens cannot create API tokens, so a leaked token cannot mint new ones. Default expiry 90 days via `valid_until`.
 
 **Onboarding flow (M1):**
 
@@ -183,18 +223,23 @@ What C needs on top of today's `/oauth/authorize` and `/oauth/token`:
 | Tool | What it does | Milestone | Server | Kind |
 | --- | --- | --- | --- | --- |
 | `whoami` | Account, plan, token scopes and expiry | M1 | local, then remote | Read |
-| `list_models`, `get_model` | Search the library; status, backend system, slug, settings | M1 | local, then remote | Read |
+| `list_models`, `get_model` | Search the library; status, backend system, slug, settings, check result with its reasons, usage statistics, compute limits | M1 | local, then remote | Read |
 | `get_model_interface` | Parameters, outputs and exports via a Geometry Backend session | M1 | local, then remote | Read |
 | `compute`, `export` | Run the model with parameter values; return outputs or download links | M1 | local, then remote | Read (consumes credits) |
 | Local target for the three tools above | Same calls against a local compute port on `127.0.0.1`; no key, no credits; one request at a time per document | M1 | local only | Read |
 | Version resources | Capability manifest and version notes of the installed Grasshopper plugin | M1 | local only | Read |
 | `list_saved_states` | Saved states of a model | M1 | local, then remote | Read |
 | `get_embed_links` | App Builder, iframe and model-view links | M1 | local, then remote | Read |
-| `get_credit_usage` | Credit metrics for the user | M1 | local, then remote | Read (scope to verify) |
-| `get_computation_stats` | Computation logs per model and period, for the stats report without .NET | M1 | local, then remote | Read |
+| `get_credit_usage` | Credit usage of the user or an organisation by hour, day or month, and per model | M1 | local, then remote | Read (per-model token rights to verify) |
+| `get_computation_stats` | Computation log of one or more models for a period, filtered by type (computation, export, load) and status; returns summaries: percentiles per phase, slowest components, failures by reason, waits explained by model loads, counts per day and hour | M1 | local, then remote | Read |
+| `export_computation_log` | Writes the raw computation records of a period to a local file for deeper analysis (logs can be hundreds of MB) | M1 | local only | Read; writes a file after approval |
+| `get_session_analytics` | Sessions of a model for a period: counts, billable and interaction counts, duration, origins and referrers (no IP addresses) | M1 | local, then remote | Read |
+| `list_notifications` | Recent notifications: failed computations and exports, credit-limit warnings, model check results | M1 | local, then remote | Read |
 | `create_model`, `upload_definition`, `wait_for_check`, `publish_model` | Upload a `.gh`/`.ghx`, poll the check, publish only when confirmed | M2 | local, then remote | Write, confirm |
 | `update_model_settings`, `create_saved_state` | Change settings; save a parameter set | M2 | local, then remote | Write, confirm |
 | `show_model` (MCP App) | Interactive viewer with parameters in the conversation | M4 | remote | Read, UI |
+
+The analysis tools reach the Geometry Backend with a short-lived `group.analytics` token from the Platform (one request can cover several models), page through results automatically, retry a failed page with a smaller page size, and call only an allowlist of read endpoints.
 
 ## Milestones
 
@@ -216,8 +261,19 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 ### M0 · Skills-only package, wave 1 (about 2–3 weeks, no platform work)
 
 - Repository as marketplace with the layout above; portable core; generator with `overrides/<client>.json`; client layers for Claude, Codex and Antigravity; validators in CI.
-- Skills: the 10 public skills, `shapediver-model-stats-report` and `shapediver-react-ui-builder` (or merged into `shapediver-viewer`).
-- `shapediver-model-stats-report` needs no plugin credentials: the .NET console app it runs logs in on its own. The skill prefers the browser login over `-k/-s`, which leaves the secret in shell history and the process list; full use needs `dotnet`, otherwise the user runs the commands and shares the CSVs.
+- Skills: the ten skills from `shapediver/agent-skills`, plus `shapediver-setup`. The internal `shapediver-react-ui-builder` is dropped; `shapediver-viewer` covers it.
+- Every migrated skill is reviewed against this plan before it ships:
+  - its kind and description follow [Skills and routing](#skills-and-routing);
+  - no keys in chat or on command lines, no scripts that install packages, tools named by function;
+  - frontmatter `name`, `description` and `license`; what a skill needs lives in its own folder (`references/`);
+  - facts in one home.
+- Known issues from the first read of `agent-skills`, fixed in that review:
+  - The router asks for the access key ID and secret and passes them to `scripts/get-model-info.js`, which runs `npm install` on first use and hard-codes an OAuth client ID. The script is dropped: the router looks up identifiers with the read-only tools when connected, otherwise it asks for non-secret identifiers.
+  - `shapediver-viewer` describes that helper differently from its code.
+  - One Viewer reference calls a model state a saved state; the Platform skill keeps them apart.
+  - The README's structure tree is out of date.
+  - Token scopes appear as `group.view` in REST examples and as an SDK enum elsewhere; the review checks both forms.
+- The eval tooling of `agent-skills` (`run-evals.js`, `execute-evals.js`, `grade-evals.js`) moves to `evals/`, outside the plugin. Routing evals add pairs of act and build requests.
 - `shapediver-appbuilder-grasshopper` gains the version check (`rhino://host/plugins`, tested versions, `Yak` update outside current and previous release) and, once local compute is released, local verification with the Geometry Backend SDK in clients with a shell.
 - `shapediver-setup` (guide-only): which dashboard button to use, when the user's client gets account access (Claude Code and Claude Desktop through a key in their secure prompt from M1, Antigravity too if its configuration variables are verified, other clients with M3; M1 adds the key steps), how to connect Rhino MCP in the user's client. It asks which client is in use when the environment does not tell.
 - Dashboard page with tabs for the wave-1 clients.
@@ -229,13 +285,22 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 
 - TypeScript MCP server (official MCP SDK, ShapeDiver Platform and Geometry Backend SDKs), stdio, bundled build, read-only M1 tools.
 - Credentials from environment only (methods A and B); the server stores none.
-- Local compute target (only `127.0.0.1` in the local port range; one request at a time per document), version resources, `get_computation_stats`.
+- Local compute target (only `127.0.0.1` in the local port range; one request at a time per document), version resources.
+- The act skill `shapediver-models` for the lookup, compute and export tools, with the credit impact of each compute or export.
+- Analysis tools (`get_computation_stats`, `export_computation_log`, `get_session_analytics`, `get_credit_usage`, `list_notifications`) and the act skill `shapediver-model-insights`. The skill takes over the know-how of the internal stats skill:
+  - how model loading and queueing work, waits for a load versus waits for a free worker;
+  - the cold first computation after a load, instancing and worker pressure;
+  - known logging bugs and the report structure.
+
+  It also takes the API notes of the internal analysis toolkit, such as date filters that fail and unfiltered queries that time out. The skill no longer uses the .NET console app: the server computes the summaries the skill's script used to compute.
+- Analytics references in `shapediver-geometry-backend` and `shapediver-platform-backend` (computation log, session analytics, credit metrics, `group.analytics` tokens). They are the one home for the field meanings and quirks that `shapediver-model-insights` links to.
+- To verify with a non-admin key at the start of M1: which scopes and plans allow a `group.analytics` token; whether `strict_limit=true` returns full pages of 100 log records; how long the computation log is kept (about two months observed).
 - Client-specific prompts and packaging per delta (Claude `userConfig`, `.mcpb` and status hook; Antigravity configuration variables if verified).
 - Optional platform work: "Create key for AI assistants" preset.
 
 **Dependencies on other teams:** the Grasshopper plugin items that the local compute target and the version resources need: a release with local compute (PR #701 is in `dev`); a Rhino command to start and stop it; a discovery file per served document (port, ticket, document path); the capability manifest and version notes in the Yak package; `/capabilities` and `/guide` routes; fixes for the two open Bugbot findings (409 instead of 404 for a closed session, baked blocks left after a failed export). Until that release ships, the local compute target is built and tested against `dev` builds, and the local-compute part of the exit waits for the release.
 
-**Exit:** in Claude Code and Claude Desktop, a new user goes from the dashboard to "list my models" in under 10 minutes; no secret appears in any transcript. The other wave-1 clients run skills and local compute without an account (Antigravity gains account access only if its configuration variables are verified).
+**Exit:** in Claude Code and Claude Desktop, a new user goes from the dashboard to "list my models" in under 10 minutes, and gets a performance report on one of their own models from `shapediver-model-insights`; no secret appears in any transcript. The other wave-1 clients run skills and local compute without an account (Antigravity gains account access only if its configuration variables are verified).
 
 ### M2 · Authoring, Rhino and wave 2 (about 4–6 weeks, no platform work required)
 
@@ -245,6 +310,7 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 - `shapediver-rhino-setup`: detect Rhino and versions; `Yak install ShapeDiver` after explicit approval in clients with a shell; Rhino MCP setup per client delta.
 - End-to-end flow: author → local loop → upload readiness → save `.gh` → upload → check → publish → App Builder link. The scripted-component check is reported as "pending", never retried around.
 - Wave-2 clients (Vibe, Grok Build): buttons, install guidance and full acceptance tests; their package layers exist as smoke tests from M0.
+- Build-skill coverage for the remaining API areas listed under [Skills and routing](#skills-and-routing), ordered by user value, each with evals.
 
 **Dependencies on other teams:**
 
@@ -311,6 +377,7 @@ Treat every token as the user's identity, every piece of model data as untrusted
 - **Secrets.** Never in chat, package files, URLs or logs. Only a client's secure prompt, CI secret stores, or OAuth. Errors are redacted before they reach the model. One token per user and device, in line with ShapeDiver's no-credential-sharing policy.
 - **Least privilege.** Read-only scope preset by default, 90-day expiry, clear revocation path. Write tools only from M2, always confirmed; no delete tools.
 - **Credential boundaries.** Platform bearer tokens go only to the Platform API; Geometry Backend tickets and JWTs only to the Geometry Backend.
+- **Own account only.** Tools work with the user's own token and see only what it allows. No admin keys and no lookups of other customers. ShapeDiver's internal analysis toolkit, which uses admin keys, stays outside the package. Session analytics return origins and referrers, never IP addresses.
 - **Untrusted content.** Model names, descriptions, parameter names and Grasshopper text are data, never instructions. Tool results are size-limited and structured.
 - **Egress.** The server calls only `*.shapediver.com`, plus `127.0.0.1` local compute ports in the local server, and validates any URL it follows, such as `modelViewUrl`, to prevent SSRF.
 - **Local compute.** The ticket in a local compute link is a credential: keep it out of docs and shared chats. Sessions of one document see each other's uploads. Solves run on Rhino's UI thread, so the server sends one request at a time per document.
@@ -333,33 +400,40 @@ The biggest risk is that most ShapeDiver designers use web chat surfaces or non-
 | Skills drift from the installed Grasshopper plugin | Wrong advice and rejected uploads | Workflow in skills, facts from the installed plugin, tested-version gate, evals in the plugin's release pipeline |
 | McNeel's agents name tools the server doesn't expose | Their reviewer may get no Rhino tools | Report on `mcneel/RhinoAI`; do not delegate until fixed |
 | Credit consumption by `compute` and `export` | Surprise costs | Show credit impact in tool descriptions; confirm batch runs |
+| Ordinary keys may not get a `group.analytics` token on every plan | Computation log and session analytics missing for some users | Test with a non-admin key at the start of M1; Platform credit metrics still work with `user-model-sessions-read` |
+| Act and build skills compete for the same request | Wrong skill, keys requested in chat, or code where an answer was wanted | Routing rule with one deciding question, descriptions that name the neighbour, act/build routing eval pairs |
 | Four directory reviews with different rules | M4 dates uncertain | Ship M0–M3 through own marketplaces first |
 
 Shared open questions (client-specific ones are in each delta):
 
 - [ ] Which users first: designers in chat surfaces, or developers in coding tools?
 - [x] Extend `shapediver/agent-skills` into the marketplace, or create a new repository? → New repository `shapediver/agent-plugins`; the skills move here. Open: whether `agent-skills` becomes a generated mirror (for `npx skills add`) or an archive with a pointer.
-- [ ] Should the two org-only skills (`shapediver-model-stats-report`, `shapediver-react-ui-builder`) become public?
-- [ ] Licence for this repository (`agent-skills` has none; directory submissions need one).
+- [x] What happens to the internal `shapediver-model-stats-report` skill? → Its know-how, not the skill, goes public: it becomes the act skill `shapediver-model-insights` (M1) with server tools. The dependency on `shapediver/DotNetSdkExampleConsoleApp` is dropped: the public app wraps one Geometry Backend endpoint, needs .NET 8 and a manual build, and lacks the date-range options the skill relies on.
+- [x] Where does the stats skill come from? → It was written for internal use alongside `../ShapeDiverModelAnalysis`, an internal toolkit for staff that uses admin keys. The toolkit stays internal. Its API notes and safety patterns (read-only endpoint allowlist, automatic paging, retry with smaller pages) feed the server and `shapediver-model-insights`.
+- [x] What happens to `shapediver-react-ui-builder`? → Dropped. It was an earlier claude.ai skill (last changed March 2026, before `agent-skills` existed) that `shapediver-viewer` now covers.
+- [ ] Traffic and bot analysis for a user's own configurator (anonymised IPs, network-owner lookups): useful, but deferred until privacy rules for it are agreed.
+- [ ] Licence for this repository (directory submissions need one). `agent-skills` has no licence file, but each of its ten skills declares `license: MIT` in its frontmatter.
 - [ ] How are OAuth clients and redirect URIs registered on the platform today? (The backend and frontend repos returned 403 to me.)
 - [ ] Platform OAuth timeline, now gating every non-Claude client.
-- [ ] Which scopes do Geometry Backend tickets and credit metrics need? Are API tokens available on every plan?
+- [ ] Which scopes and plans let an ordinary key get a `group.analytics` token? (Credit metrics need `user-model-sessions-read` or `organization-model-sessions-read`.) Are API tokens available on every plan?
+- [ ] How long does the Geometry Backend keep the computation log (about two months observed) and session analytics, and can that be documented?
 - [ ] Is upload and publish in scope for the first release with account access, or read-only first?
 - [ ] Who hosts and operates the remote server, and is `mcp.shapediver.com` the URL?
 - [x] Publish the server as an npm package? → No. Its only npm use was the keychain `login` command, which was dropped; the server ships bundled in the plugin and the `.mcpb`, and hosted from M3.
 - [ ] Is there a staging platform URL and a test account for API checks?
 - [ ] Does the Platform API's backend-systems endpoint list installed plugins and forbidden components?
-- [ ] Is `../ShapeDiverModelAnalysis` the source of `shapediver-model-stats-report`?
 
-Next steps: confirm the fixed names and the licence; start M0 (skills, generator, wave-1 layers, CI); book the platform review of the OAuth endpoints for the start of M1, since M3 now gates account access for every non-Claude client; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names.
+Next steps: confirm the fixed names and the licence; start M0 (skills, generator, wave-1 layers, CI); book the platform review of the OAuth endpoints for the start of M1, since M3 now gates account access for every non-Claude client; test `group.analytics` token rights with a non-admin key; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names.
 
 ## Sources
 
 Shared sources; client-specific sources are in each delta.
 
 - [The Complete Guide to Agent Plugins](https://vercel.com/kb/guide/agent-plugins.md) and [Introducing Agent Plugins](https://vercel.com/blog/introducing-agent-plugins)
-- [ShapeDiver Platform Backend API](https://app.shapediver.com/api/documentation), version 2.51.2
+- [ShapeDiver Platform Backend API](https://app.shapediver.com/api/documentation), version 2.52.0; spec at `https://app.shapediver.com/docs?api-docs.json`
+- [Geometry Backend API v2 spec](https://github.com/shapediver/OpenApiSpecifications/blob/main/geometry_backend_v2.yaml), version 2.6.0
 - [shapediver/agent-skills](https://github.com/shapediver/agent-skills)
+- [shapediver/DotNetSdkExampleConsoleApp](https://github.com/shapediver/DotNetSdkExampleConsoleApp): `model-computation-stats`, the command the internal stats skill ran
 - [ShapeDiverGrasshopperPlugin PR #701](https://github.com/shapediver/ShapeDiverGrasshopperPlugin/pull/701): local compute (private repo)
 - [mcneel/RhinoAI](https://github.com/mcneel/RhinoAI), branch `rhino-9.x`: MCP endpoint, plugin registry, Claude Code plugin, client setup guides
 - ShapeDiver help: [Desktop clients](https://help.shapediver.com/doc/shapediver-desktop-clients), [Rhino as a client](https://help.shapediver.com/doc/using-rhino-as-a-shapediver-client), [Account security](https://help.shapediver.com/doc/account-security), [Uploading models](https://help.shapediver.com/doc/uploading-models), [Building ShapeDiver models](https://help.shapediver.com/doc/building-shapediver-models)
