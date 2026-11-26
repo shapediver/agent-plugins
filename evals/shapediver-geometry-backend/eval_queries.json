@@ -90,5 +90,13 @@
   {
     "query": "write code that lists my ShapeDiver models with the Platform SDK",
     "should_trigger": false
+  },
+  {
+    "query": "Compute my ShapeDiver chair model with width 120 and give me the STL.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a performance report for my ShapeDiver model for October.",
+    "should_trigger": false
   }
 ]

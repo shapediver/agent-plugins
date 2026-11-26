@@ -102,5 +102,13 @@
     {
         "query": "connect Rhino MCP to Codex so you can drive Grasshopper",
         "should_trigger": false
+    },
+    {
+        "query": "How many ShapeDiver credits did my models use last month?",
+        "should_trigger": true
+    },
+    {
+        "query": "Which saved states does my ShapeDiver chair model have?",
+        "should_trigger": true
     }
 ]

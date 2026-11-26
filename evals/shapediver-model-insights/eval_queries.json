@@ -1,0 +1,20 @@
+[
+  { "query": "Why is my ShapeDiver model so slow?", "should_trigger": true },
+  { "query": "Did any computations of my ShapeDiver model fail this week?", "should_trigger": true },
+  { "query": "How many ShapeDiver credits did my models use last month?", "should_trigger": true },
+  { "query": "Write a performance report for my ShapeDiver models sofa-main and sofa-parts for October.", "should_trigger": true },
+  { "query": "Which websites open sessions of my ShapeDiver model?", "should_trigger": true },
+  { "query": "Which Grasshopper components take the most time in my ShapeDiver model?", "should_trigger": true },
+  { "query": "Why do my ShapeDiver configurator users sometimes wait 20 seconds for a result?", "should_trigger": true },
+  { "query": "Did I get any credit-limit warnings from ShapeDiver?", "should_trigger": true },
+  { "query": "My controller model opens instance models in the App Builder; how do they slow each other down?", "should_trigger": true },
+  { "query": "Our ShapeDiver credit usage jumped last week; which model caused it?", "should_trigger": true },
+  { "query": "Write a script that reads the computation log of my ShapeDiver model and prints the slowest computations.", "should_trigger": false },
+  { "query": "Write code that fetches my organisation's ShapeDiver credit usage per month.", "should_trigger": false },
+  { "query": "Build me a dashboard web page that shows my ShapeDiver model's computation times.", "should_trigger": false },
+  { "query": "List my ShapeDiver models.", "should_trigger": false },
+  { "query": "Compute my ShapeDiver chair model with width 120 and give me the STL.", "should_trigger": false },
+  { "query": "Is my ShapeDiver account connected, and when does my key expire?", "should_trigger": false },
+  { "query": "How do I make my Grasshopper definition faster in general?", "should_trigger": false },
+  { "query": "Analyse the performance of my React app's bundle.", "should_trigger": false }
+]

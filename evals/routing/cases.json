@@ -1,7 +1,7 @@
 [
   {
     "query": "List my ShapeDiver models.",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-models",
     "kind": "act"
   },
   {
@@ -11,7 +11,7 @@
   },
   {
     "query": "Why is my ShapeDiver model so slow?",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-model-insights",
     "kind": "act"
   },
   {
@@ -31,7 +31,7 @@
   },
   {
     "query": "Compute my ShapeDiver chair model with width 120 and give me the STL.",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-models",
     "kind": "act"
   },
   {
@@ -51,7 +51,7 @@
   },
   {
     "query": "How many ShapeDiver credits did my models use last month?",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-model-insights",
     "kind": "act"
   },
   {
@@ -61,7 +61,7 @@
   },
   {
     "query": "Which saved states does my ShapeDiver chair model have?",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-models",
     "kind": "act"
   },
   {
@@ -71,7 +71,7 @@
   },
   {
     "query": "Show me the parameters of my ShapeDiver model.",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-models",
     "kind": "act"
   },
   {
@@ -101,7 +101,7 @@
   },
   {
     "query": "Did any computations of my ShapeDiver model fail this week?",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-model-insights",
     "kind": "act"
   },
   {
@@ -131,7 +131,7 @@
   },
   {
     "query": "Export my ShapeDiver model as glTF for me.",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-models",
     "kind": "act"
   },
   {
@@ -141,12 +141,52 @@
   },
   {
     "query": "Give me the embed link of my configurator model from my ShapeDiver account.",
-    "expected_skill": "shapediver-router",
+    "expected_skill": "shapediver-models",
     "kind": "act"
   },
   {
     "query": "Give me the iframe snippet to put my ShapeDiver configurator on my Squarespace page.",
     "expected_skill": "shapediver-appbuilder-iframe",
+    "kind": "build"
+  },
+  {
+    "query": "Write a performance report for my ShapeDiver models sofa-main and sofa-parts for October 2026.",
+    "expected_skill": "shapediver-model-insights",
+    "kind": "act"
+  },
+  {
+    "query": "Write a Python script that builds a weekly performance report from my ShapeDiver model's computation log.",
+    "expected_skill": "shapediver-geometry-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Which websites open sessions of my ShapeDiver model?",
+    "expected_skill": "shapediver-model-insights",
+    "kind": "act"
+  },
+  {
+    "query": "Write code that lists the origins of the sessions of a ShapeDiver model from its session analytics.",
+    "expected_skill": "shapediver-geometry-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Did I get any credit-limit warnings from ShapeDiver this month?",
+    "expected_skill": "shapediver-model-insights",
+    "kind": "act"
+  },
+  {
+    "query": "Write TypeScript that queries my ShapeDiver notifications for credit-limit warnings with the Platform SDK.",
+    "expected_skill": "shapediver-platform-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Which of my ShapeDiver models failed their check, and why?",
+    "expected_skill": "shapediver-models",
+    "kind": "act"
+  },
+  {
+    "query": "Write a script that lists all ShapeDiver models whose check was denied.",
+    "expected_skill": "shapediver-platform-backend",
     "kind": "build"
   },
   {

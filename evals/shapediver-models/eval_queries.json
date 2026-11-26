@@ -1,0 +1,20 @@
+[
+  { "query": "List my ShapeDiver models.", "should_trigger": true },
+  { "query": "Which of my ShapeDiver models failed their check, and why?", "should_trigger": true },
+  { "query": "Show me the parameters and exports of my ShapeDiver model chair-v2.", "should_trigger": true },
+  { "query": "Compute my ShapeDiver chair model with width 120 and give me the STL.", "should_trigger": true },
+  { "query": "Export my ShapeDiver model as glTF for me.", "should_trigger": true },
+  { "query": "Which saved states does my ShapeDiver chair model have?", "should_trigger": true },
+  { "query": "Give me the embed link of my configurator model from my ShapeDiver account.", "should_trigger": true },
+  { "query": "What is the maximum computation time allowed for my ShapeDiver model shelf-pro?", "should_trigger": true },
+  { "query": "Find my ShapeDiver model with 'table' in its name and tell me its status.", "should_trigger": true },
+  { "query": "Run my ShapeDiver model with the default values and show me what the outputs are.", "should_trigger": true },
+  { "query": "Write a Node.js script that lists my ShapeDiver models with the Platform SDK.", "should_trigger": false },
+  { "query": "Write a Python script that takes my ShapeDiver model slug, sets width to 120 and downloads the STL export.", "should_trigger": false },
+  { "query": "Why is my ShapeDiver model so slow?", "should_trigger": false },
+  { "query": "How many ShapeDiver credits did my models use last month?", "should_trigger": false },
+  { "query": "Connect my ShapeDiver account to Claude Code.", "should_trigger": false },
+  { "query": "Give me the iframe snippet to put my ShapeDiver configurator on my Squarespace page.", "should_trigger": false },
+  { "query": "Add a Height slider to my App Builder app in my open Grasshopper file.", "should_trigger": false },
+  { "query": "Help me model a parametric staircase in Grasshopper.", "should_trigger": false }
+]

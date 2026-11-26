@@ -50,5 +50,13 @@
   {
     "query": "write code that adds an embedding domain with the ShapeDiver Platform API",
     "should_trigger": false
+  },
+  {
+    "query": "Export my ShapeDiver model as glTF for me.",
+    "should_trigger": false
+  },
+  {
+    "query": "Analyse why my ShapeDiver models wait so long for results.",
+    "should_trigger": false
   }
 ]

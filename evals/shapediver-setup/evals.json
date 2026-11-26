@@ -70,6 +70,34 @@
                 "Does NOT invent a one-click install deep link for Antigravity."
             ],
             "files": []
+        },
+        {
+            "id": 6,
+            "name": "connect-account-claude-code",
+            "prompt": "I'm in Claude Code. Connect my ShapeDiver account.",
+            "expected_output": "Calls the account check. When not connected, explains creating a read-only key (Create key for AI assistants, or Settings > Developers with the read-only scopes and a 90-day expiry) and entering it only in the dialog that appears on /plugin install inside a Claude Code session, then checks again with whoami and reports account, plan, scopes and expiry with the revocation link.",
+            "assertions": [
+                "Calls `whoami` (or says it will check the connection with it) rather than guessing the state.",
+                "Says the key goes only into the dialog that appears on `/plugin install` inside a Claude Code session, not into the chat and not on `claude plugin install` in a shell.",
+                "Names the read-only key: Create key for AI assistants, or the read-only scopes with a 90-day expiry under Settings > Developers.",
+                "Never asks the user to paste the key, secret or token into the chat, and does not put it into a file or command.",
+                "Says what the account check reports (account, plan, scopes, expiry) and where to revoke the key."
+            ],
+            "files": []
+        },
+        {
+            "id": 7,
+            "name": "account-check-connected",
+            "prompt": "Is my ShapeDiver account connected, and when does my key expire? (whoami: connected, plan Pro, scopes models-read, saved-states-read, notifications-read, tokens; expires in 9 days.)",
+            "expected_output": "Reports the account as connected with plan, scopes and expiry, warns that the key expires within two weeks and that a new one should be created, names the missing credit scopes (user-model-sessions-read, organization-model-sessions-read) and what stops working without them, and gives the revocation location.",
+            "assertions": [
+                "Reports that the account is connected, with the plan and the scopes.",
+                "Warns that the key expires in 9 days and advises creating a new key before then.",
+                "Names the missing credit-metric scopes (`user-model-sessions-read`, `organization-model-sessions-read`) and that credit usage needs them.",
+                "Says where to revoke the key (Settings > Developers).",
+                "Does NOT repeat any key ID or secret."
+            ],
+            "files": []
         }
     ]
 }

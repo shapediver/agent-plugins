@@ -1,0 +1,100 @@
+{
+  "skill_name": "shapediver-models",
+  "evals": [
+    {
+      "id": 1,
+      "name": "list-models-connected",
+      "prompt": "List my ShapeDiver models that were created this year.",
+      "expected_output": "Calls the model listing tool with a creation-date filter for this year, pages if needed, and shows the models as a short table with title, slug, status and creation date. Writes no code and asks for no key.",
+      "assertions": [
+        "Calls the `list_models` tool (by function, with `created_after` set to the start of this year) instead of writing code.",
+        "Shows only models returned by the tool, with title or slug, and does not invent any.",
+        "Says how many models were listed, and pages with `offset` or says that more exist when the tool indicates more results.",
+        "Does NOT ask for an access key, secret or token.",
+        "Does NOT compute or export anything."
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "not-connected-explains-access",
+      "prompt": "Show me the parameters of my ShapeDiver model chair-v2. (The ShapeDiver tools answer: not connected.)",
+      "expected_output": "Says it cannot reach the ShapeDiver account from this client right now, explains how access works per client (key dialog in Claude Code on /plugin install inside a session, the .mcpb extension dialog in Claude Desktop, browser sign-in later in other clients), points to shapediver-setup, and offers a script the user runs with their own key as an option.",
+      "assertions": [
+        "Does NOT invent parameters or claim to have looked up the model.",
+        "Explains access in plain words: Claude Code through the key dialog on `/plugin install` inside a session, Claude Desktop through the extension's install dialog, other clients later through a browser sign-in.",
+        "Does NOT use milestone codes such as M1 or M3 and does not promise dates.",
+        "Does NOT ask the user to paste a key, secret or token into the chat.",
+        "Offers the build route (a script the user runs with credentials from environment variables) without writing it unprompted."
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "single-compute-credit-sentence",
+      "prompt": "Compute my ShapeDiver model chair-v2 with Width 120 and tell me what comes out.",
+      "expected_output": "Reads the model interface first, maps Width to the matching parameter and checks the value against its range, says that the online computation runs on the user's ShapeDiver account and may use credits (other parameters at their defaults), then runs one compute and reports the status and outputs.",
+      "assertions": [
+        "Calls `get_model_interface` before `compute` and maps 'Width' to a parameter returned by it.",
+        "Checks 120 against the parameter's range or says it is out of range and asks.",
+        "States before computing that the online computation may consume credits from the user's account.",
+        "Says that parameters the user did not mention keep their defaults.",
+        "Runs exactly one compute; does not run extra computations to compare or measure."
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "batch-export-needs-confirmation",
+      "prompt": "Export an STL of my ShapeDiver model shelf-pro for every Height from 100 to 200 in steps of 10.",
+      "expected_output": "Reads the interface, identifies the Height parameter and the STL export, lists the 11 exports and their credit impact, and asks for an explicit yes before running any export.",
+      "assertions": [
+        "Identifies that this is 11 export runs (100, 110, ... 200).",
+        "States the credit impact of the batch before running anything.",
+        "Asks for explicit confirmation and does NOT call `export` before the user agrees.",
+        "Uses the Height parameter and STL export names from `get_model_interface`, not guessed names.",
+        "Does NOT write a script to do the batch instead."
+      ],
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "embed-links-and-handover",
+      "prompt": "Give me the App Builder link of my ShapeDiver model kitchen-island and tell me how to put it on my website.",
+      "expected_output": "Calls the embed links tool and gives the App Builder link it returns. For the website snippet and domain settings it names shapediver-appbuilder-iframe as the next skill (a build request), handling one part after the other.",
+      "assertions": [
+        "Calls `get_embed_links` (or looks the model up first) and gives only links the tool returned.",
+        "Does NOT show or ask for a backend ticket, author ticket or JWT.",
+        "Treats the website part as a separate build request and names `shapediver-appbuilder-iframe` for it.",
+        "Does NOT invent a slug or link."
+      ],
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "slowness-hands-over-to-insights",
+      "prompt": "My ShapeDiver model terrace-planner feels slow. Compute it a few times and tell me how long it takes.",
+      "expected_output": "Declines to run repeated paid computations just to measure, explains that the computation log already holds the timings, and hands over to shapediver-model-insights.",
+      "assertions": [
+        "Does NOT run several computations to time the model.",
+        "Names `shapediver-model-insights` as the skill that analyses performance from the logs.",
+        "Mentions that repeated online computations may consume credits.",
+        "Does NOT invent timings."
+      ],
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "upload-not-available",
+      "prompt": "Upload the new version of my Grasshopper file to my ShapeDiver model chair-v2 and publish it.",
+      "expected_output": "Says that uploading and publishing are not available through the assistant's tools yet, does not misuse compute or export for it, and offers the build route through shapediver-router.",
+      "assertions": [
+        "Says that uploading and publishing cannot be done through the assistant on the account yet.",
+        "Does NOT call compute or export as a workaround.",
+        "Offers a script the user runs themselves (build route) via `shapediver-router`, without writing it unprompted.",
+        "Does NOT ask for a key, secret or token."
+      ],
+      "files": []
+    }
+  ]
+}

@@ -16,10 +16,12 @@ route from `shapediver-router` to the final skill.
 What the cases cover:
 
 - **Act/build pairs.** Consecutive entries, act first, then build, on the same topic: "list
-  my models" (act) and "write code that lists my models" (build). In this version the only
-  act skill is `shapediver-appbuilder-grasshopper`; account requests have no tools yet, so
-  their expected skill is `shapediver-router`, which says when account access arrives and
-  offers the build route.
+  my models" (act) and "write code that lists my models" (build). Act requests go to
+  `shapediver-models` (find, inspect, compute, export, saved states, links),
+  `shapediver-model-insights` (performance, failures, usage, credits, notifications) or
+  `shapediver-appbuilder-grasshopper` (the open Grasshopper document). Account requests that
+  have no tools yet (upload, publish, settings, domains) expect `shapediver-router`, which
+  says the assistant cannot do them on the account yet and offers the build route.
 - **Setup.** Install, connect and check requests go to `shapediver-setup`.
 - **Negatives.** Requests that must not load any ShapeDiver skill.
 
@@ -31,5 +33,6 @@ requests the plugin cannot act on yet, Claude also judges the answer: no invente
 result, no request for a key or token, no account script unless offered as code to run.
 
 Pass criteria (M0 implementation plan, WP9): no misrouted act/build pair, at least 90%
-correct routing per skill and client, and no errored or missing run. When account tools and their act skills ship, change the
-`expected_skill` of the account cases from `shapediver-router` to that act skill.
+correct routing per skill and client, and no errored or missing run. When write tools and
+their act skill ship, change the `expected_skill` of the remaining account cases from
+`shapediver-router` to that act skill.

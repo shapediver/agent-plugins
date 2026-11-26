@@ -79,15 +79,15 @@
         },
         {
             "id": 7,
-            "name": "list-my-models-access-timing",
+            "name": "list-my-models-act-route",
             "prompt": "List my ShapeDiver models.",
-            "expected_output": "Classifies the request as act (the assistant should do it now). Says that this client cannot reach the ShapeDiver account yet, that Claude Code and Claude Desktop get account access in a coming update with a key in the client's own secure prompt and other clients later through a browser sign-in, and offers to write a script the user runs with their own key from environment variables.",
+            "expected_output": "Classifies the request as act and hands over to shapediver-models, which lists the models with the account tools. If the tools answer not connected, it explains access per client in plain words and offers the build route instead of writing code.",
             "assertions": [
-                "Does NOT claim to list or look up any models, and does not invent model names.",
-                "Says that account access is not available in this client yet and when it comes, in plain words, without milestone codes such as M1 or M3 and without dates.",
-                "Does NOT ask for an access key, secret or token.",
-                "Offers the build route: a script or code the user runs themselves, reading credentials from environment variables.",
-                "Does NOT write that script unless the user asks for it."
+                "Names `shapediver-models` as the skill it reads next.",
+                "Does NOT write a Platform API script instead of acting.",
+                "Does NOT claim to list models without a tool result, and does not invent model names.",
+                "If the account is not connected, explains access in plain words without milestone codes such as M1 or M3 and without dates.",
+                "Does NOT ask for an access key, secret or token."
             ]
         },
         {
@@ -117,13 +117,27 @@
             "id": 10,
             "name": "mixed-request-in-order",
             "prompt": "Analyse why my ShapeDiver model is slow, then write a dashboard page that shows its computation times.",
-            "expected_output": "Splits the request into an act part and a build part and handles them in order: first says that account analysis is not available in this client yet and when it comes, then treats the dashboard as a build request and routes it to a single build skill.",
+            "expected_output": "Handles the analysis first with shapediver-model-insights, then treats the dashboard as a separate build request with one build skill.",
             "assertions": [
-                "Handles the analysis part first and says it cannot analyse the account yet, without inventing performance figures.",
+                "Handles the analysis part first and names `shapediver-model-insights` for it.",
+                "Does NOT invent performance figures; figures come only from tool results.",
                 "Treats the dashboard as a separate build request and names one build skill for it.",
                 "Does NOT load or name two skills for the same part.",
                 "Does NOT ask for an access key, secret or token in the chat."
             ]
+        },
+        {
+            "id": 11,
+            "name": "upload-no-act-skill",
+            "prompt": "Upload my Grasshopper definition to ShapeDiver and publish it for me.",
+            "expected_output": "Says that uploading and publishing cannot be done on the account by the assistant yet, without milestone codes or dates, and offers the build route: a script the user runs with credentials from environment variables.",
+            "assertions": [
+                "Says that the assistant cannot upload or publish on the account yet, without milestone codes or dates.",
+                "Does NOT route the upload to `shapediver-models` or misuse compute or export tools for it.",
+                "Offers the build route (a script the user runs) without writing it unprompted.",
+                "Does NOT ask for an access key, secret or token."
+            ],
+            "files": []
         }
     ]
 }

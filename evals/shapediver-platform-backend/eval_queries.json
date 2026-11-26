@@ -94,5 +94,9 @@
   {
     "query": "write a script that reads the computation log of my ShapeDiver model",
     "should_trigger": false
+  },
+  {
+    "query": "How many ShapeDiver credits did my organisation use last month?",
+    "should_trigger": false
   }
 ]
