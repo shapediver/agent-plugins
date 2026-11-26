@@ -8,6 +8,9 @@
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "servers/shapediver-mcp"
+  ],
   "scripts": {
     "build": "node tools/build/src/cli.ts build",
     "check": "node tools/build/src/cli.ts check",
@@ -16,13 +19,15 @@
     "validate:clients": "node tools/build/src/client-validate.ts",
     "install:smoke": "node tools/build/src/install-smoke.ts",
     "schemas:refresh": "node tools/build/src/schemas-refresh.ts",
-    "test": "node --test \"tools/*/test/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tools/*/test/**/*.test.ts\" \"servers/shapediver-mcp/test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p servers/shapediver-mcp",
     "eval:claude": "node tools/evals/src/claude.ts",
     "eval:codex": "node tools/evals/src/codex.ts",
     "eval:antigravity": "node tools/evals/src/antigravity.ts",
     "eval:tasks:claude": "node tools/evals/src/claude-tasks.ts",
-    "eval:rhino-scripts": "node tools/evals/src/rhino-scripts.ts"
+    "eval:rhino-scripts": "node tools/evals/src/rhino-scripts.ts",
+    "build:server": "npm run build --workspace servers/shapediver-mcp",
+    "smoke:server": "node servers/shapediver-mcp/scripts/smoke.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

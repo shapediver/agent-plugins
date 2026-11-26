@@ -12,3 +12,6 @@ evals/results/
 
 # Skill example compile output (tools/examples)
 tools/examples/.work/
+
+# Bundled MCP server: built by `npm run build:server`; the release workflow commits it on the tag.
+plugins/shapediver/server/
