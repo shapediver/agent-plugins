@@ -1,0 +1,250 @@
+---
+name: shapediver-appbuilder-grasshopper
+description: >
+  Use this skill when the user wants to author or change a ShapeDiver App Builder
+  app inside Grasshopper with the ShapeDiver plugin's App Builder components —
+  containers, tabs, widgets, parameter controls — while Rhino is open and
+  McNeel's Rhino MCP is connected. Covers using the installed components first,
+  emitting JSON only for App Builder features that have no component yet, and
+  publishing the full skeleton through the output named AppBuilder. Activate
+  when the user mentions building an App Builder app in Grasshopper, App
+  Builder components, a missing App Builder component, the AppBuilder data
+  output, or driving Grasshopper through Rhino MCP for an App Builder app.
+license: MIT
+---
+
+# ShapeDiver App Builder in Grasshopper
+
+> **Prerequisite:** This skill assumes you have already read and followed the
+> `shapediver-router` skill and the `shapediver-appbuilder` skill. If you arrived
+> here directly, stop — read `shapediver-router` first. It selects the correct
+> integration strategy before any implementation skill is read.
+
+Follow every rule in this file exactly. Do not improvise or work around any constraint.
+
+**Scope discipline:** This skill edits a Grasshopper definition. It does not write
+Viewer code, theme files, or React components. Use the components the plugin already
+ships. Emit JSON only for the piece that has no component, and only for what the
+user asked for. Questions that only ask which component or JSON shape to use can be
+answered from Steps 2 to 5 without Rhino. Rhino is required to edit or verify a
+definition.
+
+---
+
+## Workflow
+
+Follow these steps in order.
+
+### Step 1: Check the Prerequisites
+
+All of the following must be true before you edit anything. Check them in order. If one
+fails, stop, tell the user which one, and guide them through `references/prerequisites.md`.
+There is no fallback without Rhino.
+
+| # | Prerequisite                                              | How to check                                                                      |
+| :- | :------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| 1 | **Rhino 8** (or newer) is open with Grasshopper available | Ask the user. The Rhino MCP Platform supports Rhino 8 and newer only.            |
+| 2 | **Rhino MCP Platform** (`Rhino-MCP-Platform`) is installed | Ask the user. The Rhino command `MCPStart` exists after install.                  |
+| 3 | The MCP server is **running**                             | Ask the user. `MCPStart` reports that the server is ready.                        |
+| 4 | Your AI client is **connected** to Rhino MCP              | The `g1_*` tools and `run_csharp` appear in your tool list.                       |
+| 5 | The **ShapeDiver plugin** is installed in Rhino           | Search for ShapeDiver App Builder components with `g1_search_components`.         |
+| 6 | The target Grasshopper document is open and active         | List the canvas with `g1_get_canvas_graph`, or the user says to start a new one.  |
+
+Items 1 to 3 are things only the user can do inside Rhino. Do not install or configure
+anything without asking. Item 4 may involve editing the AI client's MCP config, which is
+also the user's call. `references/prerequisites.md` has the install commands, the connect
+steps per client, and the troubleshooting list.
+
+For an existing definition, ask the user to **save the `.gh` file before your first edit**.
+
+**Checkpoint:** You can list canvas objects with the MCP tools, a search finds the
+ShapeDiver App Builder components, and an existing definition is saved.
+
+### Step 2: Pick the App Builder Version
+
+The type definitions are the source of truth for JSON. Read them from the public repos
+**every run**, because the plugin and App Builder move independently.
+
+- **Default is "latest":** the newest GitHub release of `shapediver/AppBuilderSdk`
+  (for example `gh release list --repo shapediver/AppBuilderSdk`). Read the types at the
+  `src/shared` commit that release pins. `src/shared` is the public
+  `shapediver/AppBuilderShared` submodule. One way to resolve the pinned commit:
+  `gh api "repos/shapediver/AppBuilderSdk/contents/src/shared?ref=<release tag>" --jq .sha`.
+- Use `staging` or `development` **only when the user names that branch.**
+- Widget, container, toolbar, and control types live in `AppBuilderShared`
+  under `features/appbuilder/config/` (`appbuilder.ts` for the TypeScript types,
+  `appbuildertypecheck.ts` for the strict validators). Check the exact path at the
+  chosen ref.
+
+Tell the user which release or branch you are targeting.
+
+**Checkpoint:** You know the ref and have read the types for every piece you will build.
+
+### Step 3: Decide Each Piece
+
+For each piece of the app, search the installed components with the MCP tools
+(`g1_search_components`, then `g1_describe_component`). Never rely on a remembered
+component list. The plugin version on the user's machine decides what exists.
+
+| Situation                                                                   | Action                                                                                              |
+| :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| A component exists and exposes every setting the user needs                 | Use that component. Parameters always come from the Parameter Control component, never from JSON.   |
+| A component exists but a setting is missing                                 | See "Missing setting" below.                                                                        |
+| No component exists for the widget, container, or item                     | Build the JSON for that piece only (Step 4) and wire it into an existing generic input.             |
+| The document needs a root field the App component has no input for         | Switch to the AppBuilder data output (Step 5).                                                      |
+
+**Missing setting.** Some typed components drop keys they do not model. This applies to
+the plain props of widgets such as the Text widget. Containers and tabs keep unknown
+top-level keys. Describe the component to see which inputs exist. In this order:
+
+1. Check whether the component has a custom-properties input. Container Properties does,
+   but it is documented as compatible only with containers anchored to a 3D point or a
+   screen point.
+2. Check whether the plugin ships a **Merge JSON** component. If it does, merge the
+   missing keys onto the component output.
+3. Otherwise this is a plugin gap. Tell the user. You may offer to build that one piece
+   as JSON (Step 4) instead, but only with their agreement, because it replaces a
+   component with hand-built JSON.
+
+**Checkpoint:** Every piece is labelled component, JSON, or gap, and the user knows
+about every gap.
+
+### Step 4: Build JSON for a Missing Piece
+
+Use these ShapeDiver JSON components. Search for them by name.
+
+- **Parse JSON** turns a component's output into a JSON object. Every App Builder
+  object's text form is its JSON, so Parse JSON accepts it directly.
+- **Construct JSON** builds or extends an object from a data tree plus a list of
+  JS-style address strings such as `.groups[0][0]` or `.props.id`. It creates missing
+  properties and arrays.
+
+Rules:
+
+- **Nest real components into the JSON.** Feed the component's output through Parse JSON
+  and insert it with Construct JSON. Do not retype what a component already produces.
+- **One address per data branch.** The address count must equal the data branch count,
+  otherwise Construct JSON warns and uses the smaller count. Join the values with
+  **Entwine**, which keeps one branch per input. **Merge** collapses everything into a
+  single branch and breaks this.
+- **Do not use a Panel to hold JSON text.** A pasted text block is not parametric and
+  does not follow the components it duplicates. Build the JSON with components.
+- **Do not use ReJson / Serialize Json for App Builder objects.** It serializes the
+  .NET properties of the object, not the App Builder contract (`type`, `props`).
+- **A multiline Panel does not split into list items.** Use one Panel per value.
+- **Wire without removing existing sources.** `g1_connect` and `g1_apply_graph` replace
+  every source already wired into the target input by default. Pass `replace: false`
+  when adding to an input that may already have sources (for example Containers). Read
+  the graph before and after wiring, and treat a "Replaced N source(s)" reply as a sign
+  that something was disconnected.
+- Wire the result into a generic input that accepts JSON: for example the widget input
+  of a Tab or Floating Container, or the Containers input of the App component. Those
+  inputs read the object's text form, and unknown fields such as `groups`, `side`, and
+  `align` survive into the output.
+- Build only keys that are in the types you read in Step 2. Never invent ids, names, or
+  values that belong to the user's model. Use the user's parameter names or ask.
+
+The proven toolbar recipe is in `references/grasshopper-recipes.md`.
+
+**Checkpoint:** The JSON matches the types for the chosen ref (compare it key by key, or
+run the validators from a local checkout of the types), and the piece is wired into an
+existing input without removing other sources.
+
+### Step 5: Root Fields and the AppBuilder Output
+
+App Builder reads one model output named `AppBuilder`. The App component publishes it
+for you and has three inputs: Containers, Parameters, Instances.
+
+- If everything fits in those inputs, keep the App component. A missing widget built in
+  Step 4 fits.
+- If the document needs a root field the App component has no input for (sessions,
+  agents, action slots, or any other root field in the types), the App component has to
+  go. **Ask the user before removing it**, then publish the whole document yourself:
+  1. Build the full document with Construct JSON, starting with `"version": "1.0"`.
+     Keep using the real components for the pieces they cover, parsed into the JSON.
+  2. Wire it into a **Direct Data Output** component and set its nickname to exactly
+     `AppBuilder`. The nickname is the output name.
+  3. The Direct Data Output's Data input must receive **exactly one JSON object in one
+     branch**. A list, or several branches, is serialized as an array or a path
+     structure, and App Builder cannot read it.
+- **Never leave both on the canvas.** Each one publishes an output named `AppBuilder`.
+- A Direct Data Output is limited to 400 kB.
+- Tell the user this path was checked as Grasshopper data only, unless you opened the
+  app. The upload step is unchanged and is the user's call.
+
+**Checkpoint:** Exactly one source publishes `AppBuilder`.
+
+### Step 6: Solve and Verify
+
+1. Solve the graph and read the runtime messages. There must be no errors or warnings.
+2. Read the final JSON. For the App component, call its `GetJsonData` through
+   `run_csharp`. For a Direct Data Output, read the volatile data of its Data input.
+   Compare it with the types from Step 2.
+3. Confirm every parameter the user asked for is a Parameter Control whose Name matches
+   a real Grasshopper parameter name, and that the display component the user asked for
+   (for example glTF 2.0 Display) is wired.
+4. State what you could not verify. Do not claim the app was seen in the viewer unless
+   you opened it. Uploading to ShapeDiver is a separate step; do it only when the user
+   asks.
+
+**Checkpoint:** The definition solves cleanly and the emitted JSON matches the types.
+
+### Step 7: Tidy the Definition
+
+Tidy only what you placed in this run. Remove your own components that ended up unused,
+drop empty extra inputs you added, group the components you placed by purpose, and lay
+them out left to right. Ask before deleting, moving, or regrouping anything the user
+placed. Re-solve afterwards and re-check the JSON.
+
+**Checkpoint — exit criteria (all must be true):**
+
+- Every piece that has a component uses that component.
+- JSON exists only for pieces with no component, or for a gap the user agreed to.
+- Exactly one source publishes `AppBuilder`.
+- The definition solves with no errors or warnings, and the JSON was read back.
+- Your unused components are gone and the layout is tidy. The user's own objects are intact.
+- The user knows which App Builder ref was targeted and every plugin gap that remains.
+
+---
+
+## Anti-Rationalization Table
+
+| You will think…                                                           | Why it is wrong                                                                                                                  |
+| :------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------- |
+| "I'll write the parameter control as JSON, it is short."                  | The Parameter Control component exists. Use it, then Parse JSON, so the definition stays in sync with the plugin.                |
+| "I remember which widgets have components."                               | The list changes with every plugin release. Search the installed plugin on every run.                                            |
+| "I'll put the JSON in a Panel and cast it."                               | A pasted text block does not follow the components it duplicates. Build JSON with Construct JSON and Parse JSON.                 |
+| "ReJson will serialize the component output."                             | It serializes .NET properties, not `type` and `props`. Use Parse JSON.                                                           |
+| "Merge will combine my values for Construct JSON."                        | Merge flattens everything into one branch. Use Entwine to keep one branch per address.                                           |
+| "I can add the missing setting by typing it into the typed component."    | Typed widget props drop unknown keys. Use a custom-properties input or Merge JSON if they exist, otherwise report the gap.       |
+| "I'll keep the App component and add a second AppBuilder data output."    | Two sources publish the same output name. Remove the App component first, after asking.                                          |
+| "g1_connect worked, so the toolbar is wired in."                          | It replaces existing sources by default. Pass `replace: false` and re-read the graph.                                            |
+| "The canvas looks messy, I'll clean everything up."                       | Tidy only what you placed. The user's other objects are theirs.                                                                  |
+| "I know the toolbar schema from last time."                               | Fields change per release. Read the types at the chosen ref every run.                                                           |
+| "The user said development is fine, I'll default to it."                  | The default is the latest release. Use `staging` or `development` only when the user names it.                                  |
+
+---
+
+## Gotchas
+
+- This skill targets the Grasshopper authoring path only. Theming stays in
+  `shapediver-appbuilder-theme`, custom React components stay in
+  `shapediver-appbuilder-fork`, and custom Viewer code stays in `shapediver-viewer`.
+- A model with an `AppBuilder` output is an App Builder model. Do not redirect it to the
+  Viewer skill unless the user explicitly asks for a custom integration and acknowledges
+  the AppBuilder output (the same rule as in `shapediver-router`).
+- `version` in the document is the string `"1.0"`.
+- The container name decides the container type. A toolbar container has the name
+  `toolbar`, and its props require an `id`. Confirm this at the chosen ref.
+- Parameter references can omit `delegates`. The validator defaults it to an empty
+  list. Confirm this at the chosen ref.
+- `appBuilderOverride` in a theme JSON replaces the `AppBuilder` output for local
+  testing. It is not a replacement for building the definition.
+- The installed plugin can be older than the plugin source. Describe each component
+  before use and read its real inputs.
+- A Merge JSON component and a JSON input on the App component were not in the plugin
+  when this skill was written. Search for them. If they exist in the installed plugin,
+  prefer them. Otherwise Step 3 ("Missing setting") and Step 5 cover the cases.
+- The `g1_*` tools target Grasshopper 1. The Grasshopper 2 tools (`gh2_*`) need Rhino 9
+  and are not covered by this skill.
+- Do not commit or upload on the user's behalf. Saving the `.gh` file is the user's call.
