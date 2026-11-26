@@ -75,7 +75,7 @@ ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketpl
 
 ## 9. Open questions
 
-- [ ] Which marketplace file does Codex use when both `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json` exist?
+- [x] Which marketplace file does Codex use when both `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json` exist? → Codex CLI 0.169.0, checked 2026-11-26 with an isolated `CODEX_HOME`: `codex plugin marketplace add <local checkout>` reads `.agents/plugins/marketplace.json`, `codex plugin list` shows exactly one `shapediver@shapediver` entry, and `codex plugin add` installs it. The ChatGPT desktop app is still to check in the install matrix (WP11).
 - [ ] Exact OAuth callback URL, and whether CIMD works with the platform's authorization server.
 - [ ] Does ChatGPT render the same MCP App as Claude for `show_model`?
 - [ ] Does `codex plugin marketplace add mcneel/RhinoAI` work?

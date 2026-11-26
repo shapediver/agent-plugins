@@ -1,0 +1,18 @@
+{
+  "name": "shapediver",
+  "owner": {
+    "name": "ShapeDiver",
+    "url": "https://www.shapediver.com"
+  },
+  "metadata": {
+    "description": "ShapeDiver's plugin for AI assistants: skills for building with ShapeDiver."
+  },
+  "plugins": [
+    {
+      "name": "shapediver",
+      "source": "./plugins/shapediver",
+      "description": "Work with ShapeDiver from your AI assistant: build App Builder apps in Grasshopper, and manage, compute and publish ShapeDiver models.",
+      "version": "0.0.0"
+    }
+  ]
+}
