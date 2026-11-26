@@ -81,10 +81,11 @@ One repository is the marketplace for every client that has marketplaces, and ho
 │   ├── README.md, LICENSE, PRIVACY.md
 │   ├── .claude-plugin/plugin.json       # generated: Claude layer
 │   ├── .mcp.json                        # generated: Claude MCP format
-│   ├── client-hooks/claude/hooks.json   # SOURCE: Claude-only hook
+│   ├── client-hooks/claude/             # SOURCE: Claude-only hook (hooks.json, status.mjs)
 │   ├── .antigravity-plugin/plugin.json  # generated: Antigravity extras
 │   ├── .grok-plugin/plugin.json         # generated: Grok layer
 │   └── client-config/grok/mcp.json      # generated: Grok MCP config
+├── packaging/mcpb/manifest.json         # generated: Claude Desktop .mcpb manifest (packed by tools/build/src/mcpb.ts)
 ├── servers/shapediver-mcp/              # TypeScript MCP server source (plugin, .mcpb, hosted)
 ├── tools/build/                         # generator, overrides/<client>.json, validators
 ├── tools/examples/                      # compiles the skills' TypeScript examples against pinned SDKs
