@@ -19,16 +19,16 @@ plugin installed on a claude.ai account also syncs to Claude Code at the next se
 /plugin install shapediver@shapediver
 ```
 
-Inside a session matters once the local connector ships: the key dialog appears on
-`/plugin install` inside a session, not on `claude plugin install` in a shell.
+Inside a session matters: the key dialog appears on `/plugin install` inside a session,
+not on `claude plugin install` in a shell.
 
 **claude.ai, Cowork, Claude Desktop chat.** Open Customize > Plugins, add the marketplace
 repository `shapediver/agent-plugins`, and install ShapeDiver. There is no one-click
 install link on claude.ai (to verify with Anthropic).
 
-**Claude Desktop extension (local connector, planned).** The dashboard will offer a
-signed `.mcpb` file. Double-clicking it opens Claude Desktop's install dialog, which asks
-for the key. Not available in this version.
+**Claude Desktop extension (local connector).** The dashboard offers a signed `.mcpb`
+file (Download for Claude Desktop). Opening it shows Claude Desktop's install dialog, which
+asks for the key.
 
 **Update.** The exact update steps are to verify. Point the user to the plugin manager:
 `/plugin` in Claude Code, Customize > Plugins on claude.ai.
@@ -39,9 +39,9 @@ for the key. Not available in this version.
 | :-- | :-- | :-- |
 | Add to Claude Code | Copies the two Claude Code commands above (two pastes, not one click) | Now |
 | Add to claude.ai | Opens Customize > Plugins with the marketplace repository to add | Now |
-| Download for Claude Desktop | Signed `.mcpb` that asks for the key in Desktop's install dialog | With the local connector |
+| Download for Claude Desktop | Signed `.mcpb` that asks for the key in Desktop's install dialog | Now |
 | Connect ShapeDiver | Prefilled custom-connector link on claude.ai | With the hosted connector |
-| Create key for AI assistants | Read-only key, 90-day expiry, secret shown once | With the local connector, if the dashboard offers it; otherwise Settings > Developers |
+| Create key for AI assistants | Read-only key, 90-day expiry, secret shown once | Now, if the dashboard offers it; otherwise Settings > Developers |
 
 ## Account access
 
@@ -53,7 +53,8 @@ for the key. Not available in this version.
 - **Cowork and claude.ai web and mobile:** no per-user key prompt. Account tools arrive
   with the hosted connector's browser sign-in. Cowork does not prompt for the key dialog,
   even in local sessions.
-- In this version no Claude surface has account tools yet.
+- Claude Code and Claude Desktop chat have account tools now; check the connection with
+  `whoami` (SKILL.md Step 3).
 
 ## Rhino MCP
 
@@ -88,3 +89,5 @@ This version gives the command; it does not run it.
 - One-click plugin install link on claude.ai.
 - Cowork's reach to Rhino MCP.
 - Update commands.
+- Opening the key dialog again after ShapeDiver is installed (Claude Code), and changing
+  the key of the Claude Desktop extension.
