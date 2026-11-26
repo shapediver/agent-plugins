@@ -8,7 +8,7 @@ Wave 2. Mistral's plugin support is marked experimental and may change between r
 
 | Surface | Skills | Account tools | Rhino MCP | Install path |
 | --- | --- | --- | --- | --- |
-| Vibe CLI | Yes | `shapediver-local` with keychain login (M1); remote server (M3) | Yes, manual config (section 5) | Plugin folder in `~/.vibe/plugins/` |
+| Vibe CLI | Yes | None before M3; remote server (M3) | Yes, manual config (section 5) | Plugin folder in `~/.vibe/plugins/` |
 | Vibe Desktop | To verify (shares the CLI's plugins?) | To verify | To verify | To verify |
 | VS Code extension | To verify | To verify | To verify | To verify |
 | Vibe Code web, Work mode | Not from this package (cloud sandbox) | Remote server via connectors, to verify (M3) | No | n/a |
@@ -34,7 +34,7 @@ Vibe pins plugin content per session, so updates need `/reload-plugins` or a new
 
 ## 4. Account connection
 
-**M1.** Keychain login from the main plan; Vibe has no per-plugin secret prompt.
+**M1.** No account access before M3; skills, Rhino authoring and local compute work without an account. Vibe has no per-plugin secret prompt.
 
 **M3.** Users sign in to the remote server with `/mcp login shapediver`. The redirect URI Vibe uses must be registered on the platform (to verify).
 
@@ -59,7 +59,7 @@ Vibe pins plugin content per session, so updates need `/reload-plugins` or a new
 
 ## 8. Acceptance tests
 
-Vibe CLI on Windows and Apple Silicon macOS: plugin loads with no warnings in `/plugins`, skill routing, keychain login, "list my models", local compute verification, Rhino MCP connection, upload flow. Vibe Desktop and VS Code once section 1 is verified.
+Vibe CLI on Windows and Apple Silicon macOS: plugin loads with no warnings in `/plugins`, skill routing, "list my models", local compute verification, Rhino MCP connection, upload flow. Vibe Desktop and VS Code once section 1 is verified.
 
 ## 9. Open questions
 

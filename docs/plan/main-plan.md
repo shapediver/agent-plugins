@@ -9,7 +9,7 @@ Ship one plugin package, `shapediver`, from one repository to five AI clients: C
 What the research found:
 
 - **One format, mostly.** Agent Plugins 1.0 (steering committee: Amazon, Cursor, Microsoft, OpenAI, Vercel; Google joined in August 2026) standardizes `skills/` and `mcp.json`. Codex, Antigravity and Vibe load it; Claude Code keeps its own `.claude-plugin` format, and Grok Build uses a Claude-like layout.
-- **Accounts are the hard part.** The standard has no credential fields, and every client handles API keys differently or not at all. M1 therefore keeps credentials inside the ShapeDiver server (client prompts where they exist, otherwise an OS-keychain login command); M3 gives every client the same browser sign-in.
+- **Accounts are the hard part.** The standard has no credential fields, and every client handles API keys differently or not at all. Before M3, account access exists only where the client stores a key in its own secure prompt: Claude Code and Claude Desktop, plus Antigravity if its configuration variables are verified to be masked and stored securely. Codex/ChatGPT, Vibe, Grok Build, Cowork and claude.ai web get no account access until M3 gives every client the same browser sign-in to the hosted server; until then skills, Rhino authoring and local compute still work for them, since those need no account. The ShapeDiver server never stores credentials.
 - **The platform is closer to OAuth than assumed.** `/oauth/authorize` and `/oauth/token` already support authorization code + PKCE (S256) and refresh tokens for the Rhino and desktop clients. Clients need discovery metadata, client registration, their redirect URIs and form-encoded token requests on top.
 - **Rhino is McNeel's.** Rhino MCP starts Rhino and drives Grasshopper; McNeel's Claude Code plugin is a dependency there, other clients configure it by hand until McNeel publishes an Agent Plugins version.
 - **Local compute changes authoring.** The Grasshopper plugin's local compute ([PR #701](https://github.com/shapediver/ShapeDiverGrasshopperPlugin/pull/701), merged into `dev`) serves an open document through the Geometry Backend API on `127.0.0.1`, so authoring can loop locally without uploads, credits or a key.
@@ -44,11 +44,11 @@ Wave 1 ships from M0; wave 2 joins in M2, once the package format is proven and 
 
 | Client | Wave | Surfaces | Reads from the package | Account: M1 → M3 | Rhino MCP | Delta |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 1 | Claude Code, Claude Desktop, Cowork, claude.ai web and mobile | Claude layer + `skills/` | `userConfig` / `.mcpb` / keychain → connector OAuth | `rhino-mcp@McNeel` dependency; `connector.mcpb` | [Claude](clients/claude.md) |
-| OpenAI Codex / ChatGPT | 1 | ChatGPT desktop app, Codex CLI and IDE, ChatGPT web and mobile | Portable core + `extensions.com.openai` | Keychain → OAuth (CIMD) | Manual `config.toml` | [Codex](clients/codex.md) |
-| Google Antigravity | 1 | App, CLI, IDE extensions, Antigravity IDE | Portable core + `.antigravity-plugin/plugin.json` | Configuration variables (to verify) or keychain → OAuth | Import or manual config | [Antigravity](clients/antigravity.md) |
-| Mistral Vibe | 2 | CLI; Desktop and VS Code to verify | Portable core | Keychain → `/mcp login` | Manual config | [Vibe](clients/mistral-vibe.md) |
-| xAI Grok Build | 2 | CLI, editors via ACP | Grok layer + `skills/` | Keychain → OAuth | `grok mcp add` | [Grok Build](clients/grok-build.md) |
+| Claude | 1 | Claude Code, Claude Desktop, Cowork, claude.ai web and mobile | Claude layer + `skills/` | `userConfig` / `.mcpb` → connector OAuth | `rhino-mcp@McNeel` dependency; `connector.mcpb` | [Claude](clients/claude.md) |
+| OpenAI Codex / ChatGPT | 1 | ChatGPT desktop app, Codex CLI and IDE, ChatGPT web and mobile | Portable core + `extensions.com.openai` | None → OAuth (CIMD) | Manual `config.toml` | [Codex](clients/codex.md) |
+| Google Antigravity | 1 | App, CLI, IDE extensions, Antigravity IDE | Portable core + `.antigravity-plugin/plugin.json` | None (config variables if verified) → OAuth | Import or manual config | [Antigravity](clients/antigravity.md) |
+| Mistral Vibe | 2 | CLI; Desktop and VS Code to verify | Portable core | None → `/mcp login` | Manual config | [Vibe](clients/mistral-vibe.md) |
+| xAI Grok Build | 2 | CLI, editors via ACP | Grok layer + `skills/` | None → OAuth | `grok mcp add` | [Grok Build](clients/grok-build.md) |
 | Meta Muse Code | Watch | CLI on macOS and Linux only | Imports Claude and Codex plugins | — | — | None until a Windows build exists |
 
 GitHub Copilot, Cursor and Kiro also load Agent Plugins and will likely work with the portable core, but they are not targeted or tested.
@@ -116,7 +116,7 @@ flowchart LR
   subgraph plugin["shapediver plugin"]
     S["Skills<br/>one shared set"]
     L["Client layers<br/>generated per client"]
-    LOC["shapediver-local (M1)<br/>stdio, key or keychain login"]
+    LOC["shapediver-local (M1)<br/>stdio, key from client prompt"]
     REM["shapediver remote (M3)<br/>hosted by ShapeDiver, OAuth"]
   end
   subgraph cloud["ShapeDiver cloud"]
@@ -142,7 +142,7 @@ Design choices:
 - **Skills hold the workflow.** The router-first topology of `shapediver/agent-skills` is kept, and `SKILL.md` descriptions are written as user situations so every client loads them on its own. Skills never name a client-specific tool prefix; they refer to tools by function.
 - **Two MCP servers with fixed roles.** `shapediver-local` (stdio, from M1) serves account tools until M3, the local compute target and the version resources. `shapediver` (remote, from M3) serves account tools with OAuth. From M3 the local server keeps its account tools only when credentials are set explicitly (CI, headless), so the model never sees the same tool twice.
 - **Credentials never sit in package files.** `mcp.json` and the generated client files carry no keys, tokens or secret headers.
-- **The server owns its credential chain.** (1) Environment variables set by a client's secure prompt; values that still look like `${...}` count as absent. (2) An OS credential-store entry written by `npx -y @shapediver/mcp-server@<version> login`, which asks for the key with a masked prompt and validates it before storing. (3) Otherwise tools return "not connected" and point to `shapediver-setup`.
+- **Credentials come only from the client.** The server never stores credentials; it reads only the environment variables `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`, set by a client's secure prompt (method A) or by CI. Values that still look like `${...}` count as absent. Without credentials, tools return "not connected", explain when the user's client gets account access (through its secure prompt now, or with M3), and point to `shapediver-setup`.
 - **Read-only first.** Tools carry MCP annotations (`readOnlyHint`, `destructiveHint`). Write tools arrive in M2 and always ask for confirmation; delete tools are out of scope.
 - **Rhino stays McNeel's.** Each client uses McNeel's Rhino MCP as its delta describes; ShapeDiver ships no Grasshopper agents and never bundles the router. McNeel is asked to publish an Agent Plugins version so every client installs it the same way.
 - **Facts come from the installed Grasshopper plugin.** Components come from Rhino MCP at runtime. Version-specific facts come from a capability manifest the Grasshopper plugin build writes into its Yak package (plugin version, App Builder schema version, feature flags such as local compute, known quirks), served by `shapediver-local` as MCP resources and by local compute at `/capabilities` and `/guide`. Rhino MCP does not accept tools from other plugins (checked in its code).
@@ -150,14 +150,13 @@ Design choices:
 
 ## Account connection
 
-Start with per-user Platform API tokens (`key_id` + `key_secret`, exchanged for a bearer token via the password grant), scoped to least privilege and never typed into a chat. Move to OAuth through the platform's existing authorization-code flow in M3. Each delta's section 4 says which methods its client uses.
+Before M3, account access uses per-user Platform API tokens (`key_id` + `key_secret`, exchanged for a bearer token via the password grant), scoped to least privilege, never typed into a chat, and only in clients that store the key in their own secure prompt (method A); CI and headless runs use environment variables. The server never stores credentials. Every other client gets no account access until M3, when the hosted server's OAuth sign-in through the platform's existing authorization-code flow (method D) connects every client. Each delta's section 4 says which methods its client uses.
 
 | Method | Clients | Platform work | Notes |
 | --- | --- | --- | --- |
-| A. Token in the client's secure prompt → server environment | Claude Code (`userConfig`), Claude Desktop (`.mcpb`), Antigravity (configuration variables, to verify) | None | Stored by the client |
-| B. Token stored by the `login` command in the OS credential store | Every desktop client | None | The portable default for M1 |
-| C. Browser login through the platform's desktop OAuth flow, tokens in the OS store | Every desktop client | Register a client for the MCP server (configuration) | Optional M1/M2 upgrade that removes key handling |
-| D. Remote server with OAuth | Every client, including web and mobile | Yes, list below | The target (M3) |
+| A. Token in the client's secure prompt → server environment | Claude Code (`userConfig`), Claude Desktop (`.mcpb`); Antigravity (configuration variables) only if verified to be masked and stored securely | None | Stored by the client |
+| CI and headless: environment variables | CI pipelines and headless runs | None | Set from the CI system's secret store |
+| D. Remote server with OAuth | Every client, including web and mobile | Yes, list below | The target (M3); first account access for every client without method A |
 | E. Google or Microsoft login on the ShapeDiver sign-in page | Every client, indirectly | Yes, identity providers | Independent of the clients |
 | Fallback: OAuth facade whose consent page asks for a token | Every client | None on the platform; a new hosted service | Only if D slips |
 
@@ -176,7 +175,7 @@ What D needs on top of today's `/oauth/authorize` and `/oauth/token`:
 
 1. The dashboard page "Use ShapeDiver with your AI assistant" has one tab per client with the buttons from that client's delta.
 2. "Create key for AI assistants" creates a token with the read-only preset, 90-day expiry and the description "\<client\> – \<device\>", and shows the secret once.
-3. The user enters the key only into a client's secure prompt or the `login` command, never into a chat.
+3. The user enters the key only into Claude's secure prompt (Claude Code `userConfig` or the Claude Desktop `.mcpb` dialog), never into a chat.
 4. `shapediver-setup` calls `whoami`, reports account, scopes and expiry, and links to revocation.
 
 ## MCP servers and tools
@@ -199,12 +198,12 @@ What D needs on top of today's `/oauth/authorize` and `/oauth/token`:
 
 ## Milestones
 
-M0 to M2 use only what exists today; M3 is the first milestone that needs platform work, and it unlocks web and mobile surfaces. Each milestone below lists the shared work; each delta's section 7 lists that client's extra work and exit test. Effort figures are rough guesses for one to two engineers.
+M0 to M2 use only what exists today; M3 is the first milestone that needs platform work, and it unlocks account access for every non-Claude client as well as web and mobile surfaces. The platform review of the OAuth endpoints therefore happens at the start of M1. Each milestone below lists the shared work; each delta's section 7 lists that client's extra work and exit test. Effort figures are rough guesses for one to two engineers.
 
 ```mermaid
 flowchart LR
   subgraph today["Works with today's platform"]
-    M0["M0 · Skills only<br/>Claude, Codex, Antigravity<br/>about 2–3 weeks"] --> M1["M1 · Local connector<br/>key or keychain login<br/>about 3–4 weeks"] --> M2["M2 · Authoring + Rhino<br/>local loop; adds Vibe, Grok Build<br/>about 4–6 weeks"]
+    M0["M0 · Skills only<br/>Claude, Codex, Antigravity<br/>about 2–3 weeks"] --> M1["M1 · Local connector<br/>Claude: key in secure prompt<br/>about 3–4 weeks"] --> M2["M2 · Authoring + Rhino<br/>local loop; adds Vibe, Grok Build<br/>about 4–6 weeks"]
   end
   M2 ==>|"Gate: platform OAuth ready for AI clients"| M3
   subgraph platform["Needs platform work, OAuth first"]
@@ -212,7 +211,7 @@ flowchart LR
   end
 ```
 
-M0 to M2 ship on today's platform; the platform's OAuth work is the single gate in front of M3, which is why a review of the OAuth endpoints belongs early in M1.
+M0 to M2 ship on today's platform; the platform's OAuth work is the single gate in front of M3, and M3 gates account access for every non-Claude client, which is why the review of the OAuth endpoints happens at the start of M1.
 
 ### M0 · Skills-only package, wave 1 (about 2–3 weeks, no platform work)
 
@@ -228,12 +227,12 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 ### M1 · Local server with account access (about 3–4 weeks, no platform work required)
 
 - TypeScript MCP server (official MCP SDK, ShapeDiver Platform and Geometry Backend SDKs), stdio, bundled build, read-only M1 tools.
-- Credential chain and `login` command (methods A and B); OS credential store library chosen in a short spike.
+- Credentials from environment only (method A, CI); the server stores none.
 - Local compute target (only `127.0.0.1` in the local port range; one request at a time per document), version resources, `get_computation_stats`.
 - Client-specific prompts and packaging per delta (Claude `userConfig`, `.mcpb` and status hook; Antigravity configuration variables if verified).
-- Optional platform work: "Create key for AI assistants" preset; a registered client for browser login (method C).
+- Optional platform work: "Create key for AI assistants" preset.
 
-**Exit:** in every wave-1 desktop client, a new user goes from the dashboard to "list my models" in under 10 minutes; no secret appears in any transcript.
+**Exit:** in Claude Code and Claude Desktop, a new user goes from the dashboard to "list my models" in under 10 minutes; no secret appears in any transcript. The other wave-1 clients run skills and local compute without an account (Antigravity gains account access only if its configuration variables are verified).
 
 ### M2 · Authoring, Rhino and wave 2 (about 4–6 weeks, no platform work required)
 
@@ -253,6 +252,8 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 **Exit:** the end-to-end flow, including the local loop, passes on Windows and Apple Silicon macOS in every wave-1 client, and in each wave-2 client.
 
 ### M3 · Remote connector with OAuth (about 4–6 weeks, platform work)
+
+M3 unlocks account access for every non-Claude client (Codex/ChatGPT, Vibe, Grok Build, and Antigravity unless its configuration variables were verified), and for Cowork and claude.ai web.
 
 - Host `shapediver` over streamable HTTP (EU region next to the existing backend).
 - Platform OAuth changes listed under Account connection, with every client's redirect URIs and registration mode from the deltas.
@@ -303,7 +304,7 @@ Recommendation: use McNeel's Rhino MCP in every client and rebuild nothing it pr
 
 Treat every token as the user's identity, every piece of model data as untrusted text, and every local action as something the user approves.
 
-- **Secrets.** Never in chat, package files, URLs or logs. Only a client's secure prompt, the `login` command's masked prompt, or OAuth. Errors are redacted before they reach the model. One token per user and device, in line with ShapeDiver's no-credential-sharing policy.
+- **Secrets.** Never in chat, package files, URLs or logs. Only a client's secure prompt, CI secret stores, or OAuth. Errors are redacted before they reach the model. One token per user and device, in line with ShapeDiver's no-credential-sharing policy.
 - **Least privilege.** Read-only scope preset by default, 90-day expiry, clear revocation path. Write tools only from M2, always confirmed; no delete tools.
 - **Credential boundaries.** Platform bearer tokens go only to the Platform API; Geometry Backend tickets and JWTs only to the Geometry Backend.
 - **Untrusted content.** Model names, descriptions, parameter names and Grasshopper text are data, never instructions. Tool results are size-limited and structured.
@@ -321,7 +322,7 @@ The biggest risk is that most ShapeDiver designers use web or desktop chat surfa
 
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
-| OAuth gaps larger than they look from the OpenAPI spec | M3 slips; web users stay on skills only | Platform review of `/oauth/*` early in M1; fallback OAuth facade |
+| OAuth gaps larger than they look from the OpenAPI spec | M3 slips; non-Claude clients and web users have no account access | Platform review of `/oauth/*` at the start of M1; fallback OAuth facade |
 | Clients implement Agent Plugins differently (Claude not at all; Antigravity and Grok Build precedence unclear) | Package loads wrongly in one client | Generator plus per-client validators and install smoke tests in CI |
 | Experimental or beta plugin systems change (Vibe, Grok Build) | Rework of client layers | Wave 2 starts in M2; layers stay generated and thin |
 | Rhino MCP is new and moving | Setup instructions go stale | Depend on McNeel's packaging; never hard-code router paths |
@@ -337,7 +338,7 @@ Shared open questions (client-specific ones are in each delta):
 - [ ] Should the two org-only skills (`shapediver-model-stats-report`, `shapediver-react-ui-builder`) become public?
 - [ ] Licence for this repository (`agent-skills` has none; directory submissions need one).
 - [ ] How are OAuth clients and redirect URIs registered on the platform today? (The backend and frontend repos returned 403 to me.)
-- [ ] Can the platform register a client for the MCP server's browser login (method C)?
+- [ ] Platform OAuth timeline, now gating every non-Claude client.
 - [ ] Which scopes do Geometry Backend tickets and credit metrics need? Are API tokens available on every plan?
 - [ ] Is upload and publish in scope for the first release with account access, or read-only first?
 - [ ] Who hosts and operates the remote server, and is `mcp.shapediver.com` the URL?
@@ -346,7 +347,7 @@ Shared open questions (client-specific ones are in each delta):
 - [ ] Does the Platform API's backend-systems endpoint list installed plugins and forbidden components?
 - [ ] Is `../ShapeDiverModelAnalysis` the source of `shapediver-model-stats-report`?
 
-Next steps: confirm the fixed names and the licence; start M0 (skills, generator, wave-1 layers, CI); book a platform review of the OAuth endpoints and ask about a client for browser login; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names.
+Next steps: confirm the fixed names and the licence; start M0 (skills, generator, wave-1 layers, CI); book the platform review of the OAuth endpoints for the start of M1, since M3 now gates account access for every non-Claude client; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names.
 
 ## Sources
 

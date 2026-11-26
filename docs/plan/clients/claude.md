@@ -8,7 +8,7 @@ Wave 1, and the first client to ship. One plugin installs on four surfaces, and 
 
 | Surface | Skills | Account tools | Rhino MCP | Install path |
 | --- | --- | --- | --- | --- |
-| Claude Code (terminal, IDE, Desktop Code tab) | Yes | `shapediver-local` with key from `userConfig` or keychain (M1); remote connector (M3) | Yes, via the `rhino-mcp@McNeel` dependency | `/plugin marketplace add` + `/plugin install`, or account sync |
+| Claude Code (terminal, IDE, Desktop Code tab) | Yes | `shapediver-local` with key from `userConfig` (M1); remote connector (M3) | Yes, via the `rhino-mcp@McNeel` dependency | `/plugin marketplace add` + `/plugin install`, or account sync |
 | Claude Desktop chat | Yes | `.mcpb` extension (M1); remote connector (M3) | Yes, via McNeel's `connector.mcpb` | Double-click `.mcpb`; plugin via Customize > Plugins |
 | Cowork | Yes, plus hooks | Remote connector (M3). Local servers load only in sessions on the user's computer, and Cowork does not prompt for `userConfig` | To verify | Customize > Plugins |
 | claude.ai web and mobile | Yes | Remote connector with OAuth only (M3) | No | Customize > Plugins |
@@ -45,7 +45,7 @@ No documented deep link installs a plugin in one click on claude.ai; ask Anthrop
 
 ## 4. Account connection
 
-**M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The generated `.mcp.json` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell. The keychain login from the main plan also works and is the fallback.
+**M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The generated `.mcp.json` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell.
 
 **M1, Claude Desktop chat.** The same server packaged as `.mcpb` with `user_config` entries marked sensitive.
 
