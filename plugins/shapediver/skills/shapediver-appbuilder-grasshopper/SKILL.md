@@ -20,9 +20,9 @@ license: MIT
 # ShapeDiver App Builder in Grasshopper
 
 > **Prerequisite:** This skill assumes you have already read and followed the
-> `shapediver-router` skill and the `shapediver-appbuilder` skill. If you arrived
-> here directly, stop — read `shapediver-router` first. It selects the correct
-> integration strategy before any implementation skill is read.
+> `shapediver-router` skill, which sends requests to edit the open Grasshopper
+> document here directly (or via `shapediver-appbuilder`). If you arrived here
+> directly, stop — read `shapediver-router` first.
 
 Follow every rule in this file exactly. Do not improvise or work around any constraint.
 

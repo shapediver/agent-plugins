@@ -21,7 +21,7 @@ license: MIT
 > **Prerequisite:** This skill assumes you have already read and followed the
 > `shapediver-router` skill. If you arrived here directly, stop — read
 > `shapediver-router` first. It selects the correct integration strategy and
-> gathers required credentials before any implementation skill is read.
+> gathers the non-secret identifiers it needs (never keys) before any implementation skill is read.
 
 This skill is the orchestration layer for cross-system ShapeDiver work. Use it when the
 answer must cross the PB -> GB boundary and the main risk is choosing the wrong

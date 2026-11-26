@@ -24,7 +24,7 @@ license: MIT
 > **Prerequisite:** This skill assumes you have already read and followed the
 > `shapediver-router` skill. If you arrived here directly, stop — read
 > `shapediver-router` first. It selects the correct integration strategy and
-> gathers required credentials before any implementation skill is read.
+> gathers the non-secret identifiers it needs (never keys) before any implementation skill is read.
 
 This is the SDK implementation skill for Geometry Backend runtime code. Use it to generate
 working code for sessions, outputs, exports, file parameters, downloads, and GB-side

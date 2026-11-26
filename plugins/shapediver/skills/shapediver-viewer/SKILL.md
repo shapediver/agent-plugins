@@ -20,7 +20,7 @@ license: MIT
 > **Prerequisite:** This skill assumes you have already read and followed the
 > `shapediver-router` skill. If you arrived here directly, stop — read
 > `shapediver-router` first. It selects the correct integration strategy and
-> gathers required credentials before any implementation skill is read.
+> gathers the non-secret identifiers it needs (never keys) before any implementation skill is read.
 
 Follow every rule in this file exactly. Do not improvise or work around any constraint.
 
@@ -36,7 +36,7 @@ they did not request.
 Follow these steps in order. Do not skip steps or jump ahead to writing code.
 Each step has a checkpoint — do not proceed until the checkpoint is met.
 
-### Step 1: Collect Credentials and Model Metadata
+### Step 1: Collect Model Identifiers and Metadata
 
 Obtain `ticket`, `modelViewUrl`, and parameter/output/export metadata.
 Use the identifiers from Option A or the manual values from Option B below.

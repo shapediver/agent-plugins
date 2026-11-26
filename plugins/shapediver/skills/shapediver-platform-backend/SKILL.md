@@ -23,7 +23,7 @@ license: MIT
 > **Prerequisite:** This skill assumes you have already read and followed the
 > `shapediver-router` skill. If you arrived here directly, stop — read
 > `shapediver-router` first. It selects the correct integration strategy and
-> gathers required credentials before any implementation skill is read.
+> gathers the non-secret identifiers it needs (never keys) before any implementation skill is read.
 
 This is the Platform Backend implementation skill. Use it to generate correct Platform SDK
 or REST code for auth, models, domains, saved states, sharing, tokens, analytics, and
@@ -39,11 +39,10 @@ Stay on the PB side:
 - saved states,
 - sharing,
 - API clients and API tokens,
-- secrets,
 - logs and analytics,
 - ticket or JWT issuance for downstream GB use.
 
-Do not use this skill for GB session creation, output/export computation, GB file uploads,
+Do not use this skill for user or organization secrets or payments (out of scope for this plugin). Do not use this skill for GB session creation, output/export computation, GB file uploads,
 browser Viewer/App Builder code, or Grasshopper authoring.
 
 Routing rules:
