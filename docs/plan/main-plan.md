@@ -99,7 +99,7 @@ Rules that keep the repository consistent:
 - **One version.** The generator copies the root `plugin.json` version into every manifest and marketplace entry, the bundled server and the `.mcpb`; releases are tagged `vX.Y.Z`.
 - **Server launch.** `shapediver-local` runs `node` with the bundled server (`${PLUGIN_ROOT}/server/index.mjs` in the portable `mcp.json`, `${CLAUDE_PLUGIN_ROOT}/server/index.mjs` in Claude's). `node` resolves on Windows without a shell, nothing downloads at runtime, and the code always matches the release. Node 20 or newer is a prerequisite, as for McNeel's Rhino plugin. The release workflow commits `server/` on the tag.
 - **No npm package.** The server is not published to npm. It ships only bundled in the plugin's `server/` and in the Claude Desktop `.mcpb`, and from M3 as the hosted `shapediver`; CI and headless runs use `server/index.mjs` from a release tag.
-- **Validation in CI.** Agent Plugins JSON schemas, `claude plugin validate --strict`, `agy plugin validate --strict --json`, `grok plugin validate`, skill evals per wave-1 client, and install smoke tests per client.
+- **Validation in CI.** Agent Plugins JSON schemas, `claude plugin validate --strict`, `agy plugin validate --strict --json`, `grok plugin validate`, and install smoke tests per client. Skill evals per wave-1 client run locally on a developer machine for now; moving them into CI needs model keys in GitHub's secret store and is decided later.
 
 ## Architecture
 
@@ -414,7 +414,8 @@ Shared open questions (client-specific ones are in each delta):
 - [x] Where does the stats skill come from? → It was written for internal use alongside `../ShapeDiverModelAnalysis`, an internal toolkit for staff that uses admin keys. The toolkit stays internal. Its API notes and safety patterns (read-only endpoint allowlist, automatic paging, retry with smaller pages) feed the server and `shapediver-model-insights`.
 - [x] What happens to `shapediver-react-ui-builder`? → Dropped. It was an earlier claude.ai skill (last changed March 2026, before `agent-skills` existed) that `shapediver-viewer` now covers.
 - [ ] Traffic and bot analysis for a user's own configurator (anonymised IPs, network-owner lookups): useful, but deferred until privacy rules for it are agreed.
-- [ ] Licence for this repository (directory submissions need one). `agent-skills` has no licence file, but each of its ten skills declares `license: MIT` in its frontmatter.
+- [x] Licence for this repository? → MIT, as each of the ten `agent-skills` skills already declares in its frontmatter.
+- [x] Repository visibility? → Private until the M0 release, public at release.
 - [ ] How are OAuth clients and redirect URIs registered on the platform today? (The backend and frontend repos returned 403 to me.)
 - [ ] Platform OAuth timeline, now gating every non-Claude client.
 - [ ] Which scopes and plans let an ordinary key get a `group.analytics` token? (Credit metrics need `user-model-sessions-read` or `organization-model-sessions-read`.) Are API tokens available on every plan?
@@ -425,7 +426,7 @@ Shared open questions (client-specific ones are in each delta):
 - [ ] Is there a staging platform URL and a test account for API checks?
 - [ ] Does the Platform API's backend-systems endpoint list installed plugins and forbidden components?
 
-Next steps: confirm the fixed names and the licence; start M0 (skills, generator, wave-1 layers, CI); book the platform review of the OAuth endpoints for the start of M1, since M3 now gates account access for every non-Claude client; test `group.analytics` token rights with a non-admin key; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names.
+Next steps: confirm the fixed names; start M0 (skills, generator, wave-1 layers, CI); book the platform review of the OAuth endpoints for the start of M1, since M3 now gates account access for every non-Claude client; test `group.analytics` token rights with a non-admin key; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names.
 
 ## Sources
 

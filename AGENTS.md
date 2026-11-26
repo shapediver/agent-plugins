@@ -23,7 +23,7 @@ Guidance for AI coding agents working in this repository (Claude Code, Codex, An
 
 ## Current state
 
-Planning only. The next work is M0: see "M0" in the main plan and the [M0 implementation plan](docs/plan/m0-implementation.md) for work packages and pull-request order. Open decisions are listed under "Risks, open questions, next steps" in the main plan and under "Decisions and inputs needed" in the M0 implementation plan.
+Planning only. The next work is M0: see "M0" in the main plan and the [M0 implementation plan](docs/plan/m0-implementation.md) for work packages and pull-request order. Open decisions are listed under "Risks, open questions, next steps" in the main plan and under "Decisions and inputs" in the M0 implementation plan.
 
 ## Definition of done for a change
 

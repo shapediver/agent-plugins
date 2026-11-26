@@ -86,7 +86,7 @@ No documented deep link installs a plugin in one click on claude.ai; ask Anthrop
 
 ## 8. Acceptance tests
 
-Run on Windows and Apple Silicon macOS, for each surface in section 1 where the capability exists: install, skill routing (evals), account connection, "list my models", local compute verification, Rhino launch, upload flow. Plus `claude plugin validate --strict` and `claude plugin eval` with and without the plugin in CI.
+Run on Windows and Apple Silicon macOS, for each surface in section 1 where the capability exists: install, skill routing (evals), account connection, "list my models", local compute verification, Rhino launch, upload flow. Plus `claude plugin validate --strict` in CI, and `claude plugin eval` with and without the plugin, locally until evals move into CI (main plan).
 
 ## 9. Open questions
 

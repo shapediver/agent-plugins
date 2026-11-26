@@ -60,19 +60,21 @@ Execution work is delegated to the cheapest capable model (Haiku in Claude Code)
 
 Clients without a cheaper model choice follow the same split with whatever delegation they offer.
 
-## Decisions and inputs needed
+## Decisions and inputs
 
-| Item | Recommendation | Needed by | From |
-| --- | --- | --- | --- |
-| Licence | MIT, which every `agent-skills` skill already declares | PR 1 may use a placeholder; required before release | ShapeDiver |
-| Repository visibility | The repository is private today. Make it public at release; until then only people with access can run install tests | WP11 | ShapeDiver |
-| Logo, composer icon, brand colour | From ShapeDiver's brand assets, in the sizes each client asks for | PR 1 uses marked placeholders; real assets before release | Design |
-| Privacy policy and terms URLs | ShapeDiver's existing pages | Before release | Legal |
-| Codex `category` and `policy.authentication` | Category to pick from Codex's list; authentication value for a plugin without account access in M0 to verify | PR 1 | Product |
-| Import skills with git history | Yes, so the original authors stay visible | PR 3 | ShapeDiver |
-| Model access and budget for evals in CI | Keys for each client's model in the CI secret store; a cost cap per run | WP9 | ShapeDiver |
-| Current and previous Grasshopper plugin release numbers | For the version check in `shapediver-appbuilder-grasshopper` | WP8 | Grasshopper plugin team |
-| Future of `shapediver/agent-skills` | Generated mirror for `npx skills add`, or archive with a pointer (main plan open question) | WP14 | ShapeDiver |
+| Item | Status | Used in |
+| --- | --- | --- |
+| Licence | Decided: MIT, as every `agent-skills` skill already declares | WP3, WP12 |
+| Repository visibility | Decided: private until the release, public at release. Until then only people with access can run install tests. | WP11, WP14 |
+| Logo and icon | Decided: the ShapeDiver gradient logo mark. Codex uses it as `logo` and `composerIcon`, Antigravity as `logo`; the Claude directory listing follows in M4. Needed as an SVG from the brand assets; sizes per client are to verify. | WP3 |
+| Brand colour | Decided: `#03052F`, the dark blue `--color-primary` of shapediver.com | WP3 (Codex `brandColor`) |
+| Privacy policy and terms URLs | Decided: `https://www.shapediver.com/privacy` and `https://www.shapediver.com/terms` (both checked, HTTP 200) | WP3, WP12 |
+| Codex `category` | Open. A required label on each Codex marketplace entry, used to group plugins in the ChatGPT and Codex plugin lists; Codex's docs show "Productivity" as an example and list no fixed set. Proposed: "Design". | WP2, WP3 |
+| Codex `policy.authentication` | Open: value for a plugin without account access in M0, to verify against Codex's docs | WP2 |
+| Import skills with git history | Decided: yes, so the original authors stay visible | WP5 |
+| Where evals run | Decided: locally on a developer machine, with the developer's own client logins, for now. Running them in CI (GitHub Actions, the automated checks on every pull request) needs model keys in GitHub's secret store and is decided later. | WP9 |
+| Grasshopper plugin versions to support | Decided from the [plugin release notes](https://help.shapediver.com/doc/plugin-release-notes-1): current 1.34 (2026-11-09), previous 1.33 (2026-07-30) | WP8 |
+| Future of `shapediver/agent-skills` | Open, decided later: generated mirror for `npx skills add`, or archive with a pointer (main plan open question) | WP14 |
 
 ## Work packages
 
@@ -89,7 +91,7 @@ Clients without a cheaper model choice follow the same split with whatever deleg
 | WP9 | Eval runners and routing evals | WP5 | L |
 | WP10 | Verify open facts | WP2, WP3 | M |
 | WP11 | Install tests and manual matrix | WP4, WP7 | M |
-| WP12 | Plugin docs: README, PRIVACY, LICENSE | Licence decision | S |
+| WP12 | Plugin docs: README, PRIVACY, LICENSE (MIT) | WP3 | S |
 | WP13 | Dashboard content for the platform frontend team | WP10 | S |
 | WP14 | Release v0.1.0 | All | S |
 
@@ -162,7 +164,7 @@ All run in `npm run check` and in CI; each has tests with a passing and a failin
 ### WP5 · Import the ten skills
 
 - Source: `shapediver/agent-skills` at commit `396ab02` (2026-11-05).
-- With history (if decided): rewrite the source repository so `skills/<name>/` becomes `plugins/shapediver/skills/<name>/` and `skills/<name>/evals/` becomes `evals/<name>/`, then merge it.
+- With history: rewrite the source repository so `skills/<name>/` becomes `plugins/shapediver/skills/<name>/` and `skills/<name>/evals/` becomes `evals/<name>/`, then merge it.
 - The eval scripts `run-evals.js`, `execute-evals.js` and `grade-evals.js` go to `evals/tools/`. `scripts/get-model-info.js` is not imported.
 - This pull request moves files only, with no content changes, so it is easy to review. The skills still contain known issues until WP6.
 
@@ -209,7 +211,7 @@ Suggested pull requests: router first, then the three backend skills, then the v
 ### WP8 · Version check in `shapediver-appbuilder-grasshopper`
 
 - Read the installed ShapeDiver Grasshopper plugin version from Rhino MCP's `rhino://host/plugins`.
-- The skill declares the versions it was tested with. Outside the current and previous release it recommends a `Yak` update, run only after explicit approval and only in clients with a shell (`Yak` paths in the main plan).
+- The skill declares the versions it was tested with: 1.34 and 1.33 at the start of M0. The source for new releases is the [plugin release notes](https://help.shapediver.com/doc/plugin-release-notes-1). Outside the current and previous release it recommends a `Yak` update, run only after explicit approval and only in clients with a shell (`Yak` paths in the main plan).
 - Bundled notes for the supported versions are the fallback when Rhino MCP is not connected.
 - Local verification with local compute waits for the local compute release (M1–M2).
 - Evals for the version check.
@@ -228,7 +230,7 @@ Suggested pull requests: router first, then the three backend skills, then the v
   - at least 90% correct triggering per skill and client;
   - no misrouted act/build pair;
   - task-eval pass rates not below the `agent-skills` baseline.
-- **CI:** evals run on pull requests that change skills and nightly on `development`, with the model keys from the CI secret store.
+- **Where they run:** locally on a developer machine, with the developer's own Claude Code, Codex and Antigravity logins, before a pull request that changes skills is merged. The results go into the pull request description. Running them in CI is decided later; it needs model keys in GitHub's secret store and a cost cap.
 - The old API-based runner in `evals/tools/` stays only for quick task-quality checks; it does not test routing, because it pastes the skill text into the prompt.
 
 ### WP10 · Verify open facts
@@ -278,7 +280,7 @@ Each fact gets a test or a scripted check first; the result goes into the named 
 
 - Set `version` to `0.1.0` in the source `plugin.json`, run the generator, and pass all checks. The release check also fails on placeholder assets and a missing licence.
 - Release pull request from `development` into `main`; tag `v0.1.0` on `main`.
-- Make the repository public (if decided), then rerun the install checks against GitHub instead of a local checkout.
+- Make the repository public, then rerun the install checks against GitHub instead of a local checkout.
 - Act on the `agent-skills` decision: a pointer in its README at minimum.
 
 ## Order of pull requests
@@ -300,5 +302,5 @@ After pull request 3, the groups of 4, the evals and the docs touch different fi
 | --- | --- | --- |
 | Client CLIs (`agy`, `grok`) cannot be installed in CI | No automated validation for those clients | Run their checks on a developer machine before each release and record the result; keep trying CI installs |
 | Client-native routing evals are hard to script for Codex and Antigravity | Exit criterion "routing evals pass in each" cannot be checked automatically | Script what the CLIs allow; fall back to a documented manual routing run per release |
-| Eval cost in CI | Budget overrun | Cost cap per run; skill-change and nightly triggers only |
-| The repository stays private | Users cannot install | Visibility decision before release |
+| Evals run only locally | A skill change is merged without its evals | Eval results are required in the description of every pull request that changes skills |
+| The repository is private until the release | claude.ai and Codex installs from GitHub cannot be tested by people without access | Testers get access; install checks rerun after the repository goes public |
