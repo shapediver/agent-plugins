@@ -13,7 +13,7 @@ Guidance for AI coding agents working in this repository (Claude Code, Codex, An
 - Build shared behavior from the main plan, and client behavior only from that client's document. A client document never changes how shared files behave for other clients.
 - "To verify" marks an open fact: write a test for it first, then record the result in that client document's open questions.
 - Use the fixed names from the main plan verbatim: plugin and marketplace `shapediver`, plugin directory `plugins/shapediver/`, servers `shapediver-local` and `shapediver`, variables `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET`, `SHAPEDIVER_PLATFORM_URL`.
-- Hand-edit only source files (`plugins/shapediver/plugin.json`, `mcp.json`, `skills/`, `assets/`, `client-hooks/`, `tools/build/overrides/`). Everything else under `plugins/shapediver/` and the root marketplace files are generated; never edit them by hand.
+- Hand-edit only source files (`plugins/shapediver/plugin.json`, `mcp.json`, `skills/`, `assets/`, `client-hooks/`, `README.md`, `PRIVACY.md`, `LICENSE`, `tools/build/overrides/`). Everything else under `plugins/shapediver/` and the root marketplace files are generated; never edit them by hand.
 - Never create `hooks/hooks.json`, `agents/`, `commands/` or `rules/` at `plugins/shapediver/`; several clients load those paths automatically.
 - No top-level `bin/` inside the plugin. Every configured path starts with `./` or a plugin-root variable and stays inside the plugin.
 - One version for plugin, server and every manifest, taken from `plugins/shapediver/plugin.json`.

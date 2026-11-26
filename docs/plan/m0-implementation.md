@@ -70,7 +70,7 @@ Clients without a cheaper model choice follow the same split with whatever deleg
 | Brand colour | Decided: `#03052F`, the dark blue `--color-primary` of shapediver.com | WP3 (Codex `brandColor`) |
 | Privacy policy and terms URLs | Decided: `https://www.shapediver.com/privacy` and `https://www.shapediver.com/terms` (both checked, HTTP 200) | WP3, WP12 |
 | Codex `category` | Decided: "Design". A required label on each Codex marketplace entry, used to group plugins in the ChatGPT and Codex plugin lists. | WP2, WP3 |
-| Codex `policy.authentication` | Open: value for a plugin without account access in M0, to verify against Codex's docs | WP2 |
+| Codex `policy.authentication` | Decided: `ON_USE`. Codex 0.169 accepts `ON_INSTALL` and `ON_USE`; the plugin has no account access in M0. | WP2 |
 | Import skills with git history | Decided: yes, so the original authors stay visible | WP5 |
 | Where evals run | Decided: locally on a developer machine, with the developer's own client logins, for now. Running them in CI (GitHub Actions, the automated checks on every pull request) needs model keys in GitHub's secret store and is decided later. | WP9 |
 | Grasshopper plugin versions to support | Decided from the [plugin release notes](https://help.shapediver.com/doc/plugin-release-notes-1): current 1.34 (2026-11-09), previous 1.33 (2026-07-30) | WP8 |

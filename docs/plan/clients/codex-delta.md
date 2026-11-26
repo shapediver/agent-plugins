@@ -20,7 +20,7 @@ Codex reads the portable core directly: root `plugin.json`, `mcp.json` and `skil
 | --- | --- |
 | `plugins/shapediver/plugin.json` | `extensions.com.openai`: `interface` (`displayName` "ShapeDiver", `shortDescription`, `longDescription`, `developerName`, `category`, `capabilities`, `websiteURL`, `privacyPolicyURL`, `termsOfServiceURL`, `defaultPrompt`, `brandColor`, `composerIcon`, `logo`) and `onboardingSkill: "./skills/shapediver-setup/SKILL.md"` |
 | `plugins/shapediver/mcp.json` | M3: the remote `shapediver` server carries `extensions["com.openai"].auth` = `{ "type": "oauth", "client": { "mode": "cimd" } }` (DCR stays the fallback) |
-| `.agents/plugins/marketplace.json` (repo root) | Marketplace `shapediver`, `interface.displayName` "ShapeDiver", entry `shapediver` with `source.path: "./plugins/shapediver"`, `policy.installation: "AVAILABLE"`, `policy.authentication` (to decide: `ON_INSTALL` or first use), `category` |
+| `.agents/plugins/marketplace.json` (repo root) | Marketplace `shapediver`, `interface.displayName` "ShapeDiver", entry `shapediver` with `source.path: "./plugins/shapediver"`, `policy.installation: "AVAILABLE"`, `policy.authentication: "ON_USE"` (Codex accepts `ON_INSTALL` or `ON_USE`; the plugin has no account access in M0), `category: "Design"` |
 
 Rules specific to Codex:
 
