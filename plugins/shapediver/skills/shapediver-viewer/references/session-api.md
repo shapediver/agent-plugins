@@ -86,13 +86,16 @@ not found in `session.parameters` but in the `"AppBuilder"` output JSON. See
 
 ### Model States
 
-Model states allow saving and restoring parameter configurations with optional
-screenshots, custom data, and AR scenes. Each state gets a unique ID for later retrieval
-or sharing (e.g., via URL parameter).
+A **model state** is a Geometry Backend object that stores a parameter configuration with optional
+screenshot, custom data, and AR scene. Each model state gets a unique ID for later retrieval
+(e.g., via URL parameter). Do not confuse model states with **saved states**, which are Platform
+Backend objects with their own CRUD and sharing API. See
+`shapediver-platform-backend/references/platform-backend-concepts.md`. Viewer code creates and
+applies model states only.
 
-- **`session.createModelState(parameterValues?, omitSessionParameterValues?, image?, data?, arScene?)`**: creates a saved state. Returns `Promise<string>` (state id).
+- **`session.createModelState(parameterValues?, omitSessionParameterValues?, image?, data?, arScene?)`**: creates a model state in the Geometry Backend. Returns `Promise<string>` (model state id).
 - **`session.getModelState(modelStateId?)`**: retrieves a model state.
-- **`session.customizeWithModelState(modelState)`**: applies a saved state's parameter values.
+- **`session.customizeWithModelState(modelState)`**: applies a model state's parameter values.
 - Model states expire after **6 months of inactivity** (the timer resets each time the state is accessed). Can be applied across models (matched by id/name).
 - There is **no Viewer API to list all model states** — the Viewer SDK only supports get/create/apply by ID. To list all states for a model, use the Geometry SDK (`ModelStateApi.listModelStates`) or the Geometry Backend REST API: `GET /api/v2/model-state/model/{modelId}/list`.
 - Use `modelStateId` in `createSession` options to apply a state at init time.
@@ -108,18 +111,18 @@ const stateId = await session.createModelState(
 );
 // stateId can be stored in a database or passed via URL
 
-// Load a saved state at session creation time (avoids a round-trip)
+// Load a model state at session creation time (avoids a round-trip)
 const session = await SDV.createSession({
   id: "session",
   ticket,
   modelViewUrl,
-  modelStateId: "SAVED_STATE_ID",
+  modelStateId: "MODEL_STATE_ID",
 });
 
-// Apply a saved state to an existing session
-await session.customizeWithModelState("SAVED_STATE_ID");
+// Apply a model state to an existing session
+await session.customizeWithModelState("MODEL_STATE_ID");
 // Or pass the full model state object:
-const state = await session.getModelState("SAVED_STATE_ID");
+const state = await session.getModelState("MODEL_STATE_ID");
 await session.customizeWithModelState(state);
 ```
 

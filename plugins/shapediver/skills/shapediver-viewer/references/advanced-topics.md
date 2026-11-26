@@ -36,7 +36,7 @@ The `file://` protocol causes cosmetic browser warnings but doesn't affect API c
 
 Set parameter values in the `createSession` call to send them with the initial request,
 avoiding a second round-trip. Useful when you know the starting configuration from a URL
-parameter, saved state, or user preference.
+parameter, model state, or user preference.
 
 ```ts
 const session = await SDV.createSession({
