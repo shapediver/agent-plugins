@@ -65,13 +65,13 @@ Rules specific to Codex:
 | --- | --- | --- |
 | M0 | `extensions.com.openai` block; `.agents/plugins/marketplace.json`; dashboard button | Installs via marketplace in the ChatGPT desktop app and Codex CLI on Windows and macOS; routing evals pass |
 | M1 | Onboarding skill explains that account access arrives with M3 | Skills and local compute work without an account; account tools report "not connected" and say when access arrives |
-| M2 | Rhino MCP setup guidance | End-to-end Grasshopper flow on Windows and Apple Silicon macOS |
+| M2 | Rhino MCP setup guidance | Local loop (authoring, local compute, upload readiness) on Windows and Apple Silicon macOS; upload and publish from M3 |
 | M3 | OAuth declaration in `mcp.json`; callback URL registered | ChatGPT desktop and web users connect through sign-in |
 | M4 | Submission to the universal plugin directory (privacy policy, terms, MCP review requirements) | Listing approved; button points to it |
 
 ## 8. Acceptance tests
 
-ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketplace add, install, one ShapeDiver entry only, onboarding skill, skill routing, "list my models", local compute verification, Rhino MCP connection, upload flow. Schema validation of `plugin.json` and `mcp.json` in CI.
+ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketplace add, install, one ShapeDiver entry only, onboarding skill, skill routing, "not connected" message before M3, local compute verification, Rhino MCP connection; from M3: account connection, "list my models", upload flow. Schema validation of `plugin.json` and `mcp.json` in CI.
 
 ## 9. Open questions
 

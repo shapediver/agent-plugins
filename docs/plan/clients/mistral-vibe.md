@@ -54,12 +54,12 @@ Vibe pins plugin content per session, so updates need `/reload-plugins` or a new
 | Milestone | Vibe-specific work | Exit |
 | --- | --- | --- |
 | M0–M1 | None; the portable core already loads (smoke test only) | Plugin appears in `/plugins` with no "Not loaded" entries |
-| M2 | Dashboard button and install instructions; Rhino MCP guidance | End-to-end Grasshopper flow in Vibe CLI on Windows and Apple Silicon macOS |
+| M2 | Dashboard button and install instructions; Rhino MCP guidance | Local loop (authoring, local compute, upload readiness) in Vibe CLI on Windows and Apple Silicon macOS; upload and publish from M3 |
 | M3 | Redirect URI registered | `/mcp login shapediver` connects |
 
 ## 8. Acceptance tests
 
-Vibe CLI on Windows and Apple Silicon macOS: plugin loads with no warnings in `/plugins`, skill routing, "list my models", local compute verification, Rhino MCP connection, upload flow. Vibe Desktop and VS Code once section 1 is verified.
+Vibe CLI on Windows and Apple Silicon macOS: plugin loads with no warnings in `/plugins`, skill routing, "not connected" message before M3, local compute verification, Rhino MCP connection; from M3: account connection, "list my models", upload flow. Vibe Desktop and VS Code once section 1 is verified.
 
 ## 9. Open questions
 

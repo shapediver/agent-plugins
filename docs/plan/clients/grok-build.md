@@ -56,13 +56,13 @@ None planned. Grok supports commands, agents, hooks and LSP servers, but ShapeDi
 | Milestone | Grok-specific work | Exit |
 | --- | --- | --- |
 | M0–M1 | Generated `.grok-plugin/plugin.json` and `client-config/grok/mcp.json` (smoke test only) | `grok plugin validate` clean; `grok inspect` lists the skills |
-| M2 | Dashboard button; Rhino MCP guidance | End-to-end Grasshopper flow in Grok Build on Windows and Apple Silicon macOS |
+| M2 | Dashboard button; Rhino MCP guidance | Local loop (authoring, local compute, upload readiness) in Grok Build on Windows and Apple Silicon macOS; upload and publish from M3 |
 | M3 | Redirect URI registered | Account connects through sign-in |
 | M4 | Pull request to `xai-org/plugin-marketplace` | Listed in the official marketplace |
 
 ## 8. Acceptance tests
 
-Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok inspect` shows one `shapediver` server with no Claude placeholders, skill routing, "list my models", local compute verification, Rhino MCP connection, upload flow.
+Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok inspect` shows one `shapediver` server with no Claude placeholders, skill routing, "not connected" message before M3, local compute verification, Rhino MCP connection; from M3: account connection, "list my models", upload flow.
 
 ## 9. Open questions
 

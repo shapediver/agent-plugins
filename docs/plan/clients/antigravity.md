@@ -58,13 +58,13 @@ Rules specific to Antigravity:
 | --- | --- | --- |
 | M0 | `.antigravity-plugin/plugin.json`; `agy plugin validate` in CI; dashboard button | Installs from the GitHub URL in CLI and appears in the App on Windows and macOS; routing evals pass |
 | M1 | Configuration variables, only if verified to be masked and stored securely | If verified: "list my models" in under 10 minutes from the dashboard; otherwise skills and local compute work without an account |
-| M2 | Rhino MCP setup guidance | End-to-end Grasshopper flow on Windows and Apple Silicon macOS |
+| M2 | Rhino MCP setup guidance | On Windows and Apple Silicon macOS: end-to-end Grasshopper flow if configuration variables are verified; otherwise the local loop (authoring, local compute, upload readiness), with upload and publish from M3 |
 | M3 | OAuth redirect URI registered | Sign-in opens on first connect |
 | M4 | Partner marketplace application; MCP App | Listed in `antigravity-plugins-partners` |
 
 ## 8. Acceptance tests
 
-Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --strict` clean, skill routing, account connection and "list my models" (M1 only if configuration variables are verified secure, otherwise from M3), local compute verification, Rhino MCP connection, upload flow.
+Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --strict` clean, skill routing, local compute verification, Rhino MCP connection; account connection, "list my models" and upload flow (M1 only if configuration variables are verified secure, otherwise from M3).
 
 ## 9. Open questions
 
