@@ -281,6 +281,8 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 
 **Exit:** installs in every wave-1 client as its delta describes; routing evals pass in each.
 
+Work packages and pull-request order: [M0 implementation plan](m0-implementation.md).
+
 ### M1 · Local server with account access (about 3–4 weeks, no platform work required)
 
 - TypeScript MCP server (official MCP SDK, ShapeDiver Platform and Geometry Backend SDKs), stdio, bundled build, read-only M1 tools.

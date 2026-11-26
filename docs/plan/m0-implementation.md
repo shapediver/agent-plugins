@@ -1,0 +1,271 @@
+# M0 implementation plan
+
+How to build milestone M0, the skills-only package for wave 1 (Claude, Codex, Antigravity). The [main plan](main-plan.md) and the client deltas stay the source of truth for what M0 delivers; this document only breaks it into work packages, pull requests and checks. If the two disagree, the main plan wins and this document is corrected in the same pull request.
+
+Status: not started. Snapshot of 2026-11-26.
+
+## Goal and exit
+
+M0 ships the `shapediver` plugin with skills only: no MCP server, no `mcp.json`, no account tools.
+
+**Exit (from the main plan and the deltas):**
+
+- Claude: installs from the marketplace in Claude Code, and through Customize > Plugins on claude.ai.
+- Codex: installs through the marketplace in the ChatGPT desktop app and Codex CLI on Windows and macOS, with exactly one ShapeDiver entry.
+- Antigravity: installs from the GitHub URL in the CLI and appears in the App on Windows and macOS.
+- Routing evals pass in each of the three clients.
+- Wave-2 smoke tests: the generated Grok layer passes `grok plugin validate`; Vibe loads the portable core with no "Not loaded" entries.
+- All validators pass in CI; committed generated files match a fresh generator run.
+
+**Not in M0:** the MCP server and every tool, `userConfig`, the `.mcpb`, the SessionStart hook, `client-config/grok/mcp.json`, Grok and Vibe install buttons, `shapediver-models`, `shapediver-model-insights`, `shapediver-model-upload`, `shapediver-rhino-setup`, and new API coverage in the build skills (M1–M2).
+
+## How to work
+
+- Each work package below gets a Jira issue and a branch `task/<ISSUE-ID>` from `development`. Pull requests go into `development`; their titles start with the issue ID and their description links the issue.
+- `development` is merged into `main` only for a release. Clients read the marketplace from `main`.
+- Every pull request follows the definition of done in [AGENTS.md](../../AGENTS.md): generator run, validators green, evals pass for changed skills, plan updated if a decision changed.
+- Open facts are tested first; the result goes into the open questions of the client delta it belongs to (main plan rule 3).
+- No file anywhere may be named `claude.md`, `agents.md` or `gemini.md` in any letter case, except the repository's own `CLAUDE.md` and `AGENTS.md`: clients load such files as instructions. Use names like `client-claude.md` or `claude-setup.md`.
+
+## Decisions and inputs needed
+
+| Item | Recommendation | Needed by | From |
+| --- | --- | --- | --- |
+| Licence | MIT, which every `agent-skills` skill already declares | PR 1 may use a placeholder; required before release | ShapeDiver |
+| Repository visibility | The repository is private today. Make it public at release; until then only people with access can run install tests | WP11 | ShapeDiver |
+| Logo, composer icon, brand colour | From ShapeDiver's brand assets, in the sizes each client asks for | PR 1 uses marked placeholders; real assets before release | Design |
+| Privacy policy and terms URLs | ShapeDiver's existing pages | Before release | Legal |
+| Codex `category` and `policy.authentication` | Category to pick from Codex's list; authentication value for a plugin without account access in M0 to verify | PR 1 | Product |
+| Import skills with git history | Yes, so the original authors stay visible | PR 3 | ShapeDiver |
+| Model access and budget for evals in CI | Keys for each client's model in the CI secret store; a cost cap per run | WP9 | ShapeDiver |
+| Current and previous Grasshopper plugin release numbers | For the version check in `shapediver-appbuilder-grasshopper` | WP8 | Grasshopper plugin team |
+| Future of `shapediver/agent-skills` | Generated mirror for `npx skills add`, or archive with a pointer (main plan open question) | WP14 | ShapeDiver |
+
+## Work packages
+
+| ID | Work package | Depends on | Size |
+| --- | --- | --- | --- |
+| WP1 | Repository tooling and CI skeleton | — | S |
+| WP2 | Generator | WP1 | M |
+| WP3 | Source manifest, overrides, assets | WP1 | S |
+| WP4 | Validators | WP2, WP3 | M |
+| WP5 | Import the ten skills | WP1 | S |
+| WP6 | Review and align the imported skills | WP5 | L |
+| WP7 | New skill `shapediver-setup` | WP3 | M |
+| WP8 | Version check in `shapediver-appbuilder-grasshopper` | WP5 | S |
+| WP9 | Eval runners and routing evals | WP5 | L |
+| WP10 | Verify open facts | WP2, WP3 | M |
+| WP11 | Install tests and manual matrix | WP4, WP7 | M |
+| WP12 | Plugin docs: README, PRIVACY, LICENSE | Licence decision | S |
+| WP13 | Dashboard content for the platform frontend team | WP10 | S |
+| WP14 | Release v0.1.0 | All | S |
+
+S is up to a day, M two to three days, L about a week, for one engineer working with an agent.
+
+### WP1 · Repository tooling and CI skeleton
+
+- Root `package.json` (`private`, `type: module`), `package-lock.json`, exact versions only. Dev tooling runs on Node 24, which runs TypeScript files directly; `tsc --noEmit` checks types. Users of the plugin need nothing from this tooling.
+- Layout: `tools/build/src/`, `tools/build/test/`, `tools/build/schemas/`, `tools/build/overrides/`.
+- Scripts: `npm run build` (generate), `npm run check` (every validator, including the drift check), `npm test` (`node --test`).
+- `.github/workflows/ci.yml` on pull requests and pushes to `development` and `main`: `npm ci`, `npm test`, `npm run check`, then one job per client validator. Actions are pinned to commit SHAs.
+- Dependabot for npm and GitHub Actions.
+
+**Done when:** CI runs green on the skeleton.
+
+### WP2 · Generator
+
+Inputs: `plugins/shapediver/plugin.json` and `tools/build/overrides/<client>.json`. From M1 also `plugins/shapediver/mcp.json`; in M0 the generator writes no MCP files.
+
+| Output (M0) | Content |
+| --- | --- |
+| `plugins/shapediver/.claude-plugin/plugin.json` | `name`, `displayName`, `version`, `description`, `author`, `homepage`, `repository`, `license`. No `userConfig`, `hooks` or `dependencies` before M1–M2. |
+| `.claude-plugin/marketplace.json` | Marketplace `shapediver`, one entry pointing at `./plugins/shapediver` |
+| `.agents/plugins/marketplace.json` | Marketplace `shapediver`, `interface.displayName` "ShapeDiver", entry with `source.path: "./plugins/shapediver"`, `policy.installation: "AVAILABLE"`, `policy.authentication`, `category` |
+| `plugins/shapediver/.antigravity-plugin/plugin.json` | `displayName`, `logo`, `suggestedPrompts` |
+| `plugins/shapediver/.grok-plugin/plugin.json` | Name, version, description. The MCP path override comes in M1 with the Grok MCP file. |
+
+Rules:
+
+- The version comes only from the source `plugin.json`. An override that sets `name` or `version` is an error.
+- Overrides are merged over the fields derived from the source; arrays replace, objects merge.
+- Output is deterministic: two-space JSON, fixed key order, trailing newline.
+- The generator writes only the paths in its output list and refuses the forbidden ones (`hooks/hooks.json`, `agents/`, `commands/`, `rules/`, a top-level `bin/`).
+- Exact field names and shapes come from each client's validator and documentation; where they differ from the deltas, record it in that delta.
+
+**Done when:** unit tests cover each output, version propagation and the guards; `npm run build` is idempotent.
+
+### WP3 · Source manifest, overrides, assets
+
+- Complete `plugins/shapediver/plugin.json`: `license`, and `extensions.com.openai` with `interface` (`displayName`, `shortDescription`, `longDescription`, `developerName`, `category`, `capabilities`, `websiteURL`, `privacyPolicyURL`, `termsOfServiceURL`, `defaultPrompt`, `brandColor`, `composerIcon`, `logo`) and `onboardingSkill: "./skills/shapediver-setup/SKILL.md"`.
+- Starter prompts (`defaultPrompt`, `suggestedPrompts`) only for what works in M0, for example "Embed my ShapeDiver model in my website" or "Build a viewer for my ShapeDiver model in React". Prompts that need account tools or upload come with the milestone that enables them.
+- `$schema` exactly as Vibe expects (WP10).
+- `tools/build/overrides/claude.json`, `antigravity.json`, `grok.json`.
+- `plugins/shapediver/assets/`: logo and icon in the sizes each client asks for; placeholders are marked as such and fail a release check.
+
+### WP4 · Validators
+
+All run in `npm run check` and in CI; each has tests with a passing and a failing fixture.
+
+- **Schemas:** the Agent Plugins 1.0 schema for `plugin.json` (and `mcp.json` from M1), vendored in `tools/build/schemas/` with source URL and checksum, refreshed by `npm run schemas:refresh`. Antigravity's schema too, if it can be fetched.
+- **Drift:** regenerate into a temporary folder and compare with the committed files.
+- **Package rules:**
+  - no `hooks/hooks.json`, `agents/`, `commands/` or `rules/` at the plugin root, and no top-level `bin/`;
+  - every configured path starts with `./` or a plugin-root variable and resolves inside the plugin; no symlink leaves the package;
+  - one version in every manifest and marketplace entry.
+- **Secrets:** a pinned secret scanner over the whole repository.
+- **Skills lint:**
+  - frontmatter: `name` equals the folder name, `description` present and within the Agent Skills length limit, `license`;
+  - no client-specific tool prefixes (such as `mcp__` or `shapediver_shapediver-local_`);
+  - every relative link between skills resolves;
+  - no executable files inside skills;
+  - no file named like a client instruction file.
+- **Client validators:**
+  - `claude plugin validate --strict` on the plugin and on the marketplace, with a pinned Claude Code version;
+  - `agy plugin validate --strict --json`, failing on any multi-tool-repository warning not explicitly allowed (how to install `agy` in CI is to verify);
+  - `grok plugin validate` (how to install it in CI is to verify).
+
+**Done when:** CI fails on each rule's failing fixture and passes on the repository.
+
+### WP5 · Import the ten skills
+
+- Source: `shapediver/agent-skills` at commit `396ab02` (2026-11-05).
+- With history (if decided): rewrite the source repository so `skills/<name>/` becomes `plugins/shapediver/skills/<name>/` and `skills/<name>/evals/` becomes `evals/<name>/`, then merge it.
+- The eval scripts `run-evals.js`, `execute-evals.js` and `grade-evals.js` go to `evals/tools/`. `scripts/get-model-info.js` is not imported.
+- This pull request moves files only, with no content changes, so it is easy to review. The skills still contain known issues until WP6.
+
+### WP6 · Review and align the imported skills
+
+Every skill is reviewed against this checklist; the pull request description records the result per skill.
+
+- [ ] Kind (entry, setup, act or build) as in the main plan's skill table.
+- [ ] Description: "Use this skill when …", the concrete situations, and "Do NOT use this skill for …; use `<neighbouring skill>`".
+- [ ] Keeps the prerequisite block that sends the agent to `shapediver-router` first.
+- [ ] Never asks for a key in chat or passes one on a command line; generated code reads the `SHAPEDIVER_*` environment variables.
+- [ ] No helper scripts that install packages; no mention of `get-model-info.js`.
+- [ ] Tools referred to by function.
+- [ ] Frontmatter `name`, `description`, `license`.
+- [ ] Each API fact in one home; duplicates replaced by links to the build skill's reference.
+- [ ] Evals updated, including routing cases for its neighbours.
+
+Specific changes:
+
+- **`shapediver-router`:**
+  - Its first step decides the kind (setup, act or build).
+  - Identifiers come from the read-only lookup tools when they exist (from M1) and the account is connected; otherwise the router asks for non-secret identifiers such as a slug or model view URL.
+  - An act request that needs account tools (list my models, compute, analyse, upload) gets the same answer as `shapediver-setup`: when the user's client gets account access. If the user then wants code they run themselves, it is a build request.
+- **`shapediver-appbuilder`:** says that `shapediver-appbuilder-grasshopper` is the act skill of the family, because it edits the open Grasshopper document.
+- **`shapediver-viewer`:** remove the description of the dropped helper (SKILL.md lines 190–198 at `396ab02`); fix the reference that calls a model state a saved state.
+- **`shapediver-platform-backend`, `shapediver-geometry-backend`, `shapediver-platform-geometry-workflows`:** check the token scope form (`group.view` in REST, the SDK enum in TypeScript) against both specs and document both correctly.
+
+Suggested pull requests: router first, then the three backend skills, then the viewer, then the App Builder family with WP8.
+
+### WP7 · New skill `shapediver-setup`
+
+- Kind: setup. Guide only in M0; it calls `whoami` from M1.
+- Finds out which client is in use from the environment where it can (how is to verify per client), otherwise asks.
+- Per client, from the deltas:
+  - install path and dashboard button (section 3);
+  - when the client gets account access (Claude Code and Claude Desktop from M1, Antigravity if its configuration variables are verified, others with M3);
+  - how to connect Rhino MCP (section 5).
+- Asks about the user's ShapeDiver plan before suggesting desktop clients, since no account is connected in M0.
+- Never asks for a key.
+- Per-client details go in `references/client-<name>.md`, never in a file named after a client alone.
+- Codex runs it right after install (`onboardingSkill`).
+- Evals: trigger queries and task evals, including "connect my account" in M0 (the answer says when access arrives, and never asks for a key).
+
+### WP8 · Version check in `shapediver-appbuilder-grasshopper`
+
+- Read the installed ShapeDiver Grasshopper plugin version from Rhino MCP's `rhino://host/plugins`.
+- The skill declares the versions it was tested with. Outside the current and previous release it recommends a `Yak` update, run only after explicit approval and only in clients with a shell (`Yak` paths in the main plan).
+- Bundled notes for the supported versions are the fallback when Rhino MCP is not connected.
+- Local verification with local compute waits for the local compute release (M1–M2).
+- Evals for the version check.
+
+### WP9 · Eval runners and routing evals
+
+- **Case source:** `evals/<skill>/evals.json` and `eval_queries.json` in the existing format (agentskills.io), plus `evals/routing/` with pairs of act and build requests on the same topic and requests that must not trigger any ShapeDiver skill.
+- **Claude:**
+  - `claude plugin eval` with its no-plugin baseline arm;
+  - a "skill used" grader for routing;
+  - a cost cap per run.
+  - It reads cases below the plugin folder, and eval files must not ship in the package. A build step therefore assembles a temporary eval workspace (plugin copy plus converted cases) for each run. Whether `--eval-dir` can point elsewhere is to verify.
+- **Codex:** `codex exec --json` with the plugin installed from a local marketplace; which skill was loaded is read from the event stream (to verify).
+- **Antigravity:** non-interactive `agy` run (to verify).
+- **Thresholds:**
+  - at least 90% correct triggering per skill and client;
+  - no misrouted act/build pair;
+  - task-eval pass rates not below the `agent-skills` baseline.
+- **CI:** evals run on pull requests that change skills and nightly on `development`, with the model keys from the CI secret store.
+- The old API-based runner in `evals/tools/` stays only for quick task-quality checks; it does not test routing, because it pastes the skill text into the prompt.
+
+### WP10 · Verify open facts
+
+Each fact gets a test or a scripted check first; the result goes into the named open questions.
+
+| Fact | Check | Record in |
+| --- | --- | --- |
+| Which marketplace file Codex uses when both exist; exactly one ShapeDiver entry | `codex plugin marketplace add` on a local checkout, then `codex plugin list` | Codex delta |
+| Precedence between the root `plugin.json` and `.antigravity-plugin/plugin.json`; multi-tool warnings | `agy plugin validate --strict --json` and an install | Antigravity delta |
+| Exact `$schema` URL Vibe accepts; Vibe loads the package despite the other clients' folders | Install into `~/.vibe/plugins/`, check `/plugins` | Vibe delta |
+| Grok reads our layer; `grok plugin validate` clean | Validate and `grok inspect --json` | Grok delta |
+| The Agent Plugins schema URL resolves and accepts our `plugin.json` | Schema validation in WP4 | Main plan |
+| claude.ai installs the plugin through Customize > Plugins from this repository (private, then public) | Manual | Claude delta |
+| Where `claude plugin eval` can read cases from | WP9 | This document |
+| How each client can be detected from the environment | Per client, for WP7 | Client deltas |
+
+### WP11 · Install tests and manual matrix
+
+- **Automated in CI (Linux):**
+  - Claude Code adds the marketplace from the checkout, installs the plugin, and `claude plugin details` lists the skills;
+  - Codex CLI adds the marketplace, and `codex plugin list` shows one ShapeDiver entry;
+  - `agy` and `grok` checks where they can be installed.
+- **Manual matrix on Windows and Apple Silicon macOS:**
+  - clients: Claude Code; claude.ai Customize > Plugins; the ChatGPT desktop app and Codex CLI; Antigravity App and CLI;
+  - checks: install, the skills appear, one routing prompt per kind, uninstall.
+  - The steps and results live in `docs/testing/m0-install-matrix.md`.
+- Testers need access to the repository while it is private.
+
+### WP12 · Plugin docs
+
+- `plugins/shapediver/README.md`: what the plugin does, install per client, what works in M0 and what comes with M1 and M3.
+- `plugins/shapediver/PRIVACY.md`: in M0 the plugin itself sends no data. Code the assistant writes calls ShapeDiver's APIs with the user's own key, from the user's own environment. Link to ShapeDiver's privacy policy.
+- `LICENSE` at the repository root and in the plugin.
+- Update the root `README.md` status and `evals/README.md`.
+
+### WP13 · Dashboard content
+
+- `docs/dashboard/m0-tabs.md` for the platform frontend team: one tab per wave-1 client with button labels and the exact commands from each delta's section 3:
+  - Claude: the two Claude Code commands, and claude.ai Customize > Plugins;
+  - Codex: `codex plugin marketplace add shapediver/agent-plugins` and the deep link;
+  - Antigravity: `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver`.
+- Each tab says what works without an account and when account access arrives.
+- The dashboard itself is built by the platform frontend team, outside this repository.
+
+### WP14 · Release v0.1.0
+
+- Set `version` to `0.1.0` in the source `plugin.json`, run the generator, and pass all checks. The release check also fails on placeholder assets and a missing licence.
+- Release pull request from `development` into `main`; tag `v0.1.0` on `main`.
+- Make the repository public (if decided), then rerun the install checks against GitHub instead of a local checkout.
+- Act on the `agent-skills` decision: a pointer in its README at minimum.
+
+## Order of pull requests
+
+1. **Package skeleton (WP1–WP4):** tooling, generator, source manifest with placeholders, validators, CI. The plugin has no skills yet, so it validates but installs empty.
+2. **First skill and first installs (WP7, WP10 for Codex, Claude and the schema, WP11 automated part):** `shapediver-setup`, and installs in Claude Code and Codex CLI from a local checkout.
+3. **Skill import (WP5):** files moved only.
+4. **Skill review (WP6, WP8):** one pull request per group as listed under WP6.
+5. **Evals (WP9):** can start right after 3, in parallel with 4.
+6. **Remaining facts and manual matrix (WP10, WP11).**
+7. **Docs and dashboard handoff (WP12, WP13).**
+8. **Release (WP14).**
+
+After pull request 3, the groups of 4, the evals and the docs touch different files and can run in parallel sessions.
+
+## Risks specific to M0
+
+| Risk | Effect | Mitigation |
+| --- | --- | --- |
+| Client CLIs (`agy`, `grok`) cannot be installed in CI | No automated validation for those clients | Run their checks on a developer machine before each release and record the result; keep trying CI installs |
+| Client-native routing evals are hard to script for Codex and Antigravity | Exit criterion "routing evals pass in each" cannot be checked automatically | Script what the CLIs allow; fall back to a documented manual routing run per release |
+| Eval cost in CI | Budget overrun | Cost cap per run; skill-change and nightly triggers only |
+| The repository stays private | Users cannot install | Visibility decision before release |

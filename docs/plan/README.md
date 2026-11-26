@@ -2,7 +2,8 @@
 
 | Document | Scope |
 | --- | --- |
-| [Main plan](main-plan.md) | Everything shared: clients, repository layout, architecture, account connection, tools, milestones, Rhino, security, risks |
+| [Main plan](main-plan.md) | Everything shared: clients, repository layout, architecture, skills and routing, account connection, tools, milestones, Rhino, security, risks |
+| [M0 implementation plan](m0-implementation.md) | Work packages, pull-request order and checks for milestone M0 |
 | [Claude](clients/claude-delta.md) | Claude Code, Claude Desktop, Cowork, claude.ai |
 | [Codex](clients/codex-delta.md) | OpenAI Codex and ChatGPT |
 | [Antigravity](clients/antigravity-delta.md) | Google Antigravity App, CLI and IDE |
