@@ -249,7 +249,7 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 - App Builder: content security policy allowing `http://127.0.0.1`.
 - McNeel: an Agent Plugins version of the Rhino MCP plugin, and correct tool names in its Grasshopper agents.
 
-**Exit:** the end-to-end flow, including the local loop, passes on Windows and Apple Silicon macOS in every wave-1 client, and in each wave-2 client.
+**Exit:** on Windows and Apple Silicon macOS, the end-to-end flow, including the local loop, passes in Claude Code and Claude Desktop (and in Antigravity if its configuration variables are verified). Every other wave-1 and wave-2 client passes the local loop (authoring, local compute, upload readiness); its upload and publish steps pass from M3.
 
 ### M3 · Remote connector with OAuth (about 4–6 weeks, platform work)
 
@@ -286,7 +286,7 @@ Launching Rhino and driving Grasshopper is McNeel's Rhino MCP, which only deskto
 | Install the ShapeDiver Grasshopper plugin | Shell and explicit approval: `Yak install ShapeDiver`, then restart Rhino | Clients with a shell tool; guide only elsewhere |
 | Author App Builder in Grasshopper | Rhino MCP | Every desktop client |
 | Serve a document locally and verify it | Local compute and `shapediver-local` | Every desktop client |
-| Upload, check, publish, compute, export | Account tools | Desktop clients from M1; every client from M3 |
+| Upload, check, publish, compute, export | Account tools | Claude Code and Claude Desktop (and Antigravity if verified) from M1; every client from M3 |
 | Send and bake with the ShapeDiver desktop client | The `ShapeDiver` Rhino command and the browser | Guide only, every client |
 
 Constraints to design around:
