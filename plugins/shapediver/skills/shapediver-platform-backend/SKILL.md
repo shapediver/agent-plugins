@@ -236,17 +236,12 @@ Use clear placeholders when values are missing:
 | User ID               | `USER_ID`                      |
 | Domain name           | `DOMAIN_NAME`                  |
 
-## Model Metadata Helper
+## Model Identifiers
 
-If the user provides a model slug plus Platform API access key ID and secret, the shared
-repository helper can retrieve current model metadata plus the Geometry Backend bridge
-values:
-
-```bash
-node scripts/get-model-info.js <accessKeyId> <accessKeySecret> <slug>
-```
-
-Use this only for model metadata retrieval workflows. It is not a general PB client.
+The model slug, model view URL and embedding ticket are non-secret identifiers. Use the values
+the user provides. The access key ID and secret stay in `SHAPEDIVER_ACCESS_KEY_ID` and
+`SHAPEDIVER_ACCESS_KEY_SECRET` on the user's machine or server; never ask for them in the chat or
+put them on a command line. Code that retrieves model metadata reads them from the environment.
 
 ## Exit Criteria
 

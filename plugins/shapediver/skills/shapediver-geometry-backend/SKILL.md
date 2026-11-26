@@ -223,15 +223,11 @@ Use explicit placeholders when the user has not supplied concrete values:
 | Export id | `EXPORT_ID` |
 | File parameter id | `FILE_PARAMETER_ID` |
 
-If the user provides a model slug plus Platform API access key ID and secret, the shared
-repository helper can retrieve current metadata:
-
-```bash
-node scripts/get-model-info.js <accessKeyId> <accessKeySecret> <slug>
-```
-
-Use the returned `model.backendTicket`, `model.modelViewUrl`, `parameters`, `outputs`,
-and `exports`. The helper closes its metadata session after reading it.
+Use the backend ticket and model view URL the user provides. The model slug, model view URL and
+backend ticket are identifiers gathered by the user or `shapediver-router`. For server-side code
+that needs Platform metadata, the Platform access key stays in `SHAPEDIVER_ACCESS_KEY_ID` and
+`SHAPEDIVER_ACCESS_KEY_SECRET` in the environment. Never ask the user to paste a key, secret or
+token into the chat.
 
 ## Exit Criteria
 

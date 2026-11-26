@@ -34,7 +34,7 @@ Each step has a checkpoint — do not proceed until the checkpoint is met.
 ### Step 1: Collect Credentials and Model Metadata
 
 Obtain `ticket`, `modelViewUrl`, and parameter/output/export metadata.
-Use the API script (Option A below) or manual values from the user (Option B).
+Use the identifiers from Option A or the manual values from Option B below.
 
 **Checkpoint:** You have real values for `ticket` and `modelViewUrl`, OR you have inserted
 placeholders and asked the user to provide them. You have confirmed the AppBuilder output
@@ -42,7 +42,7 @@ check below.
 
 ### Step 1a: AppBuilder Output Check (mandatory before writing any code)
 
-Scan the outputs list from the script or user-provided metadata for an output named
+Scan the outputs list from the user-provided metadata for an output named
 **"AppBuilder"** (exact name, case-insensitive). Do this **before reading further**.
 
 **If found:** Stop. Ask the user:
@@ -140,8 +140,8 @@ against every one. Fix any violations.
 
 ### Step 10: Serve Locally
 
-If model metadata was retrieved via the API script (Option A), check the `allowedDomains`
-array in the script output for a `localhost` entry (e.g., `localhost:5000`, `127.0.0.1:8080`).
+If the model's allowed domains are known (the user provided them or they were gathered
+from the Platform), check them for a `localhost` entry (e.g., `localhost:5000`, `127.0.0.1:8080`).
 
 If a localhost domain with a specific port is found, serve the generated file on that port:
 
@@ -161,60 +161,17 @@ has been informed about the domain whitelisting requirement.
 
 ## Obtaining Model-Specific Values
 
-### Option A: Retrieve via API (preferred)
+### Option A: Identifiers already known, or server-side credentials
 
-If the user provides a **model slug** (the URL identifier from `shapediver.com/app/m/{slug}`)
-and **Platform API access keys** (access key ID + secret), you can retrieve `ticket`,
-`modelViewUrl`, and full parameter/output/export metadata automatically.
+The model slug (the URL identifier from `shapediver.com/app/m/{slug}`), the model view URL and
+the embedding ticket are non-secret identifiers. The user provides them, or `shapediver-router`
+has already gathered them. Use them as given.
 
-Run the shared script at the repository root (self-contained — auto-installs
-dependencies on first run, requires Node.js):
-
-```bash
-node ../../scripts/get-model-info.js <accessKeyId> <accessKeySecret> <slug>
-```
-
-> **Note:** Adjust `../../scripts/` to the actual path of the script relative to your
-> current working directory. From a project at the workspace root, use `scripts/get-model-info.js`.
-
-The script outputs clean JSON to stdout (diagnostics to stderr). The `model` object
-contains two tickets and the model view URL:
-
-- **`ticket`** — the **embedding ticket** for Viewer use in the browser. Use this in generated frontend code.
-- **`backendTicket`** — the **backend ticket** for headless/server-side SDK use.
-- **`modelViewUrl`** — the Geometry Backend URL.
-
-It also includes `parameters`, `outputs`, and `exports`. Run with `--help` for full usage and exit codes.
-
-It performs a three-step flow:
-
-1. **Authenticate** with the ShapeDiver Platform Backend API (`POST /oauth/token`)
-2. **Get model info** by slug (`GET /api/v1/models/{slug}?embed=backend_ticket,backend_system`)
-   — returns `backend_ticket` and `backend_system.model_view_url`
-3. **Init session** on the Geometry Backend (`POST /api/v2/ticket/{ticket}`)
-   — returns all parameters, outputs, and exports with their IDs, types, defaults, etc.
-   The session is closed immediately after retrieving the metadata.
-
-Use the returned data to populate `ticket`, `modelViewUrl`, parameter names/IDs, etc. in
-generated code.
-
-**Important:** The model must have "backend access" enabled. The script will attempt to
-enable it automatically. Access keys are created at
-https://www.shapediver.com/app/settings/developers
-
-**After running the script:** Before reading the full JSON, extract and review all output
-names to check for an AppBuilder output:
-
-```bash
-# Linux / macOS
-cat model-info.json | node -e "const d=require('fs').readFileSync('/dev/stdin','utf8'); JSON.parse(d).outputs.forEach(o=>console.log(o.name))"
-
-# Windows PowerShell
-Get-Content model-info.json | node -e "const d=require('fs').readFileSync('/dev/stdin','utf8'); JSON.parse(d).outputs.forEach(o=>console.log(o.name))"
-```
-
-This reveals all output names in under a second and prevents missing a late-appearing
-AppBuilder output in a long JSON file.
+For server-side use, the code reads `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET`
+and `SHAPEDIVER_PLATFORM_URL` from the environment. The access key stays in environment variables
+on the user's machine or server. Never ask the user to paste an access key ID, secret, client
+secret or token into the chat, and never put one on a command line or in browser code. Example
+code may use placeholders such as `<your-key-id>` only where it reads these environment variables.
 
 ### Option B: Manual values from the user
 
@@ -223,7 +180,7 @@ shapediver.com), use those values as-is.
 
 ### Placeholders — Never Invent Model-Specific Values
 
-Use ONLY values the user has explicitly provided or that were retrieved via the API script.
+Use ONLY values the user has explicitly provided or that `shapediver-router` has gathered.
 If missing, use the placeholder and ask.
 
 | Value             | Placeholder                        |
@@ -353,7 +310,7 @@ These are the shortcuts you will be tempted to take. Each one breaks the integra
 | "This is a simple demo, so `onChange` on the slider is fine."               | Every `customize()` is a network request. Even a demo hits HTTP 429 errors within seconds of dragging a slider. Use `onChangeEnd` / `onMouseUp`. Always.             |
 | "I'll add a text field for the ticket so the user can test easily."         | Tickets are credentials. Exposing them in a UI input trains users to paste secrets into form fields. Hardcode them from provided values.                             |
 | "I don't need `settings.props` — I'll read `settings.nameFilter` directly." | It returns `undefined` at runtime. The nested structure (`settings.props`) is how the API works. Always extract via `param.settings?.props ?? param.settings`.       |
-| "I know what parameter names this model has — I'll hardcode them."          | You do not know. Parameter names are model-specific. Use placeholders or values from the API script. Never invent names.                                             |
+| "I know what parameter names this model has — I'll hardcode them."          | You do not know. Parameter names are model-specific. Use placeholders or values the user provided. Never invent names.                                             |
 | "The user asked for a configurator, so I'll add export buttons too."        | The user asked for what they asked for. Adding unrequested features violates scope discipline and bloats the code with untested behavior.                            |
 | "I'll use `esm.sh` / `unpkg` / `jsDelivr` for the CDN bundle."              | The only supported CDN URL is `https://viewer.shapediver.com/v3/latest/bundle.js`. Third-party CDNs serve broken or incomplete builds.                               |
 | "The code compiles, so it's correct — no need to re-check the rules."       | Rules 1–4 are violated in the majority of LLM-generated ShapeDiver code. Step 9 of the Workflow exists because this rationalization is the most common failure mode. |
