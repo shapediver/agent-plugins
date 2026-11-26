@@ -3,19 +3,18 @@ name: shapediver-geometry-backend
 description: >
   Use this skill when the user wants code they run themselves with a ShapeDiver
   Geometry Backend SDK: TypeScript or JavaScript
-  (`@shapediver/sdk.geometry-api-sdk-v2`), Python (`geometry-api-v2`) or PHP
-  (`GeometryBackendSdkPhp`). Covers sessions, parameters, outputs, exports, file
-  parameters, sdTF, asset downloads, error handling, SDK choice by language,
-  scripts that read the computation log or session analytics, and Geometry
-  Backend architecture questions, once `modelViewUrl` and a backend ticket or
-  JWT are known to the code. Prefer SDK code over raw REST. Do NOT use this
-  skill for Platform resources such as models, domains, saved states, users or
-  API tokens; use `shapediver-platform-backend`. Do NOT use this skill for
-  browser viewers; use `shapediver-viewer`. If the code must first resolve a
-  slug or access keys on the Platform, use
-  `shapediver-platform-geometry-workflows`. Do NOT use this skill when the user
-  wants the assistant to look up or change their account now; use
-  `shapediver-router`.
+  (`@shapediver/sdk.geometry-api-sdk-v2`), Python (`geometry-api-v2`) or PHP.
+  Covers sessions, parameters, outputs, exports, file parameters, sdTF, asset
+  downloads, error handling, scripts that read the computation log or session
+  analytics, and Geometry Backend architecture, once `modelViewUrl` and a
+  backend ticket or JWT are known to the code. Do NOT use this skill for
+  Platform resources such as models, domains, saved states or API tokens; use
+  `shapediver-platform-backend`. Do NOT use it for browser viewers; use
+  `shapediver-viewer`. If the code must first resolve a slug or access keys on
+  the Platform, use `shapediver-platform-geometry-workflows`. Do NOT use it when
+  the user wants the assistant to inspect, compute or export their models now;
+  use `shapediver-models`. Do NOT use it when the user wants the assistant to
+  analyse performance or failures now; use `shapediver-model-insights`.
 license: MIT
 ---
 
@@ -213,6 +212,9 @@ Surface ShapeDiver-specific failure details. Do not replace them with a generic
   parameters, presigned uploads, output/export downloads, and session-bound asset handling.
 - Read [references/error-handling.md](references/error-handling.md) for response-error
   handling, session expiry, and permission-gated fields.
+- Read [references/analytics.md](references/analytics.md) for the computation log, session
+  analytics and Geometry Backend credit metrics: endpoints, parameters, record fields, the
+  `group.analytics` token, paging and known quirks.
 - Read [references/geometry-backend-concepts.md](references/geometry-backend-concepts.md)
   only for deeper architecture or lifecycle questions.
 - Read [references/openapi-on-demand.md](references/openapi-on-demand.md) only when the

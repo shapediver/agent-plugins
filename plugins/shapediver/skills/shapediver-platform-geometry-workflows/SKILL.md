@@ -2,18 +2,19 @@
 name: shapediver-platform-geometry-workflows
 description: >
   Use this skill when the user wants code they run themselves that spans the
-  ShapeDiver Platform API and the Geometry Backend in one flow: starting from a
-  model slug, id or guid and access keys read from `SHAPEDIVER_*` environment
-  variables, resolving tickets, JWT scopes and `modelViewUrl` on the Platform,
-  and ending in parameter lookup, computation, exports, file uploads, sdTF,
-  Geometry Backend analytics through a Platform-issued token, or uploading a
-  model and publishing it once its check passes, or a browser embed with strong
-  authorization (embedding ticket plus model token, then the Viewer). It
-  orchestrates the two backend skills. Do NOT use this skill for Platform-only work such as models, domains,
-  saved states or API tokens; use `shapediver-platform-backend`. Do NOT use this
-  skill when `modelViewUrl` and a backend ticket are already known; use
-  `shapediver-geometry-backend`. Do NOT use this skill when the user wants the
-  assistant to look up or change their account now; use `shapediver-router`.
+  ShapeDiver Platform API and the Geometry Backend in one flow: from a model
+  slug, id or guid and access keys in `SHAPEDIVER_*` environment variables,
+  through tickets, JWT scopes and `modelViewUrl` on the Platform, to parameter
+  lookup, computation, exports, file uploads, sdTF, Geometry Backend analytics
+  with a Platform-issued token, uploading and publishing a model once its check
+  passes, or a browser embed with strong authorization (embedding ticket plus
+  model token, then the Viewer). It orchestrates the two backend skills. Do NOT
+  use it for Platform-only work such as models, domains, saved states or API
+  tokens; use `shapediver-platform-backend`. Do NOT use it when `modelViewUrl`
+  and a ticket are known; use `shapediver-geometry-backend`. Do NOT use
+  it when the assistant should compute or export models now
+  (`shapediver-models`) or analyse them now (`shapediver-model-insights`); for
+  uploads or account changes now, use `shapediver-router`.
 license: MIT
 ---
 
@@ -149,6 +150,10 @@ Analytics:
 2. PB request `GroupAnalytics`.
 3. GB query analytics with `guid` or `guids`.
 4. Merge the result back into PB-side reporting.
+
+Endpoints, record fields, paging and known quirks of the computation log, session analytics
+and credit metrics: [../shapediver-geometry-backend/references/analytics.md](../shapediver-geometry-backend/references/analytics.md)
+and [../shapediver-platform-backend/references/credit-metrics-and-notifications.md](../shapediver-platform-backend/references/credit-metrics-and-notifications.md).
 
 ## Routing Rules
 

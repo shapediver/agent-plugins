@@ -3,19 +3,19 @@ name: shapediver-platform-backend
 description: >
   Use this skill when the user wants code, scripts or REST calls they run
   themselves against the ShapeDiver Platform API or
-  `@shapediver/sdk.platform-api-sdk-v1`: authenticating with access keys read
-  from `SHAPEDIVER_*` environment variables or with OAuth clients; listing,
-  searching or updating models, users, organisations, domains, saved states,
-  sharing, tags, API clients and listing API tokens, credit metrics and
-  notifications; embedding and backend tickets; and Geometry Backend token
-  requests. Do NOT use
+  `@shapediver/sdk.platform-api-sdk-v1`: authentication with access keys from
+  `SHAPEDIVER_*` environment variables or OAuth clients; listing, searching or
+  updating models, users, organisations, domains, saved states, sharing, tags,
+  API clients and listing API tokens, credit metrics and notifications;
+  embedding and backend tickets; and Geometry Backend token requests. Do NOT use
   this skill for Geometry Backend sessions, computations, exports or computation
-  logs; use `shapediver-geometry-backend`. Do NOT use this skill for code that
-  starts on the Platform and continues into Geometry Backend computation; use
-  `shapediver-platform-geometry-workflows`. Do NOT use this skill for connecting
-  the user's account to the assistant; use `shapediver-setup`. Do NOT use this
-  skill when the user wants the assistant to look up or change their account
-  now; use `shapediver-router`.
+  logs; use `shapediver-geometry-backend`, or
+  `shapediver-platform-geometry-workflows` when code continues into them from
+  the Platform. Do NOT use it for connecting the account to the assistant; use
+  `shapediver-setup`. Do NOT use it when the assistant should list or inspect
+  models now (`shapediver-models`) or analyse usage or credits now
+  (`shapediver-model-insights`). For other account changes now, use
+  `shapediver-router`.
 license: MIT
 ---
 
@@ -228,6 +228,9 @@ defined in [references/auth-and-credentials.md](references/auth-and-credentials.
   filters, embeds, sorting, query pagination, and query-loop patterns.
 - Read [references/rest-api-patterns.md](references/rest-api-patterns.md) for cURL, raw
   REST, OAuth requests, and non-SDK language patterns.
+- Read [references/credit-metrics-and-notifications.md](references/credit-metrics-and-notifications.md)
+  for user and organization credit metrics (scopes, filters, row fields, failing filters) and
+  notification queries.
 - Read [references/platform-backend-concepts.md](references/platform-backend-concepts.md)
   for deeper control-plane concepts, model settings, sharing, and PB-vs-GB behavior.
 - Read [references/openapi-on-demand.md](references/openapi-on-demand.md) only for
