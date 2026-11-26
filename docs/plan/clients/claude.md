@@ -20,7 +20,7 @@ Claude Code does not implement Agent Plugins. It ignores the root `plugin.json` 
 | File | Generated from | Content |
 | --- | --- | --- |
 | `plugins/shapediver/.claude-plugin/plugin.json` | Root `plugin.json` + `tools/build/overrides/claude.json` | `name`, `displayName`, `version`, `description`, `author`, `homepage`, `repository`, `license`, `userConfig` (M1), `dependencies` on `rhino-mcp@McNeel` (to verify), `hooks: "./client-hooks/claude/hooks.json"` |
-| `plugins/shapediver/.mcp.json` | Root `mcp.json` | Claude format (no `$schema`); paths use `${CLAUDE_PLUGIN_ROOT}`; M1 `env` maps `${user_config.*}` to the server's variables |
+| `plugins/shapediver/.mcp.json` | Root `mcp.json` | Claude format (no `$schema`); paths use `${CLAUDE_PLUGIN_ROOT}`; M1–M2 `env` maps `${user_config.*}` to the server's variables; from M3 the mapping is dropped and account tools come from the connector |
 | `plugins/shapediver/client-hooks/claude/hooks.json` | Hand-written | SessionStart status hook (section 6) |
 | `.claude-plugin/marketplace.json` (repo root) | Root `plugin.json` | Marketplace `shapediver`, one entry pointing at `./plugins/shapediver` |
 

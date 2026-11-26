@@ -55,7 +55,7 @@ Rules specific to Codex:
 ## 6. Client-only features
 
 - `onboardingSkill` runs `shapediver-setup` right after install.
-- `defaultPrompt` provides starter prompts, for example "List my ShapeDiver models" and "Check this Grasshopper definition for upload".
+- `defaultPrompt` provides starter prompts, for example "Check this Grasshopper definition for upload", plus "List my ShapeDiver models" from M3, when Codex gets account access.
 - `show_model` (M4): ChatGPT renders UI for MCP tools; whether it accepts the same MCP App as Claude and Antigravity is to verify.
 - No hooks, no subagents.
 
