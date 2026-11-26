@@ -8,7 +8,7 @@ Wave 1. Antigravity 2.0 (I/O 2026) replaced Gemini CLI, which stopped serving co
 
 | Surface | Skills | Account tools | Rhino MCP | Install path |
 | --- | --- | --- | --- | --- |
-| Antigravity App (desktop) | Yes | `shapediver-local` with configuration variables or keychain (M1); remote server (M3) | Yes, manual config (section 5) | Customizations > Marketplace (M4), or via CLI |
+| Antigravity App (desktop) | Yes | `shapediver-local` with configuration variables if verified secure, otherwise none before M3; remote server (M3) | Yes, manual config (section 5) | Customizations > Marketplace (M4), or via CLI |
 | Antigravity CLI (`agy`) | Yes | Same as App | Yes, manual config | `agy plugin install <GitHub URL>` |
 | IDE extensions (VS Code, Visual Studio, Eclipse) and Antigravity IDE | Yes | Same as App | To verify | Plugin folder in `~/.gemini/config/plugins/` |
 
@@ -36,7 +36,7 @@ Rules specific to Antigravity:
 
 ## 4. Account connection
 
-**M1.** Antigravity prompts for configuration variables a plugin declares (such as an API token): a CLI install leaves the plugin disabled until the setup dialog has collected them. Declare `SHAPEDIVER_ACCESS_KEY_ID` and `SHAPEDIVER_ACCESS_KEY_SECRET` this way. The declaration format (native `mcp_config.json` vs. Agent Plugins package) and whether values are masked and stored securely are to verify; until confirmed, Antigravity users use the keychain login from the main plan.
+**M1.** Antigravity prompts for configuration variables a plugin declares (such as an API token): a CLI install leaves the plugin disabled until the setup dialog has collected them. Declare `SHAPEDIVER_ACCESS_KEY_ID` and `SHAPEDIVER_ACCESS_KEY_SECRET` this way. The declaration format (native `mcp_config.json` vs. Agent Plugins package) and whether values are masked and stored securely are to verify. Only if both are confirmed does Antigravity get account access in M1; otherwise it has no account access before M3, and skills, Rhino authoring and local compute work without an account.
 
 **M3.** A plugin that uses OAuth without required variables installs enabled and opens browser sign-in when its server connects. The redirect URI Antigravity uses must be registered on the platform (to verify).
 
@@ -57,14 +57,14 @@ Rules specific to Antigravity:
 | Milestone | Antigravity-specific work | Exit |
 | --- | --- | --- |
 | M0 | `.antigravity-plugin/plugin.json`; `agy plugin validate` in CI; dashboard button | Installs from the GitHub URL in CLI and appears in the App on Windows and macOS; routing evals pass |
-| M1 | Configuration variables (if verified) or keychain login | "List my models" in under 10 minutes from the dashboard |
+| M1 | Configuration variables, only if verified to be masked and stored securely | If verified: "list my models" in under 10 minutes from the dashboard; otherwise skills and local compute work without an account |
 | M2 | Rhino MCP setup guidance | End-to-end Grasshopper flow on Windows and Apple Silicon macOS |
 | M3 | OAuth redirect URI registered | Sign-in opens on first connect |
 | M4 | Partner marketplace application; MCP App | Listed in `antigravity-plugins-partners` |
 
 ## 8. Acceptance tests
 
-Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --strict` clean, skill routing, account connection, "list my models", local compute verification, Rhino MCP connection, upload flow.
+Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --strict` clean, skill routing, account connection and "list my models" (M1 only if configuration variables are verified secure, otherwise from M3), local compute verification, Rhino MCP connection, upload flow.
 
 ## 9. Open questions
 

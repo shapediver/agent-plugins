@@ -8,7 +8,7 @@ Wave 1. Codex runs inside the ChatGPT desktop app (merged on July 9, 2026), and 
 
 | Surface | Skills | Account tools | Rhino MCP | Install path |
 | --- | --- | --- | --- | --- |
-| ChatGPT desktop app (Codex) | Yes | `shapediver-local` with keychain login (M1); remote server (M3) | Yes, manual config (section 5) | Plugins > Add marketplace, or directory (M4) |
+| ChatGPT desktop app (Codex) | Yes | None before M3; remote server (M3) | Yes, manual config (section 5) | Plugins > Add marketplace, or directory (M4) |
 | Codex CLI and IDE extension | Yes | Same as desktop | Yes, manual config | `codex plugin marketplace add`, then `/plugins` |
 | ChatGPT web and mobile (Work mode) | Yes, to verify | Remote server only (M3) | No | Directory (M4) |
 
@@ -38,7 +38,7 @@ Rules specific to Codex:
 
 ## 4. Account connection
 
-**M1.** Codex has no secure per-user prompt for a local server's environment; the `api_key` auth type describes credentials for remote servers and is not supported by the submission portal's connection form. Codex users therefore use the keychain login from the main plan (`npx -y @shapediver/mcp-server@<version> login`), which the onboarding skill walks them through.
+**M1.** No account access before M3; skills, Rhino authoring and local compute work without an account. Codex has no secure per-user prompt for a local server's environment, and the `api_key` auth type describes credentials for remote servers and is not supported by the submission portal's connection form.
 
 **M3.**
 
@@ -64,14 +64,14 @@ Rules specific to Codex:
 | Milestone | Codex-specific work | Exit |
 | --- | --- | --- |
 | M0 | `extensions.com.openai` block; `.agents/plugins/marketplace.json`; dashboard button | Installs via marketplace in the ChatGPT desktop app and Codex CLI on Windows and macOS; routing evals pass |
-| M1 | Onboarding skill covers keychain login | "List my models" in under 10 minutes from the dashboard |
+| M1 | Onboarding skill explains that account access arrives with M3 | Skills and local compute work without an account; account tools report "not connected" and say when access arrives |
 | M2 | Rhino MCP setup guidance | End-to-end Grasshopper flow on Windows and Apple Silicon macOS |
 | M3 | OAuth declaration in `mcp.json`; callback URL registered | ChatGPT desktop and web users connect through sign-in |
 | M4 | Submission to the universal plugin directory (privacy policy, terms, MCP review requirements) | Listing approved; button points to it |
 
 ## 8. Acceptance tests
 
-ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketplace add, install, one ShapeDiver entry only, onboarding skill, skill routing, keychain login, "list my models", local compute verification, Rhino MCP connection, upload flow. Schema validation of `plugin.json` and `mcp.json` in CI.
+ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketplace add, install, one ShapeDiver entry only, onboarding skill, skill routing, "list my models", local compute verification, Rhino MCP connection, upload flow. Schema validation of `plugin.json` and `mcp.json` in CI.
 
 ## 9. Open questions
 

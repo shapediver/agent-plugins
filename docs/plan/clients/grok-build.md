@@ -8,7 +8,7 @@ Wave 2. Grok Build entered early beta on May 25, 2026 and got its plugin marketp
 
 | Surface | Skills | Account tools | Rhino MCP | Install path |
 | --- | --- | --- | --- | --- |
-| Grok Build CLI | Yes | `shapediver-local` with keychain login (M1); remote server (M3) | Yes (section 5) | `grok plugin install <path> --trust`; marketplace after listing |
+| Grok Build CLI | Yes | None before M3; remote server (M3) | Yes (section 5) | `grok plugin install <path> --trust`; marketplace after listing |
 | Editors via ACP | Same as CLI | Same as CLI | Same as CLI | Uses the CLI's `~/.grok` setup |
 
 ## 2. Package layer
@@ -37,7 +37,7 @@ Rules specific to Grok Build:
 
 ## 4. Account connection
 
-**M1.** Keychain login from the main plan; no per-plugin secret prompt is documented.
+**M1.** No account access before M3; skills, Rhino authoring and local compute work without an account. No per-plugin secret prompt is documented.
 
 **M3.** Grok prompts users to connect their account for plugins with hosted MCP servers; the redirect URI must be registered on the platform (to verify).
 
@@ -62,7 +62,7 @@ None planned. Grok supports commands, agents, hooks and LSP servers, but ShapeDi
 
 ## 8. Acceptance tests
 
-Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok inspect` shows one `shapediver` server with no Claude placeholders, skill routing, keychain login, "list my models", local compute verification, Rhino MCP connection, upload flow.
+Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok inspect` shows one `shapediver` server with no Claude placeholders, skill routing, "list my models", local compute verification, Rhino MCP connection, upload flow.
 
 ## 9. Open questions
 
