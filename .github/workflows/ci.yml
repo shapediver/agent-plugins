@@ -30,6 +30,14 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run check
+      # MCP server shapediver-local: bundle, then start it over stdio and list its tools.
+      - run: npm run build:server
+      - run: npm run smoke:server
+      # The bundle must also load on Node 20, the plugin's minimum runtime.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20
+      - run: node plugins/shapediver/server/index.mjs status
 
   client-validate:
     name: Client validation and install checks
