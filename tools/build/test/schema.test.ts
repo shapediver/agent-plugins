@@ -45,6 +45,38 @@ test("fails on an invalid Antigravity manifest", async () => {
   assert.ok(out.errors.some((error) => error.includes(".antigravity-plugin/plugin.json /suggestedPrompts")));
 });
 
+test("fails on a source mcp.json server without a transport type", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "plugins/shapediver/mcp.json", {
+    $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    mcpServers: { "shapediver-local": { command: "node", args: ["${PLUGIN_ROOT}/server/index.mjs"] } },
+  });
+  const out = await checkSchemas({ root }, { schemasDir: vendored });
+  assert.ok(out.errors.some((error) => error.includes("plugins/shapediver/mcp.json /mcpServers/shapediver-local")));
+});
+
+test("fails on a source mcp.json without $schema", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "plugins/shapediver/mcp.json", { mcpServers: {} });
+  const out = await checkSchemas({ root }, { schemasDir: vendored });
+  assert.ok(out.errors.some((error) => error.includes("plugins/shapediver/mcp.json (root)") && error.includes("$schema")));
+});
+
+test("validates the .mcpb manifest against the draft-07 MCP Bundle schema", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "packaging/mcpb/manifest.json", {
+    manifest_version: "0.3",
+    name: "shapediver",
+    version: "1.2.3",
+    description: "d",
+    author: { name: "ShapeDiver" },
+    server: { type: "node", entry_point: "server/index.mjs", mcp_config: { command: "node" } },
+    user_config: { access_key_secret: { type: "string", title: "t", description: "d", secret: true } },
+  });
+  const out = await checkSchemas({ root }, { schemasDir: vendored });
+  assert.ok(out.errors.some((error) => error.includes("packaging/mcpb/manifest.json /user_config/access_key_secret") && error.includes('"secret"')));
+});
+
 test("fails when a vendored schema was edited", async () => {
   const root = await makeBuiltRepo();
   const dir = copySchemas();

@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Ajv } from "ajv";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormatsModule from "ajv-formats";
 import { SCHEMAS_DIR } from "../paths.ts";
@@ -26,7 +27,7 @@ export async function checkSchemas(context: CheckContext, options: SchemaCheckOp
   for (const schema of options.schemas ?? SCHEMAS) {
     const loaded = loadSchema(schemasDir, schema, out.errors);
     if (loaded === undefined) continue;
-    const ajv = new Ajv2020({ allErrors: true, strict: true });
+    const ajv = newAjv(loaded);
     addFormats(ajv);
     let validate;
     try {
@@ -58,6 +59,15 @@ export async function checkSchemas(context: CheckContext, options: SchemaCheckOp
     }
   }
   return out;
+}
+
+const DRAFT_07 = /^https?:\/\/json-schema\.org\/draft-07\/schema#?$/;
+
+/** Draft 2020-12 by default; draft-07 schemas (such as the MCP Bundle manifest) get the draft-07 validator. */
+function newAjv(schema: object): Ajv | Ajv2020 {
+  const declared = (schema as { $schema?: unknown }).$schema;
+  const options = { allErrors: true, strict: true } as const;
+  return typeof declared === "string" && DRAFT_07.test(declared) ? new Ajv(options) : new Ajv2020(options);
 }
 
 function loadSchema(schemasDir: string, schema: VendoredSchema, errors: string[]): object | undefined {

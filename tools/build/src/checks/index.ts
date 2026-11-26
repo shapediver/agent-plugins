@@ -2,6 +2,7 @@
 // separately through `npm run release-check`.
 
 import { checkDrift } from "./drift.ts";
+import { checkMcpConfig } from "./mcp-config.ts";
 import { checkPackageRules } from "./package-rules.ts";
 import { checkSchemas } from "./schema.ts";
 import { checkSecrets } from "./secrets.ts";
@@ -12,6 +13,7 @@ export const CHECKS: readonly Check[] = [
   (context) => checkSchemas(context),
   checkDrift,
   checkPackageRules,
+  checkMcpConfig,
   checkSecrets,
   checkSkills,
 ];

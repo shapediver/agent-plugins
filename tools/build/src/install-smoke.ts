@@ -22,15 +22,33 @@ export function componentCount(details: string, label: string): number | undefin
   return value === undefined ? undefined : Number(value);
 }
 
+/**
+ * What Claude Code must report from M1: the skills, exactly one hook (the
+ * SessionStart status hook from client-hooks/claude/) and exactly one MCP
+ * server (`shapediver-local` from the generated `.mcp.json`).
+ */
+const CLAUDE_EXPECTED = [
+  { label: "Skills", name: undefined },
+  { label: "Hooks", count: 1, name: "SessionStart" },
+  { label: "MCP servers", count: 1, name: "shapediver-local" },
+] as const;
+
 /** Problems in `claude plugin details` output; an empty list means the check passes. */
 export function claudeDetailsProblems(details: string, expectedSkills: number): string[] {
   const problems: string[] = [];
-  const skills = componentCount(details, "Skills");
-  if (skills === undefined) problems.push("no Skills (N) line in details");
-  else if (skills !== expectedSkills) problems.push(`Skills (${skills}), expected ${expectedSkills}`);
-  const hooks = componentCount(details, "Hooks");
-  if (hooks === undefined) problems.push("no Hooks (N) line in details");
-  else if (hooks !== 0) problems.push(`Hooks (${hooks}), expected 0`);
+  for (const expected of CLAUDE_EXPECTED) {
+    const want = "count" in expected ? expected.count : expectedSkills;
+    const count = componentCount(details, expected.label);
+    if (count === undefined) {
+      problems.push(`no ${expected.label} (N) line in details`);
+      continue;
+    }
+    if (count !== want) problems.push(`${expected.label} (${count}), expected ${want}`);
+    const line = details.split("\n").find((text) => text.includes(`${expected.label} (`)) ?? "";
+    if (expected.name !== undefined && count === want && !line.includes(expected.name)) {
+      problems.push(`${expected.label} line does not name ${expected.name}`);
+    }
+  }
   return problems;
 }
 
@@ -104,7 +122,7 @@ function smokeClaude(root: string, home: string): number {
     console.log(`FAIL claude: ${problems.join("; ")}`);
     return 1;
   }
-  console.log(`ok   claude: ${countSkillFolders(root)} skills, no hooks`);
+  console.log(`ok   claude: ${countSkillFolders(root)} skills, SessionStart hook, shapediver-local server`);
   return 0;
 }
 

@@ -1,12 +1,23 @@
-// Generator: derives every client manifest and marketplace file from the
-// source manifest `plugins/shapediver/plugin.json` plus
-// `tools/build/overrides/<client>.json`. See docs/plan/m0-implementation.md (WP2).
+// Generator: derives every client manifest, client MCP configuration and
+// marketplace file from the source manifest `plugins/shapediver/plugin.json`,
+// the source MCP configuration `plugins/shapediver/mcp.json` and
+// `tools/build/overrides/<client>.json`. See docs/plan/m0-implementation.md (WP2),
+// M1 in the main plan and section 2 of each client delta.
 
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, posix } from "node:path";
 import { deepMerge, getPath, isJsonObject, orderKeys, readJsonObject, toJsonText } from "./json.ts";
 import type { JsonObject, JsonValue } from "./json.ts";
-import { OVERRIDES_DIR, PLUGIN_DIR, SOURCE_MANIFEST } from "./paths.ts";
+import {
+  CLAUDE_HOOKS,
+  CLAUDE_MCP,
+  GROK_MCP,
+  MCPB_MANIFEST,
+  OVERRIDES_DIR,
+  PLUGIN_DIR,
+  SOURCE_MANIFEST,
+  SOURCE_MCP,
+} from "./paths.ts";
 
 /** Clients that may have an override file in `tools/build/overrides/`. */
 export const OVERRIDE_CLIENTS = ["claude", "antigravity", "grok"] as const;
@@ -15,6 +26,8 @@ export type OverrideClient = (typeof OVERRIDE_CLIENTS)[number];
 export interface GeneratorInputs {
   /** Parsed `plugins/shapediver/plugin.json`. */
   readonly source: JsonObject;
+  /** Parsed `plugins/shapediver/mcp.json` (Agent Plugins MCP configuration). */
+  readonly mcp: JsonObject;
   /** Parsed override files; a missing file is an empty object. */
   readonly overrides: Readonly<Partial<Record<OverrideClient, JsonObject>>>;
 }
@@ -29,6 +42,79 @@ const MARKETPLACE = {
 /** Codex marketplace policy. M0 has no account access, so authentication waits for first use. */
 const CODEX_POLICY = { installation: "AVAILABLE", authentication: "ON_USE" } as const;
 
+/** The local stdio server (main plan, fixed names). */
+export const LOCAL_SERVER = "shapediver-local";
+
+/** Plugin-root variable of the portable `mcp.json`. */
+const PORTABLE_ROOT = "${PLUGIN_ROOT}";
+/** Claude Code does not expand `${PLUGIN_ROOT}` (Claude delta, section 2). */
+const CLAUDE_ROOT = "${CLAUDE_PLUGIN_ROOT}";
+/** Grok Build expands `${GROK_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_ROOT}` in MCP configs, not `${PLUGIN_ROOT}`. */
+const GROK_ROOT = "${GROK_PLUGIN_ROOT}";
+/** MCP Bundle: absolute path of the unpacked bundle. */
+const MCPB_ROOT = "${__dirname}";
+
+/** Server entry point, relative to the plugin root and to the `.mcpb` bundle root. */
+export const SERVER_ENTRY = "server/index.mjs";
+export const DEFAULT_PLATFORM_URL = "https://app.shapediver.com";
+/** Bundle icon; MCP Bundles require PNG. `tools/build/src/mcpb.ts` copies it from `assets/icon.png`. */
+export const MCPB_ICON = "icon.png";
+
+/** One value Claude asks for in its own secure prompt (method A, M1–M2), and the server variable it fills. */
+export interface KeySetting {
+  readonly key: string;
+  readonly variable: string;
+  readonly title: string;
+  readonly description: string;
+  readonly sensitive: boolean;
+  /** Required in the `.mcpb` dialog. Claude Code keeps every field optional so the skills work without an account. */
+  readonly requiredInBundle: boolean;
+  /** Appended to the description where the field is optional (Claude Code). */
+  readonly optionalNote?: string;
+  readonly default?: string;
+}
+
+/**
+ * Shared by the Claude Code `userConfig` and the Claude Desktop `.mcpb`
+ * `user_config`, so both prompts use the same keys. From M3 the generated files
+ * stop passing these values to `shapediver-local` (main plan, M3).
+ */
+export const KEY_SETTINGS: readonly KeySetting[] = [
+  {
+    key: "access_key_id",
+    variable: "SHAPEDIVER_ACCESS_KEY_ID",
+    title: "ShapeDiver access key ID",
+    description:
+      "ID of the access key you created for AI assistants in your ShapeDiver account. Enter it only in this dialog, never in a chat.",
+    sensitive: false,
+    requiredInBundle: true,
+    optionalNote: "Leave it empty to use the skills without account access.",
+  },
+  {
+    key: "access_key_secret",
+    variable: "SHAPEDIVER_ACCESS_KEY_SECRET",
+    title: "ShapeDiver access key secret",
+    description:
+      "Secret of the same access key. Enter it only in this dialog, never in a chat; it is kept in your system's secure storage and passed only to the local ShapeDiver server.",
+    sensitive: true,
+    requiredInBundle: true,
+  },
+  {
+    key: "platform_url",
+    variable: "SHAPEDIVER_PLATFORM_URL",
+    title: "ShapeDiver platform URL",
+    description: `Optional. Keep ${DEFAULT_PLATFORM_URL} unless ShapeDiver gave you another platform URL.`,
+    sensitive: false,
+    requiredInBundle: false,
+    default: DEFAULT_PLATFORM_URL,
+  },
+];
+
+/** Claude's hook file, referenced only from the Claude manifest (never `hooks/hooks.json`). */
+export const CLAUDE_HOOKS_REF = `./${CLAUDE_HOOKS.slice(PLUGIN_DIR.length + 1)}`;
+/** Grok Build manifest value that points at its own MCP file instead of Claude's `.mcp.json`. */
+export const GROK_MCP_REF = `./${GROK_MCP.slice(PLUGIN_DIR.length + 1)}`;
+
 /** Plugin-root paths that several clients load automatically; the generator never writes them. */
 export const FORBIDDEN_PLUGIN_PATHS = ["hooks/hooks.json", "agents/", "commands/", "rules/", "bin/"] as const;
 
@@ -38,16 +124,17 @@ interface OutputSpec {
   readonly render: (inputs: GeneratorInputs) => JsonObject;
 }
 
-// One entry per generated file. M1 adds `plugins/shapediver/.mcp.json` and
-// `plugins/shapediver/client-config/grok/mcp.json` here, rendered from
-// `plugins/shapediver/mcp.json`.
+// One entry per generated file.
 const OUTPUTS: readonly OutputSpec[] = [
   { path: `${PLUGIN_DIR}/.claude-plugin/plugin.json`, render: renderClaudePlugin },
+  { path: CLAUDE_MCP, render: renderClaudeMcp },
   { path: ".claude-plugin/marketplace.json", render: renderClaudeMarketplace },
   { path: ".agents/plugins/marketplace.json", render: renderCodexMarketplace },
   { path: `${PLUGIN_DIR}/.antigravity-plugin/plugin.json`, render: renderAntigravityPlugin },
   { path: `${PLUGIN_DIR}/.grok-plugin/plugin.json`, render: renderGrokPlugin },
   { path: ".grok-plugin/marketplace.json", render: renderGrokMarketplace },
+  { path: GROK_MCP, render: renderGrokMcp },
+  { path: MCPB_MANIFEST, render: renderMcpbManifest },
 ];
 
 /** Every path the generator writes, repository-relative. Used by the drift check. */
@@ -59,6 +146,8 @@ export const GENERATED_PATHS: readonly string[] = OUTPUTS.map((output) => output
 function renderClaudePlugin(inputs: GeneratorInputs): JsonObject {
   identity(inputs.source);
   const derived = pick(inputs.source, ["name", "version", "description", "author", "homepage", "repository", "license"]);
+  derived.userConfig = keySettingsConfig({ bundle: false });
+  derived.hooks = CLAUDE_HOOKS_REF;
   return orderKeys(applyOverride(derived, inputs.overrides.claude, "claude"), [
     "name",
     "displayName",
@@ -68,7 +157,132 @@ function renderClaudePlugin(inputs: GeneratorInputs): JsonObject {
     "homepage",
     "repository",
     "license",
+    "userConfig",
+    "hooks",
   ]);
+}
+
+/**
+ * Claude Code `userConfig` (bundle false) or `.mcpb` `user_config` (bundle true).
+ * Both accept type, title, description, required, default and sensitive.
+ */
+function keySettingsConfig(options: { bundle: boolean }): JsonObject {
+  const config: JsonObject = {};
+  for (const setting of KEY_SETTINGS) {
+    const optional = !options.bundle || !setting.requiredInBundle;
+    const description = optional && setting.optionalNote !== undefined ? `${setting.description} ${setting.optionalNote}` : setting.description;
+    const option: JsonObject = { type: "string", title: setting.title, description };
+    if (options.bundle) option.required = setting.requiredInBundle;
+    if (setting.sensitive) option.sensitive = true;
+    if (setting.default !== undefined) option.default = setting.default;
+    config[setting.key] = option;
+  }
+  return config;
+}
+
+/** `${user_config.<key>}` for every key setting, keyed by the server variable. */
+function userConfigEnv(): JsonObject {
+  const env: JsonObject = {};
+  for (const setting of KEY_SETTINGS) env[setting.variable] = `\${user_config.${setting.key}}`;
+  return env;
+}
+
+/** Claude `.mcp.json`: the portable servers with `${CLAUDE_PLUGIN_ROOT}`; the local server gets the key settings (M1–M2). */
+function renderClaudeMcp(inputs: GeneratorInputs): JsonObject {
+  const servers = mcpServers(inputs.mcp, CLAUDE_ROOT, { keepType: true });
+  const local = localServer(servers);
+  local.env = { ...(isJsonObject(local.env) ? local.env : {}), ...userConfigEnv() };
+  return { mcpServers: servers };
+}
+
+/** Grok Build MCP file: the same servers in Grok's `.mcp.json` format, without Claude's `${user_config.*}` references. */
+function renderGrokMcp(inputs: GeneratorInputs): JsonObject {
+  return { mcpServers: mcpServers(inputs.mcp, GROK_ROOT, { keepType: false }) };
+}
+
+/**
+ * Copies the source servers with `${PLUGIN_ROOT}` rewritten to a client's root
+ * variable. Before M3 there are only stdio servers; a remote server needs a
+ * per-client transport mapping first, so the generator refuses it until then.
+ */
+function mcpServers(mcp: JsonObject, root: string, options: { keepType: boolean }): JsonObject {
+  const servers = mcp.mcpServers;
+  if (!isJsonObject(servers)) throw new Error(`${SOURCE_MCP}: "mcpServers" must be an object`);
+  const result: JsonObject = {};
+  for (const [name, server] of Object.entries(servers)) {
+    if (!isJsonObject(server)) throw new Error(`${SOURCE_MCP}: server "${name}" must be an object`);
+    if (server.type !== "stdio") {
+      throw new Error(
+        `${SOURCE_MCP}: server "${name}" has type ${JSON.stringify(server.type ?? null)}; the generator maps only stdio servers until M3`,
+      );
+    }
+    const copy: JsonObject = {};
+    for (const [key, value] of Object.entries(server)) {
+      if (key === "type" && !options.keepType) continue;
+      copy[key] = rewriteRoot(value, root);
+    }
+    result[name] = copy;
+  }
+  return result;
+}
+
+function localServer(servers: JsonObject): JsonObject {
+  const local = servers[LOCAL_SERVER];
+  if (!isJsonObject(local)) throw new Error(`${SOURCE_MCP}: server "${LOCAL_SERVER}" is required`);
+  return local;
+}
+
+function rewriteRoot(value: JsonValue, root: string): JsonValue {
+  if (typeof value === "string") return value.replaceAll(PORTABLE_ROOT, root);
+  if (Array.isArray(value)) return value.map((item) => rewriteRoot(item, root));
+  if (isJsonObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, rewriteRoot(item, root)]));
+  return value;
+}
+
+/**
+ * MCP Bundle manifest 0.3 for Claude Desktop (github.com/modelcontextprotocol/mcpb,
+ * MANIFEST.md): the local server bundled at `server/index.mjs` and run with the
+ * Node runtime Desktop ships; the key settings appear in Desktop's install
+ * dialog. `tools/build/src/mcpb.ts` assembles and packs the bundle.
+ */
+function renderMcpbManifest(inputs: GeneratorInputs): JsonObject {
+  const source = identity(inputs.source);
+  const local = localServer(mcpServers(inputs.mcp, MCPB_ROOT, { keepType: false }));
+  const args = Array.isArray(local.args) ? local.args : [];
+  if (local.command !== "node" || args[0] !== `${MCPB_ROOT}/${SERVER_ENTRY}`) {
+    throw new Error(`${SOURCE_MCP}: "${LOCAL_SERVER}" must run node ${PORTABLE_ROOT}/${SERVER_ENTRY} to be packed as .mcpb`);
+  }
+  const manifest: JsonObject = {
+    manifest_version: "0.3",
+    name: source.name,
+    display_name: displayName(inputs),
+    version: source.version,
+  };
+  if (typeof inputs.source.description === "string") manifest.description = inputs.source.description;
+  manifest.author = marketplaceOwner(inputs.source);
+  if (typeof inputs.source.homepage === "string") manifest.homepage = inputs.source.homepage;
+  if (typeof inputs.source.repository === "string") manifest.repository = { type: "git", url: inputs.source.repository };
+  if (typeof inputs.source.license === "string") manifest.license = inputs.source.license;
+  if (Array.isArray(inputs.source.keywords)) manifest.keywords = structuredClone(inputs.source.keywords);
+  manifest.icon = MCPB_ICON;
+  manifest.server = {
+    type: "node",
+    entry_point: SERVER_ENTRY,
+    mcp_config: {
+      command: "node",
+      args: structuredClone(args),
+      env: { ...(isJsonObject(local.env) ? local.env : {}), ...userConfigEnv() },
+    },
+  };
+  manifest.compatibility = { runtimes: { node: ">=20.0.0" } };
+  manifest.user_config = keySettingsConfig({ bundle: true });
+  return manifest;
+}
+
+/** The Claude override's display name, else the marketplace display name. */
+function displayName(inputs: GeneratorInputs): string {
+  const fromOverride = inputs.overrides.claude?.displayName;
+  return typeof fromOverride === "string" && fromOverride !== "" ? fromOverride : MARKETPLACE.displayName;
 }
 
 function renderClaudeMarketplace(inputs: GeneratorInputs): JsonObject {
@@ -134,7 +348,8 @@ function renderAntigravityPlugin(inputs: GeneratorInputs): JsonObject {
 function renderGrokPlugin(inputs: GeneratorInputs): JsonObject {
   identity(inputs.source);
   const derived = pick(inputs.source, ["name", "version", "description"]);
-  return orderKeys(applyOverride(derived, inputs.overrides.grok, "grok"), ["name", "version", "description"]);
+  derived.mcpServers = GROK_MCP_REF;
+  return orderKeys(applyOverride(derived, inputs.overrides.grok, "grok"), ["name", "version", "description", "mcpServers"]);
 }
 
 /** Grok Build marketplace for self-hosted installs (Grok Build delta, section 2). */
@@ -215,6 +430,7 @@ export function generate(inputs: GeneratorInputs): Map<string, string> {
 
 export function loadInputs(root: string): GeneratorInputs {
   const source = readJsonObject(join(root, SOURCE_MANIFEST));
+  const mcp = readJsonObject(join(root, SOURCE_MCP));
   const overridesDir = join(root, OVERRIDES_DIR);
   const overrides: Partial<Record<OverrideClient, JsonObject>> = {};
   if (existsSync(overridesDir)) {
@@ -227,7 +443,7 @@ export function loadInputs(root: string): GeneratorInputs {
       overrides[client] = readJsonObject(join(overridesDir, file));
     }
   }
-  return { source, overrides };
+  return { source, mcp, overrides };
 }
 
 function isOverrideClient(value: string): value is OverrideClient {

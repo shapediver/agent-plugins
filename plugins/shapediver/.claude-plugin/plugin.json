@@ -9,5 +9,25 @@
   },
   "homepage": "https://help.shapediver.com",
   "repository": "https://github.com/shapediver/agent-plugins",
-  "license": "MIT"
+  "license": "MIT",
+  "userConfig": {
+    "access_key_id": {
+      "type": "string",
+      "title": "ShapeDiver access key ID",
+      "description": "ID of the access key you created for AI assistants in your ShapeDiver account. Enter it only in this dialog, never in a chat. Leave it empty to use the skills without account access."
+    },
+    "access_key_secret": {
+      "type": "string",
+      "title": "ShapeDiver access key secret",
+      "description": "Secret of the same access key. Enter it only in this dialog, never in a chat; it is kept in your system's secure storage and passed only to the local ShapeDiver server.",
+      "sensitive": true
+    },
+    "platform_url": {
+      "type": "string",
+      "title": "ShapeDiver platform URL",
+      "description": "Optional. Keep https://app.shapediver.com unless ShapeDiver gave you another platform URL.",
+      "default": "https://app.shapediver.com"
+    }
+  },
+  "hooks": "./client-hooks/claude/hooks.json"
 }

@@ -1,0 +1,68 @@
+{
+  "manifest_version": "0.3",
+  "name": "shapediver",
+  "display_name": "ShapeDiver",
+  "version": "0.1.0",
+  "description": "Build with ShapeDiver from your AI assistant: App Builder apps in Grasshopper, embedded viewers, and code for the ShapeDiver Platform and Geometry Backend APIs.",
+  "author": {
+    "name": "ShapeDiver",
+    "url": "https://www.shapediver.com"
+  },
+  "homepage": "https://help.shapediver.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shapediver/agent-plugins"
+  },
+  "license": "MIT",
+  "keywords": [
+    "shapediver",
+    "grasshopper",
+    "rhino",
+    "parametric",
+    "configurator",
+    "3d"
+  ],
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.mjs"
+      ],
+      "env": {
+        "SHAPEDIVER_ACCESS_KEY_ID": "${user_config.access_key_id}",
+        "SHAPEDIVER_ACCESS_KEY_SECRET": "${user_config.access_key_secret}",
+        "SHAPEDIVER_PLATFORM_URL": "${user_config.platform_url}"
+      }
+    }
+  },
+  "compatibility": {
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  },
+  "user_config": {
+    "access_key_id": {
+      "type": "string",
+      "title": "ShapeDiver access key ID",
+      "description": "ID of the access key you created for AI assistants in your ShapeDiver account. Enter it only in this dialog, never in a chat.",
+      "required": true
+    },
+    "access_key_secret": {
+      "type": "string",
+      "title": "ShapeDiver access key secret",
+      "description": "Secret of the same access key. Enter it only in this dialog, never in a chat; it is kept in your system's secure storage and passed only to the local ShapeDiver server.",
+      "required": true,
+      "sensitive": true
+    },
+    "platform_url": {
+      "type": "string",
+      "title": "ShapeDiver platform URL",
+      "description": "Optional. Keep https://app.shapediver.com unless ShapeDiver gave you another platform URL.",
+      "required": false,
+      "default": "https://app.shapediver.com"
+    }
+  }
+}

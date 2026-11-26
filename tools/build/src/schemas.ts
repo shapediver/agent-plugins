@@ -1,7 +1,7 @@
 // Vendored JSON schemas: which schema validates which file. `npm run
 // schemas:refresh` downloads them; the checks only read the vendored copies.
 
-import { PLUGIN_DIR, SOURCE_MANIFEST } from "./paths.ts";
+import { MCPB_MANIFEST, PLUGIN_DIR, SOURCE_MANIFEST, SOURCE_MCP } from "./paths.ts";
 
 export interface VendoredSchema {
   /** File name inside tools/build/schemas/. */
@@ -25,8 +25,6 @@ export interface SchemaMeta {
   readonly error?: string;
 }
 
-// M1 adds the Agent Plugins mcp.json schema
-// (https://agent-plugins.org/schemas/1.0.0/mcp.schema.json) for plugins/shapediver/mcp.json.
 export const SCHEMAS: readonly VendoredSchema[] = [
   {
     file: "agent-plugins-1.0.0-plugin.schema.json",
@@ -37,6 +35,17 @@ export const SCHEMAS: readonly VendoredSchema[] = [
     file: "antigravity-v1-plugin.schema.json",
     url: "https://antigravity.google/schemas/v1/plugin.json",
     targets: [`${PLUGIN_DIR}/.antigravity-plugin/plugin.json`],
+  },
+  {
+    file: "agent-plugins-1.0.0-mcp.schema.json",
+    url: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    targets: [SOURCE_MCP],
+  },
+  {
+    // MCP Bundle manifest 0.3 (draft-07); the repository moved from anthropics/mcpb to modelcontextprotocol/mcpb.
+    file: "mcpb-manifest-v0.3.schema.json",
+    url: "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.3.schema.json",
+    targets: [MCPB_MANIFEST],
   },
 ];
 

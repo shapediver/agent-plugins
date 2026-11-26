@@ -23,11 +23,11 @@ for (const path of ["hooks/hooks.json", "agents/reviewer.md", "commands/run.md",
 
 test("fails on anything at the plugin root this milestone does not ship", async () => {
   const root = await makeBuiltRepo();
-  writeFile(plugin(root), "server/index.mjs", "export {};\n");
-  writeJson(plugin(root), "mcp.json", { mcpServers: {} });
-  writeJson(plugin(root), ".mcp.json", { mcpServers: {} });
+  writeFile(plugin(root), "scratch/notes.md", "notes\n");
+  writeJson(plugin(root), "extra.json", {});
+  writeFile(plugin(root), ".env.example", "X=1\n");
   const errors = (await checkPackageRules({ root })).errors.join("\n");
-  for (const entry of ["server", "mcp.json", ".mcp.json"]) {
+  for (const entry of ["scratch", "extra.json", ".env.example"]) {
     assert.match(errors, new RegExp(`plugins/shapediver/${entry.replace(".", "\\.")}: not part of the package`));
   }
 });
@@ -108,10 +108,29 @@ test("configuredPaths finds path keys and path-like strings, not URLs", () => {
   ]);
 });
 
+test("configuredPaths treats a user_config reference as a setting, not a path", () => {
+  assert.deepEqual(configuredPaths({ env: { A: "${user_config.access_key_id}", B: "${HOME}/x" } }), [{ pointer: "/env/B", path: "${HOME}/x" }]);
+});
+
+test("fails when the .mcpb manifest has another version", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "packaging/mcpb/manifest.json", { name: "shapediver", version: "0.0.1" });
+  assert.match((await checkPackageRules({ root })).errors.join("\n"), /packaging\/mcpb\/manifest\.json: version "0\.0\.1" differs/);
+});
+
+test("fails when the hook file runs a script outside the plugin", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "plugins/shapediver/client-hooks/claude/hooks.json", {
+    hooks: { SessionStart: [{ hooks: [{ type: "command", command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/../x.mjs"] }] }] },
+  });
+  assert.match((await checkPackageRules({ root })).errors.join("\n"), /client-hooks\/claude\/hooks\.json .*resolves outside/);
+});
+
 test("checkPath accepts plugin-root variables and rejects escapes", () => {
   const root = "/repo/plugins/shapediver";
   assert.equal(checkPath("${CLAUDE_PLUGIN_ROOT}/server/index.mjs", root, root), undefined);
   assert.equal(checkPath("${PLUGIN_ROOT}", root, root), undefined);
+  assert.equal(checkPath("${GROK_PLUGIN_ROOT}/server/index.mjs", root, root), undefined);
   assert.equal(checkPath("./plugins/shapediver", "/repo", root), undefined);
   assert.match(checkPath("${PLUGIN_ROOT}/../x", root, root) ?? "", /outside/);
   assert.match(checkPath("/abs/path", root, root) ?? "", /must start with/);

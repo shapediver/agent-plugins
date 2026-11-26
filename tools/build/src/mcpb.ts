@@ -1,0 +1,110 @@
+// `node tools/build/src/mcpb.ts`: builds the Claude Desktop extension (Claude
+// delta, sections 3 and 4). Assembles dist/mcpb/ from the generated manifest
+// packaging/mcpb/manifest.json, the bundled server plugins/shapediver/server/index.mjs
+// and the PNG icon, then packs it with the `mcpb` CLI into
+// dist/shapediver-<version>.mcpb.
+//
+// Nothing is downloaded at run time: when the CLI is missing, the script prints
+// the command that installs it and exits 1. Signing is a release step; the
+// script never signs and only says how.
+
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { MCPB_ICON, SERVER_ENTRY, generate, loadInputs } from "./generate.ts";
+import { readJsonObject } from "./json.ts";
+import { MCPB_MANIFEST, PLUGIN_DIR, REPO_ROOT } from "./paths.ts";
+
+/** The `mcpb` CLI release this script is tested with (npm package @anthropic-ai/mcpb). */
+export const MCPB_CLI_VERSION = "2.1.2";
+export const MCPB_INSTALL_COMMAND = `npm install --global --ignore-scripts @anthropic-ai/mcpb@${MCPB_CLI_VERSION}`;
+/** Bundle staging folder and output folder, repository-relative (both git-ignored via dist/). */
+export const BUNDLE_DIR = "dist/mcpb";
+export const OUTPUT_DIR = "dist";
+
+export interface BundleFile {
+  /** Repository-relative source. */
+  readonly from: string;
+  /** Path inside the bundle. */
+  readonly to: string;
+}
+
+/** Every file that goes into the bundle. */
+export function bundleFiles(): BundleFile[] {
+  return [
+    { from: MCPB_MANIFEST, to: "manifest.json" },
+    { from: `${PLUGIN_DIR}/${SERVER_ENTRY}`, to: SERVER_ENTRY },
+    { from: `${PLUGIN_DIR}/assets/${MCPB_ICON}`, to: MCPB_ICON },
+  ];
+}
+
+/** Reasons the bundle cannot be assembled from `root`; an empty list means it can. */
+export function bundleProblems(root: string): string[] {
+  const problems: string[] = [];
+  const manifest = join(root, MCPB_MANIFEST);
+  if (!existsSync(manifest)) {
+    problems.push(`${MCPB_MANIFEST} is missing; run npm run build`);
+  } else if (readFileSync(manifest, "utf8") !== generate(loadInputs(root)).get(MCPB_MANIFEST)) {
+    problems.push(`${MCPB_MANIFEST} differs from a fresh generator run; run npm run build`);
+  }
+  const server = `${PLUGIN_DIR}/${SERVER_ENTRY}`;
+  if (!existsSync(join(root, server))) {
+    problems.push(`${server} is missing; build the server (servers/shapediver-mcp) into the plugin first`);
+  }
+  const icon = `${PLUGIN_DIR}/assets/${MCPB_ICON}`;
+  if (!existsSync(join(root, icon))) {
+    problems.push(`${icon} is missing; MCP Bundles need a PNG icon (assets/ has only SVG placeholders so far)`);
+  }
+  return problems;
+}
+
+/** Copies the bundle files into a fresh `outDir`. Returns the bundle-relative paths written. */
+export function assembleBundle(root: string, outDir: string): string[] {
+  rmSync(outDir, { recursive: true, force: true });
+  const written: string[] = [];
+  for (const file of bundleFiles()) {
+    const target = join(outDir, file.to);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(root, file.from), target);
+    written.push(file.to);
+  }
+  return written;
+}
+
+export function bundleFileName(root: string): string {
+  const version = readJsonObject(join(root, MCPB_MANIFEST)).version;
+  if (typeof version !== "string" || version === "") throw new Error(`${MCPB_MANIFEST}: "version" missing`);
+  return `shapediver-${version}.mcpb`;
+}
+
+function installed(bin: string): boolean {
+  return spawnSync(bin, ["--version"], { encoding: "utf8" }).error === undefined;
+}
+
+export function packMcpb(root: string): number {
+  const problems = bundleProblems(root);
+  if (problems.length > 0) {
+    for (const problem of problems) console.error(`mcpb: ${problem}`);
+    return 1;
+  }
+  const staging = join(root, BUNDLE_DIR);
+  const files = assembleBundle(root, staging);
+  console.log(`mcpb: assembled ${BUNDLE_DIR}: ${files.join(", ")}`);
+  if (!installed("mcpb")) {
+    console.error(`mcpb: the mcpb CLI is not installed, so ${BUNDLE_DIR} was not packed. Install it once with:\n  ${MCPB_INSTALL_COMMAND}`);
+    return 1;
+  }
+  const output = join(root, OUTPUT_DIR, bundleFileName(root));
+  const pack = spawnSync("mcpb", ["pack", staging, output], { cwd: root, stdio: "inherit" });
+  if (pack.status !== 0) {
+    console.error("mcpb: mcpb pack failed");
+    return 1;
+  }
+  console.log(`mcpb: wrote ${OUTPUT_DIR}/${bundleFileName(root)} (not signed)`);
+  console.log("mcpb: signing is a release step: mcpb sign <file> --cert <cert.pem> --key <key.pem>, with the key from the release secret store");
+  return 0;
+}
+
+if (import.meta.main) {
+  process.exitCode = packMcpb(REPO_ROOT);
+}
