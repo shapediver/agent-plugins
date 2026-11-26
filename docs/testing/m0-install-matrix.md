@@ -6,6 +6,16 @@ The repository is private until the release. Testers need access to the reposito
 
 Record each result in the empty result cells. Write "pass" or "fail", and add a short note if something differs from the expected result.
 
+## Automated
+
+`npm run install:smoke` runs in the `claude-validate` CI job and locally. For each client on PATH it adds this repository as a marketplace and installs the plugin in a fresh temporary client home (`CLAUDE_CONFIG_DIR` or `CODEX_HOME`). The home is removed at the end, so the user's real client configuration is never touched.
+
+- Claude Code: `claude plugin install shapediver@shapediver`, then `claude plugin details`. Passes when the skill count equals the number of folders in `plugins/shapediver/skills/` and the hook count is 0.
+- Codex CLI: `codex plugin list`. Passes when exactly one line names `shapediver@shapediver`.
+- A client that is not installed is skipped with `skip <client>: not installed`. Codex is not installed in CI, so CI runs only the Claude check.
+
+The tables below cover what the smoke check cannot: the UI clients, routing and uninstall.
+
 ## Claude Code
 
 | Step | Command or action | Expected result | Windows result | macOS result |

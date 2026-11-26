@@ -13,6 +13,7 @@
     "check": "node tools/build/src/cli.ts check",
     "release-check": "node tools/build/src/cli.ts release-check",
     "validate:clients": "node tools/build/src/client-validate.ts",
+    "install:smoke": "node tools/build/src/install-smoke.ts",
     "schemas:refresh": "node tools/build/src/schemas-refresh.ts",
     "test": "node --test \"tools/*/test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",

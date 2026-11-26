@@ -50,3 +50,4 @@ jobs:
       - run: npm install --global --ignore-scripts=false "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
       - run: claude --version
       - run: npm run validate:clients
+      - run: npm run install:smoke
