@@ -2,7 +2,7 @@
 
 How to build milestone M0, the skills-only package for wave 1 (Claude, Codex, Antigravity). The [main plan](main-plan.md) and the client deltas stay the source of truth for what M0 delivers; this document only breaks it into work packages, pull requests and checks. If the two disagree, the main plan wins and this document is corrected in the same pull request.
 
-Status: not started. Snapshot of 2026-11-26.
+Status: in progress on branch `task/SS-10660` (Jira SS-10660, sub-tasks SS-10666 to SS-10679 for WP1 to WP14). Snapshot of 2026-11-26.
 
 ## Goal and exit
 
@@ -69,7 +69,7 @@ Clients without a cheaper model choice follow the same split with whatever deleg
 | Logo and icon | Decided: the ShapeDiver gradient logo mark. Codex uses it as `logo` and `composerIcon`, Antigravity as `logo`; the Claude directory listing follows in M4. Needed as an SVG from the brand assets; sizes per client are to verify. | WP3 |
 | Brand colour | Decided: `#03052F`, the dark blue `--color-primary` of shapediver.com | WP3 (Codex `brandColor`) |
 | Privacy policy and terms URLs | Decided: `https://www.shapediver.com/privacy` and `https://www.shapediver.com/terms` (both checked, HTTP 200) | WP3, WP12 |
-| Codex `category` | Open. A required label on each Codex marketplace entry, used to group plugins in the ChatGPT and Codex plugin lists; Codex's docs show "Productivity" as an example and list no fixed set. Proposed: "Design". | WP2, WP3 |
+| Codex `category` | Decided: "Design". A required label on each Codex marketplace entry, used to group plugins in the ChatGPT and Codex plugin lists. | WP2, WP3 |
 | Codex `policy.authentication` | Open: value for a plugin without account access in M0, to verify against Codex's docs | WP2 |
 | Import skills with git history | Decided: yes, so the original authors stay visible | WP5 |
 | Where evals run | Decided: locally on a developer machine, with the developer's own client logins, for now. Running them in CI (GitHub Actions, the automated checks on every pull request) needs model keys in GitHub's secret store and is decided later. | WP9 |
