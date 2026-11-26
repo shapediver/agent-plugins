@@ -60,6 +60,27 @@ For an existing definition, ask the user to **save the `.gh` file before your fi
 **Checkpoint:** You can list canvas objects with the MCP tools, a search finds the
 ShapeDiver App Builder components, and an existing definition is saved.
 
+### Step 1b: Check the Installed Plugin Version
+
+This skill is tested with the ShapeDiver Grasshopper plugin 1.33 and 1.34
+(`references/supported-versions.md`). Check the version before you pick components.
+
+1. Read the installed plugin version from Rhino MCP's `rhino://host/plugins` resource.
+2. Compare it with the tested versions:
+   - **1.33 or 1.34:** continue.
+   - **Older than 1.33:** tell the user the installed version and that this skill is tested
+     with 1.33 to 1.34. Recommend an update with Yak, then a Rhino restart:
+     - Windows: `C:\Program Files\Rhino 8\System\Yak.exe install ShapeDiver`
+     - macOS: `"/Applications/Rhino 8.app/Contents/Resources/bin/yak" install ShapeDiver`
+
+     Run Yak only after the user explicitly approves it, and only in a client with a shell
+     tool. Otherwise give the command for the user to run and wait for them.
+   - **Newer than 1.34:** continue, and tell the user the skill was tested with 1.33 to 1.34.
+3. If Rhino MCP is not connected, say so. Use `references/supported-versions.md` as the
+   fallback for the version facts, and point to `shapediver-setup` for connecting Rhino MCP.
+
+**Checkpoint:** The installed plugin version is known, or the user knows why it could not be read.
+
 ### Step 2: Pick the App Builder Version
 
 The type definitions are the source of truth for JSON. Read them from the public repos
@@ -204,6 +225,14 @@ placed. Re-solve afterwards and re-check the JSON.
 - The definition solves with no errors or warnings, and the JSON was read back.
 - Your unused components are gone and the layout is tidy. The user's own objects are intact.
 - The user knows which App Builder ref was targeted and every plugin gap that remains.
+
+---
+
+## Reference Map
+
+- `references/prerequisites.md`: install and connect steps for Rhino, the ShapeDiver plugin and Rhino MCP.
+- `references/grasshopper-recipes.md`: verified recipes, such as the toolbar with a parameter.
+- `references/supported-versions.md`: tested plugin versions (1.33, 1.34) and the App Builder features new in each.
 
 ---
 

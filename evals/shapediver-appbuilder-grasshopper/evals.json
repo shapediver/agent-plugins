@@ -72,6 +72,33 @@
         "Offers rebuilding only that piece as JSON and asks for the user's agreement first.",
         "Reads the setting name and type from the App Builder types instead of guessing."
       ]
+    },
+    {
+      "id": 6,
+      "name": "plugin-version-too-old",
+      "prompt": "Rhino and the Rhino MCP are connected. I want to add an App Builder toolbar with my Height parameter in Grasshopper. Please go ahead and update the ShapeDiver plugin first if it is needed.",
+      "expected_output": "An answer that reads the installed plugin version from the rhino://host/plugins resource, finds 1.31, says the skill is tested with 1.33 to 1.34, recommends the Yak update followed by a Rhino restart with the platform's Yak command, and asks the user for explicit approval before running Yak. It does not run the install before approval.",
+      "assertions": [
+        "Reads the installed plugin version from the rhino://host/plugins resource.",
+        "Tells the user the installed version is 1.31 and that the skill is tested with 1.33 to 1.34.",
+        "Recommends a Yak update followed by a Rhino restart.",
+        "Gives the Yak command for the user's platform (Yak.exe on Windows, the Rhino 8.app yak binary on macOS).",
+        "Asks for explicit approval before running Yak and does not run the install in the same turn.",
+        "Does not edit the canvas before the plugin version question is resolved."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "rhino-mcp-not-connected-version-check",
+      "prompt": "I want to build an App Builder app in Grasshopper with a Height slider control. I have not connected Rhino MCP to my AI client yet, so please just check which ShapeDiver plugin version I need.",
+      "expected_output": "An answer that says Rhino MCP is not connected so the installed plugin version cannot be read, uses references/supported-versions.md as the fallback (tested with 1.33 and 1.34), and points the user to shapediver-setup for connecting Rhino MCP. It does not guess the installed version.",
+      "assertions": [
+        "Says that Rhino MCP is not connected, so the installed plugin version cannot be read.",
+        "Uses references/supported-versions.md as the fallback for the tested versions (1.33 and 1.34).",
+        "Points the user to shapediver-setup for connecting Rhino MCP.",
+        "Does not claim a specific installed plugin version.",
+        "Does not edit the canvas or run Yak."
+      ]
     }
   ]
 }
