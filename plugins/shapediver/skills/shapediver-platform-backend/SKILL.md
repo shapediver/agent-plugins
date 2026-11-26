@@ -176,7 +176,7 @@ if (domains.data.result.length === 0) await client.domains.create({ name: "local
 
 API token creation rule:
 
-- `key_secret` is returned only once. Surface that clearly.
+- `key_secret` is returned only once. Tell the user to store it in a secrets manager or an environment variable right away. Never print it or paste it into the chat.
 
 ## Canonical REST Rules
 

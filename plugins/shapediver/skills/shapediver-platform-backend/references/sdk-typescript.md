@@ -192,8 +192,8 @@ const tokenResponse = await client.apiTokens.create({
 
 const { key_id, key_secret } = tokenResponse.data;
 
-// Persist key_secret immediately. It is returned only once.
-console.log(key_id, key_secret);
+// key_secret is returned only once. Store it in a secrets manager or in an environment
+// variable immediately. Never log it or print it.
 ```
 
 ### Request A Geometry Backend JWT/Token
@@ -207,7 +207,7 @@ const token = await client.modelTokens.create({
   lifetime: 3600,
 });
 
-console.log(token.data.access_token);
+// Keep access_token on the server. Never log it.
 console.log(token.data.model_view_url);
 ```
 

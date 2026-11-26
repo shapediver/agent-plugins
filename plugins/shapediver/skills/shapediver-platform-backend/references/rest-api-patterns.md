@@ -155,7 +155,7 @@ curl -X POST "${SHAPEDIVER_PLATFORM_URL:-https://app.shapediver.com}/api/v1/apit
 Warning:
 
 - `key_secret` is returned only once on creation,
-- persist it immediately,
+- store it in a secrets manager or an environment variable immediately, never in chat or logs,
 - never print a fake secret or imply it can be fetched later.
 
 ## Geometry Backend Token Or JWT Request
