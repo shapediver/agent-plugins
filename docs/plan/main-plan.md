@@ -140,7 +140,7 @@ Every client reaches the same Platform API and Geometry Backend; the OAuth road 
 Design choices:
 
 - **Skills hold the workflow.** The router-first topology of `shapediver/agent-skills` is kept, and `SKILL.md` descriptions are written as user situations so every client loads them on its own. Skills never name a client-specific tool prefix; they refer to tools by function.
-- **Two MCP servers with fixed roles.** `shapediver-local` (stdio, from M1) serves account tools until M3, the local compute target and the version resources. `shapediver` (remote, from M3) serves account tools with OAuth. From M3 the local server keeps its account tools only when credentials are set explicitly (CI, headless), so the model never sees the same tool twice.
+- **Two MCP servers with fixed roles.** `shapediver-local` (stdio, from M1) serves account tools until M3, the local compute target and the version resources. `shapediver` (remote, from M3) serves account tools with OAuth. Because the server cannot tell a secure-prompt key from a CI variable, from M3 the generated client files and the `.mcpb` stop passing secure-prompt keys to `shapediver-local`; its account tools then stay on only for CI and headless runs, so the model never sees the same tool twice.
 - **Credentials never sit in package files.** `mcp.json` and the generated client files carry no keys, tokens or secret headers.
 - **Credentials come only from the client.** The server never stores credentials; it reads only the environment variables `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`, set by a client's secure prompt (method A) or by CI. Values that still look like `${...}` count as absent. Without credentials, tools return "not connected", explain when the user's client gets account access (through its secure prompt now, or with M3), and point to `shapediver-setup`.
 - **Read-only first.** Tools carry MCP annotations (`readOnlyHint`, `destructiveHint`). Write tools arrive in M2 and always ask for confirmation; delete tools are out of scope.
@@ -219,7 +219,7 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
 - Skills: the 10 public skills, `shapediver-model-stats-report` and `shapediver-react-ui-builder` (or merged into `shapediver-viewer`).
 - `shapediver-model-stats-report` needs no plugin credentials: the .NET console app it runs logs in on its own. The skill prefers the browser login over `-k/-s`, which leaves the secret in shell history and the process list; full use needs `dotnet`, otherwise the user runs the commands and shares the CSVs.
 - `shapediver-appbuilder-grasshopper` gains the version check (`rhino://host/plugins`, tested versions, `Yak` update outside current and previous release) and, once local compute is released, local verification with the Geometry Backend SDK in clients with a shell.
-- `shapediver-setup` (guide-only): which dashboard button to use, how to create a key, how to connect Rhino MCP in the user's client. It asks which client is in use when the environment does not tell.
+- `shapediver-setup` (guide-only): which dashboard button to use, how to create a key in clients with a secure prompt (or, elsewhere, that account access arrives with M3), how to connect Rhino MCP in the user's client. It asks which client is in use when the environment does not tell.
 - Dashboard page with tabs for the wave-1 clients.
 
 **Exit:** installs in every wave-1 client as its delta describes; routing evals pass in each.
@@ -257,7 +257,7 @@ M3 unlocks account access for every non-Claude client (Codex/ChatGPT, Vibe, Grok
 
 - Host `shapediver` over streamable HTTP (EU region next to the existing backend).
 - Platform OAuth changes listed under Account connection, with every client's redirect URIs and registration mode from the deltas.
-- Add the remote server to `mcp.json` and the generated files; the local server's account tools switch off unless credentials are set explicitly.
+- Add the remote server to `mcp.json` and the generated files; stop passing secure-prompt keys to `shapediver-local` (Claude `userConfig`, `.mcpb`, Antigravity configuration variables), so its account tools switch off except in CI and headless runs.
 - Dashboard "Connect" buttons per client.
 
 **Exit:** one browser sign-in connects the account in every client, including claude.ai web and ChatGPT web.
@@ -318,7 +318,7 @@ Treat every token as the user's identity, every piece of model data as untrusted
 
 ## Risks, open questions, next steps
 
-The biggest risk is that most ShapeDiver designers use web or desktop chat surfaces, where account tools only arrive with M3; pulling the OAuth work forward reduces it for every client at once.
+The biggest risk is that most ShapeDiver designers use web chat surfaces or non-Claude clients, where account tools only arrive with M3; pulling the OAuth work forward reduces it for every client at once.
 
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
