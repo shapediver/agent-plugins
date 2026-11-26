@@ -34,7 +34,6 @@ Rules for an implementing agent:
 | Plugin directory | `plugins/shapediver/` |
 | Local MCP server (stdio) | `shapediver-local` |
 | Remote MCP server (M3) | `shapediver`, URL `https://mcp.shapediver.com/mcp` (to confirm) |
-| npm package | `@shapediver/mcp-server` (to confirm) |
 | Credential variables | `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET`, `SHAPEDIVER_PLATFORM_URL` |
 | Version | One SemVer for the plugin, the server and every manifest |
 
@@ -86,7 +85,7 @@ One repository is the marketplace for every client that has marketplaces, and ho
 │   ├── .antigravity-plugin/plugin.json  # generated: Antigravity extras
 │   ├── .grok-plugin/plugin.json         # generated: Grok layer
 │   └── client-config/grok/mcp.json      # generated: Grok MCP config
-├── servers/shapediver-mcp/              # TypeScript MCP server source (npm + .mcpb)
+├── servers/shapediver-mcp/              # TypeScript MCP server source (plugin, .mcpb, hosted)
 ├── tools/build/                         # generator, overrides/<client>.json, validators
 └── evals/                               # skill evals, run per client
 ```
@@ -97,8 +96,9 @@ Rules that keep the repository consistent:
 - **Default-discovery paths stay empty.** Never create `hooks/hooks.json`, `agents/`, `commands/` or `rules/` at the plugin root: Claude, Codex and Grok Build load them automatically, and Codex refuses public plugins with hooks. Client-only components live in client-named folders that only that client's manifest references.
 - **No top-level `bin/`**, because claude.ai and Cowork refuse plugins that have one.
 - **Paths stay inside the plugin.** Every configured path starts with `./` or a plugin-root variable, and no symlink resolves outside the package.
-- **One version.** The generator copies the root `plugin.json` version into every manifest and marketplace entry, the npm package and the `.mcpb`; releases are tagged `vX.Y.Z`.
+- **One version.** The generator copies the root `plugin.json` version into every manifest and marketplace entry, the bundled server and the `.mcpb`; releases are tagged `vX.Y.Z`.
 - **Server launch.** `shapediver-local` runs `node` with the bundled server (`${PLUGIN_ROOT}/server/index.mjs` in the portable `mcp.json`, `${CLAUDE_PLUGIN_ROOT}/server/index.mjs` in Claude's). `node` resolves on Windows without a shell, nothing downloads at runtime, and the code always matches the release. Node 20 or newer is a prerequisite, as for McNeel's Rhino plugin. The release workflow commits `server/` on the tag.
+- **No npm package.** The server is not published to npm. It ships only bundled in the plugin's `server/` and in the Claude Desktop `.mcpb`, and from M3 as the hosted `shapediver`; CI and headless runs use `server/index.mjs` from a release tag.
 - **Validation in CI.** Agent Plugins JSON schemas, `claude plugin validate --strict`, `agy plugin validate --strict --json`, `grok plugin validate`, skill evals per wave-1 client, and install smoke tests per client.
 
 ## Architecture
@@ -312,7 +312,7 @@ Treat every token as the user's identity, every piece of model data as untrusted
 - **Local compute.** The ticket in a local compute link is a credential: keep it out of docs and shared chats. Sessions of one document see each other's uploads. Solves run on Rhino's UI thread, so the server sends one request at a time per document.
 - **Local actions.** `Yak` installs, `run_csharp`, file writes and Rhino restarts each need explicit approval; the user saves the `.gh` before the first edit.
 - **Remote server (M3).** OAuth 2.1 with PKCE, audience checks, refresh rotation, rate limits per user, audit logs, no tokens in query strings.
-- **Supply chain.** Lockfiles, pinned versions, npm provenance, signed `.mcpb` and tagged releases, Dependabot, no install scripts, bundled server with no runtime download, commit-SHA pins where a marketplace requires them.
+- **Supply chain.** Lockfiles, pinned versions, signed `.mcpb` and tagged releases, Dependabot, no install scripts, bundled server with no runtime download, commit-SHA pins where a marketplace requires them.
 - **Testing.** The validators listed under Repository and package layout, MCP Inspector for the server, a manual matrix per client and OS, and each directory's pre-submission checklist before M4.
 - **Transparency.** README and `PRIVACY.md` state what data the plugin sends where; the privacy policy URL is ready before any directory submission.
 
@@ -342,7 +342,7 @@ Shared open questions (client-specific ones are in each delta):
 - [ ] Which scopes do Geometry Backend tickets and credit metrics need? Are API tokens available on every plan?
 - [ ] Is upload and publish in scope for the first release with account access, or read-only first?
 - [ ] Who hosts and operates the remote server, and is `mcp.shapediver.com` the URL?
-- [ ] Is `@shapediver/mcp-server` the npm name?
+- [x] Publish the server as an npm package? → No. Its only npm use was the keychain `login` command, which was dropped; the server ships bundled in the plugin and the `.mcpb`, and hosted from M3.
 - [ ] Is there a staging platform URL and a test account for API checks?
 - [ ] Does the Platform API's backend-systems endpoint list installed plugins and forbidden components?
 - [ ] Is `../ShapeDiverModelAnalysis` the source of `shapediver-model-stats-report`?
