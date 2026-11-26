@@ -1,0 +1,32 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository (Claude Code, Codex, Antigravity, Vibe, Grok Build and others).
+
+## Start here
+
+1. Read [`docs/plan/main-plan.md`](docs/plan/main-plan.md) completely before changing anything.
+2. For client-specific work, read only that client's document in [`docs/plan/clients/`](docs/plan/clients/).
+3. The plan is the source of truth. If code and plan disagree, stop and say so. When a decision changes, update the plan in the same pull request.
+
+## Rules
+
+- Build shared behavior from the main plan, and client behavior only from that client's document. A client document never changes how shared files behave for other clients.
+- "To verify" marks an open fact: write a test for it first, then record the result in that client document's open questions.
+- Use the fixed names from the main plan verbatim: plugin and marketplace `shapediver`, plugin directory `plugins/shapediver/`, servers `shapediver-local` and `shapediver`, variables `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET`, `SHAPEDIVER_PLATFORM_URL`.
+- Hand-edit only source files (`plugins/shapediver/plugin.json`, `mcp.json`, `skills/`, `assets/`, `client-hooks/`, `tools/build/overrides/`). Everything else under `plugins/shapediver/` and the root marketplace files are generated; never edit them by hand.
+- Never create `hooks/hooks.json`, `agents/`, `commands/` or `rules/` at `plugins/shapediver/`; several clients load those paths automatically.
+- No top-level `bin/` inside the plugin. Every configured path starts with `./` or a plugin-root variable and stays inside the plugin.
+- One version for plugin, server and every manifest, taken from `plugins/shapediver/plugin.json`.
+- No secrets anywhere: not in files, examples, tests, logs or commit messages. Never ask a user to paste a key into a chat.
+- Skills refer to tools by function, never by a client-specific tool prefix.
+
+## Current state
+
+Planning only. See "M0" in the main plan for the next work; open decisions are listed under "Risks, open questions, next steps".
+
+## Definition of done for a change
+
+- Generator run and generated files committed (from M0).
+- All validators pass (from M0).
+- Evals pass for every changed skill.
+- Plan updated if behavior or a decision changed.
