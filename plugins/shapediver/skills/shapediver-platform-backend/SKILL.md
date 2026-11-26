@@ -1,15 +1,20 @@
 ---
 name: shapediver-platform-backend
 description: >
-  Use this skill when the user needs to work with the ShapeDiver Platform
-  Backend API or @shapediver/sdk.platform-api-sdk-v1: authentication with
-  Platform API access keys or OAuth clients, querying or updating models,
-  users, organizations, domains, saved states, sharing, API tokens, API
-  clients, tags, analytics, logs, secrets, model metadata, embedding/backend
-  tickets, Geometry Backend JWT/token requests, or Platform REST endpoints.
-  Do NOT use this skill for Geometry Backend session computation, Viewer
-  browser configurators, App Builder iframe/theme/fork workflows, or
-  Grasshopper modeling.
+  Use this skill when the user wants code, scripts or REST calls they run
+  themselves against the ShapeDiver Platform API or
+  `@shapediver/sdk.platform-api-sdk-v1`: authenticating with access keys read
+  from `SHAPEDIVER_*` environment variables or with OAuth clients; listing,
+  searching or updating models, users, organisations, domains, saved states,
+  sharing, tags, API tokens and clients, credit metrics and notifications;
+  embedding and backend tickets; and Geometry Backend token requests. Do NOT use
+  this skill for Geometry Backend sessions, computations, exports or computation
+  logs; use `shapediver-geometry-backend`. Do NOT use this skill for code that
+  starts on the Platform and continues into Geometry Backend computation; use
+  `shapediver-platform-geometry-workflows`. Do NOT use this skill for connecting
+  the user's account to the assistant; use `shapediver-setup`. Do NOT use this
+  skill when the user wants the assistant to look up or change their account
+  now; use `shapediver-router`.
 license: MIT
 ---
 

@@ -1,12 +1,17 @@
 ---
 name: shapediver-viewer
 description: >
-  Use this skill when the user needs to write custom code using the ShapeDiver
-  Viewer V3 API (@shapediver/viewer or the ShapeDiver CDN bundle) to build a 3D
-  product configurator — including session/viewport setup, parameter controls,
-  commit patterns, export downloads, React integration, and interaction features
-  (selection, hover, drag, gumball, drawing tools, attribute visualization).
-  Covers CDN and NPM workflows.
+  Use this skill when the user wants custom code with the ShapeDiver Viewer V3
+  API (`@shapediver/viewer` or the CDN bundle) that they run themselves: a web
+  page or React component with a 3D viewport, session and parameter controls,
+  commit patterns, export downloads, materials, and interaction features such as
+  selection, hover, drag, gumball, drawing tools and attribute visualization.
+  Covers CDN and NPM setups. Do NOT use this skill for a ready-made configurator
+  without custom code (iframe, theme or fork); use `shapediver-appbuilder`. Do
+  NOT use this skill for server-side computation, exports or files without a
+  browser; use `shapediver-geometry-backend`. Do NOT use this skill when the
+  user wants the assistant to look up or change their account now; use
+  `shapediver-router`.
 license: MIT
 ---
 

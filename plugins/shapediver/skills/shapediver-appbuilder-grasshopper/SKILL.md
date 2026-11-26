@@ -1,15 +1,19 @@
 ---
 name: shapediver-appbuilder-grasshopper
 description: >
-  Use this skill when the user wants to author or change a ShapeDiver App Builder
-  app inside Grasshopper with the ShapeDiver plugin's App Builder components —
-  containers, tabs, widgets, parameter controls — while Rhino is open and
-  McNeel's Rhino MCP is connected. Covers using the installed components first,
-  emitting JSON only for App Builder features that have no component yet, and
-  publishing the full skeleton through the output named AppBuilder. Activate
-  when the user mentions building an App Builder app in Grasshopper, App
-  Builder components, a missing App Builder component, the AppBuilder data
-  output, or driving Grasshopper through Rhino MCP for an App Builder app.
+  Use this skill when the user wants the assistant to author or change a
+  ShapeDiver App Builder app in the open Grasshopper document now, through
+  McNeel's Rhino MCP: adding containers, tabs, toolbars, widgets and parameter
+  controls with the ShapeDiver plugin's App Builder components, emitting JSON
+  only for features that have no component yet, and publishing the app through
+  the output named AppBuilder. Also for questions about which App Builder
+  component or JSON shape to use in Grasshopper. This is an act skill: it edits
+  the canvas, it writes no web code. Do NOT use this skill for embedding the
+  finished app in a website; use `shapediver-appbuilder-iframe`. Do NOT use this
+  skill for colours, fonts, logo or a theme JSON; use
+  `shapediver-appbuilder-theme`. Do NOT use this skill for setting up Rhino MCP;
+  use `shapediver-setup`. Do NOT use this skill for uploading or publishing the
+  model to the user's ShapeDiver account; use `shapediver-router`.
 license: MIT
 ---
 

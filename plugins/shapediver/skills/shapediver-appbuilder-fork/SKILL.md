@@ -2,12 +2,17 @@
 name: shapediver-appbuilder-fork
 description: >
   Use this skill when the user wants to fork the open-source ShapeDiver App
-  Builder React app to add custom UI components, integrate with backend
-  services, or heavily modify the parameter layout. Covers repository
-  structure, Mantine UI conventions, parameter commit patterns, and the
-  boundary between forking and using the Viewer V3 API directly.
-  Do NOT use this skill for theming, branding, colors, or logo changes —
-  those are handled by the shapediver-appbuilder-theme skill without forking.
+  Builder React app and run their own copy: adding custom React components or
+  panels, integrating their own backend services or a checkout, or heavily
+  changing the parameter layout while keeping App Builder's session handling.
+  Covers repository structure, Mantine UI conventions, parameter commit
+  patterns, and the boundary between forking and the Viewer V3 API. Do NOT use
+  this skill for colours, fonts, logo or other branding without custom
+  components; use `shapediver-appbuilder-theme`. Do NOT use this skill for
+  embedding an unchanged App Builder app in a website; use
+  `shapediver-appbuilder-iframe`. If the App Builder option is not decided yet,
+  use `shapediver-appbuilder`. Do NOT use this skill when the user wants the
+  assistant to look up or change their account now; use `shapediver-router`.
 license: MIT
 ---
 

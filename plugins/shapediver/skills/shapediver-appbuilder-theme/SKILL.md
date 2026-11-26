@@ -1,13 +1,18 @@
 ---
 name: shapediver-appbuilder-theme
 description: >
-  Use this skill when the user wants to use the ShapeDiver App Builder
-  directly — with or without a custom JSON theme. Covers brand colors, fonts,
-  logo, background, panel layout, and component-level overrides. Activate when
-  the user mentions App Builder theming, branding a configurator, matching
-  corporate identity, or customizing the App Builder look without writing code.
-  Use this instead of shapediver-appbuilder-fork when custom React components
-  are not needed.
+  Use this skill when the user wants to use the ShapeDiver App Builder as it is,
+  with or without a JSON theme: brand colours, fonts, logo, background, dark
+  mode, panel layout and component-level overrides, applied through a theme file
+  or a theme URL. Activate for App Builder theming, branding a configurator or
+  matching a corporate identity without writing code. Do NOT use this skill for
+  custom React components; use `shapediver-appbuilder-fork`. Do NOT use this
+  skill for the iframe snippet and embedding domains; use
+  `shapediver-appbuilder-iframe`. If the App Builder option is not decided yet,
+  use `shapediver-appbuilder`. Do NOT use this skill for adding or changing App
+  Builder widgets and controls in the open Grasshopper document; use
+  `shapediver-appbuilder-grasshopper`. Do NOT use this skill when the user wants
+  the assistant to look up or change their account now; use `shapediver-router`.
 license: MIT
 ---
 

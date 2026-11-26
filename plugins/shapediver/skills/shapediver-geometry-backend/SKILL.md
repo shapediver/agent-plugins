@@ -1,15 +1,21 @@
 ---
 name: shapediver-geometry-backend
 description: >
-  Use this skill when the user needs to write code with a ShapeDiver Geometry
-  Backend SDK: TypeScript/JavaScript using @shapediver/sdk.geometry-api-sdk-v2,
-  Python using geometry-api-v2, or PHP using GeometryBackendSdkPhp /
-  shapediver/geometry-api-v2. Covers SDK setup, session lifecycle, tickets,
-  JWTs, modelViewUrl, parameters, outputs, exports, file parameters, asset
-  downloads, error handling, SDK selection by language, and Geometry Backend
-  architecture questions. Prefer SDK code over direct REST. Do NOT use this
-  skill for ShapeDiver Viewer browser apps, App Builder iframe/theme/fork
-  workflows, or Grasshopper modeling.
+  Use this skill when the user wants code they run themselves with a ShapeDiver
+  Geometry Backend SDK: TypeScript or JavaScript
+  (`@shapediver/sdk.geometry-api-sdk-v2`), Python (`geometry-api-v2`) or PHP
+  (`GeometryBackendSdkPhp`). Covers sessions, parameters, outputs, exports, file
+  parameters, sdTF, asset downloads, error handling, SDK choice by language,
+  scripts that read the computation log or session analytics, and Geometry
+  Backend architecture questions, once `modelViewUrl` and a backend ticket or
+  JWT are known to the code. Prefer SDK code over raw REST. Do NOT use this
+  skill for Platform resources such as models, domains, saved states, users or
+  API tokens; use `shapediver-platform-backend`. Do NOT use this skill for
+  browser viewers; use `shapediver-viewer`. If the code must first resolve a
+  slug or access keys on the Platform, use
+  `shapediver-platform-geometry-workflows`. Do NOT use this skill when the user
+  wants the assistant to look up or change their account now; use
+  `shapediver-router`.
 license: MIT
 ---
 

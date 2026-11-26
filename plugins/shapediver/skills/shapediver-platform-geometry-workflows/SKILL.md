@@ -1,12 +1,18 @@
 ---
 name: shapediver-platform-geometry-workflows
 description: >
-  Use this skill when a ShapeDiver task spans both the Platform Backend and the
-  Geometry Backend in one workflow: starting from a model slug/id/guid or
-  Platform credentials and ending with runtime metadata lookup, session
-  creation, output/export computation, file upload, sdTF processing, model
-  upload/publish, or GB analytics. This is the orchestration layer between the
-  shapediver-platform-backend and shapediver-geometry-backend skills.
+  Use this skill when the user wants code they run themselves that spans the
+  ShapeDiver Platform API and the Geometry Backend in one flow: starting from a
+  model slug, id or guid and access keys read from `SHAPEDIVER_*` environment
+  variables, resolving tickets, JWT scopes and `modelViewUrl` on the Platform,
+  and ending in parameter lookup, computation, exports, file uploads, sdTF,
+  Geometry Backend analytics through a Platform-issued token, or uploading a
+  model and publishing it once its check passes. It orchestrates the two backend
+  skills. Do NOT use this skill for Platform-only work such as models, domains,
+  saved states or API tokens; use `shapediver-platform-backend`. Do NOT use this
+  skill when `modelViewUrl` and a backend ticket are already known; use
+  `shapediver-geometry-backend`. Do NOT use this skill when the user wants the
+  assistant to look up or change their account now; use `shapediver-router`.
 license: MIT
 ---
 

@@ -1,12 +1,20 @@
 ---
 name: shapediver-appbuilder
 description: >
-  Use this skill when the user wants to use the ShapeDiver App Builder —
-  the ready-made configurator UI. Routes to the correct App Builder strategy:
-  iframe embedding (zero code), App Builder with optional custom theme, or
-  forking the open-source React app. Activate when the user mentions App
-  Builder, embedding a ShapeDiver model, building an App Builder app in
-  Grasshopper, or wants to use ShapeDiver without writing custom Viewer API code.
+  Use this skill when the user wants a ShapeDiver App Builder app, the
+  ready-made configurator UI, and has not picked how yet: an iframe embed, a
+  custom theme, a fork of the open-source React app, or authoring the app in
+  Grasshopper. It picks one of `shapediver-appbuilder-iframe`,
+  `shapediver-appbuilder-theme`, `shapediver-appbuilder-fork` or
+  `shapediver-appbuilder-grasshopper`; the last is the act skill of the family,
+  because the assistant edits the open Grasshopper document itself. Activate
+  when the user mentions the App Builder or asks which App Builder option fits.
+  Do NOT use this skill for custom Viewer V3 code with full control over layout
+  and interactions; use `shapediver-viewer`. Do NOT use this skill when the user
+  wants the assistant to add or change App Builder widgets in the open
+  Grasshopper file now; use `shapediver-appbuilder-grasshopper`. Do NOT use this
+  skill when the user wants the assistant to look up or change their account
+  now; use `shapediver-router`.
 license: MIT
 ---
 

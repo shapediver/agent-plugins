@@ -2,13 +2,16 @@
 name: shapediver-appbuilder-iframe
 description: >
   Use this skill when the user wants to embed a ShapeDiver App Builder
-  configurator on their website using an iframe — the fastest path with zero
-  code. Covers the iframe HTML snippet, prerequisite domain setup, and iframe
-  settings. Activate when the user mentions embedding, iframe, putting a
-  ShapeDiver model on a webpage, or wants the simplest integration without
-  writing JavaScript. Do NOT use this skill for customizing the App Builder's
-  appearance (colors, fonts, logos, themes) — those requests belong to the
-  theming skill.
+  configurator or model in their website with an iframe, the zero-code path: the
+  iframe snippet, embedding domains, the model's iframe setting, and fixing a
+  blank or refused iframe on WordPress, Squarespace, Shopify or any other page.
+  Do NOT use this skill for colours, fonts, logo or layout of the App Builder;
+  use `shapediver-appbuilder-theme`. Do NOT use this skill for custom React
+  components in the App Builder; use `shapediver-appbuilder-fork`. If the App
+  Builder option is not decided yet, use `shapediver-appbuilder`. Do NOT use
+  this skill for custom Viewer code; use `shapediver-viewer`. Do NOT use this
+  skill when the user wants the assistant to look up or change their account
+  now; use `shapediver-router`.
 license: MIT
 ---
 

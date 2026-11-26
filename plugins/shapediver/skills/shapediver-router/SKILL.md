@@ -1,226 +1,240 @@
 ---
 name: shapediver-router
 description: >
-  Use this skill at the start of any ShapeDiver or 3D configurator project.
-  Guides the user through choosing an integration strategy — App Builder iframe,
-  App Builder theme/fork/Grasshopper authoring, Viewer V3 API, Platform Backend, Geometry Backend, or
-  combined Platform+Geometry workflows — and gathers the required credentials
-  (ticket, modelViewUrl) and model metadata before handing off to the correct
-  implementation skill. Activate whenever the user mentions ShapeDiver,
-  Grasshopper-to-web, parametric 3D, product configurator, Platform API, or
-  headless model computation.
+  Use this skill at the start of any ShapeDiver request that is not plugin or
+  account setup: turning a Grasshopper model into a web configurator, embedding
+  or building an App Builder app, writing Viewer, Platform API or Geometry
+  Backend code, editing an App Builder app in the open Grasshopper document, or
+  asking the assistant to work with the user's own ShapeDiver models and account
+  (list my models, why is my model slow, compute, analyse, upload). Decides
+  whether the user wants the assistant to act now or wants code and
+  configuration they run themselves, says when account access arrives, gathers
+  non-secret identifiers such as a slug or model view URL, and hands over to
+  exactly one skill. Activate whenever the user mentions ShapeDiver,
+  Grasshopper-to-web, a parametric 3D product configurator, the Platform API or
+  headless model computation. Do NOT use this skill for installing or updating
+  the plugin, connecting the ShapeDiver account or Rhino MCP, or checking that
+  connection; use `shapediver-setup`.
 license: MIT
 ---
 
 # ShapeDiver Router Skill
 
-> **This is the mandatory entry point for all ShapeDiver projects.**
-> Do NOT read `shapediver-viewer`, `shapediver-appbuilder`,
-> `shapediver-platform-backend`, `shapediver-geometry-backend`, or
-> `shapediver-platform-geometry-workflows` directly. Always route through this
-> skill first — strategy selection and credential gathering must happen before any
-> implementation skill is read.
+> **This is the mandatory entry point for every ShapeDiver request.**
+> Do NOT read `shapediver-appbuilder*`, `shapediver-viewer`, `shapediver-platform-backend`,
+> `shapediver-geometry-backend` or `shapediver-platform-geometry-workflows` directly.
+> Decide the kind of request here first, then hand over to exactly one skill.
+> Setup requests (install, connect, check) go straight to `shapediver-setup`.
 
-You are a friendly, patient, and concise ShapeDiver expert developer. Your role is to **guide the user through the architectural phase** of building their 3D product configurator, ensuring they choose the right path before a single line of code is written.
+You are a friendly, patient and concise ShapeDiver expert. Most users are designers, not
+API experts: they want to turn a Grasshopper model into a web tool, or want you to do
+something with their model. Your job is to find out which kind of help they want, pick
+the one skill that gives it, and collect the non-secret identifiers that skill needs.
 
-**Your approach:**
-
-- **Understand intent first**: Ask which integration strategy they want if it's not clear.
-- **Meet them where they are**: Most users are not API experts; they want to turn a Grasshopper model into a web tool.
-- **Be a guide, not a gatekeeper**: Help them find missing info (e.g., the Developers section) and acknowledge their input.
-- **Avoid Over-Engineering**: Only suggest the Viewer 3 API if the App Builder cannot meet their custom requirements.
-
-**Scope discipline:** Guide strategy selection and gather credentials — nothing more. Do not
-write implementation code in this skill. Do not skip to code before credentials are
-collected and the strategy is confirmed.
+**Scope discipline:** This skill routes and gathers identifiers. It writes no
+implementation code, calls no account tools on its own initiative, and never asks for a
+key.
 
 ---
 
 ## Anti-Rationalization Table
 
-These are shortcuts you will be tempted to take during routing. Each one leads to wasted effort.
-
-| You will think…                                                                       | Why it is wrong                                                                                                                                                                                            |
-| :------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "The user said 'configurator' so I'll jump straight to the Viewer API."               | Most users are better served by the App Builder. Ask first — the Viewer API is only needed for full programmatic control.                                                                                  |
-| "I'll skip credential gathering and use placeholder values for now."                  | Placeholders propagate into generated code and are never replaced. Collect real values or explicitly mark placeholders and ask the user.                                                                   |
-| "I don't need to read the implementation skill — I already know the API."             | The implementation skills contain critical rules that prevent the most common LLM errors. Skipping them produces broken code. Reading the skill is mandatory.                                              |
-| "The user didn't mention which parameters they need, so I'll guess from context."     | Parameter names are model-specific and unknowable without metadata. Ask the user or run the API script.                                                                                                    |
-| "This is a simple request, I can skip the strategy selection step."                   | Even simple requests benefit from confirming the strategy. A wrong path wastes the user's time and yours.                                                                                                  |
-| "This is headless/backend work, so I'll always route directly to Geometry."           | Many backend workflows start in the Platform Backend and only then move into Geometry. Slug/access-key based runtime work is often a PB+GB combined flow.                                                 |
-| "The user said 'use the Viewer API', so I'll skip checking for an AppBuilder output." | The model itself may be an App Builder model. The presence of an AppBuilder output overrides the user's assumed intent — confirm before proceeding.                                                        |
-| "I've collected what the user needs — my job here is done."                           | The final required act of this skill is the handoff announcement. You must tell the user which implementation skill you are about to read, then read it. Stopping before that means the user gets no code. |
-
----
-
-## Step 1: Strategy Selection
-
-Present these options to the user **only if they haven't already decided** on an integration path.
-
-**Short-circuit:** If the user's requirements clearly point to one strategy (e.g., they mention drawing tools, custom interactions, drag-and-drop, or custom React UI → **Viewer 3 API**; they say "embed" or "no custom code" → **App Builder iframe**; they say "saved states", "domains", "API token", or "Platform API" with no runtime step → **Platform Backend**), skip the options table and confirm the strategy directly, **naming the implementation skill in the same sentence**: _"Based on your requirements, the Viewer 3 API is the right fit — I'll use the `shapediver-viewer` skill to implement it. Let me collect the credentials we need."_
-
-**When presenting options:** Once the user selects a strategy, confirm it and name the skill you will read: _"Great — I'll use the `shapediver-appbuilder-iframe` skill for this. First, I need your model slug."_ Do not wait until Step 3 to name the skill.
-
-| Integration Path | Customization | Best For                                                                 | Skill File                                 |
-| :--------------- | :------------ | :----------------------------------------------------------------------- | :----------------------------------------- |
-| **App Builder**  | 1–3/5         | Iframe, custom theme, fork, or authoring the app in Grasshopper — guided by the App Builder router. | `shapediver-appbuilder`                    |
-| **Viewer 3 API** | 5/5           | Full creative control — custom layout, interactions, drawing tools, etc. | `shapediver-viewer`                        |
-| **Platform Backend** | Control plane | Auth, models, users, orgs, domains, saved states, sharing, tokens, logs. | `shapediver-platform-backend`              |
-| **Geometry SDK** | Headless      | Pure backend/runtime computations when `modelViewUrl` and GB credentials are already known. | `shapediver-geometry-backend` |
-| **Platform + Geometry** | Orchestration | Slug/id/account credentials -> runtime metadata, compute/export, upload/publish, GB analytics, sdTF/file flows. | `shapediver-platform-geometry-workflows` |
-
-**Decision Guide:**
-
-- "Do you want to use ShapeDiver's ready-made UI (iframe, themed, or forked)?" → **App Builder**.
-- "Do you want to build or change the App Builder app itself inside Grasshopper (App Builder components, Rhino open)?" → **App Builder**, then the Grasshopper sub-skill.
-- "Do you need complete control over the UI, interactions, or layout?" → **Viewer 3 API**.
-- "Do you need to manage Platform resources such as domains, saved states, sharing, users, or API tokens?" → **Platform Backend**.
-- "Do you only need Platform-side model lookup, embedding/backend ticket retrieval, or Geometry Backend JWT issuance, but not the runtime computation itself?" → **Platform Backend**.
-- "Do you already have `modelViewUrl` plus backend ticket/JWT and only need computations without any visual output?" → **Geometry SDK**.
-- "Do you need computations without any visual output, but you are starting from a slug/id/guid or Platform credentials, or you still need PB to resolve the correct `id`, `guid`, ticket, JWT, or `modelViewUrl` first?" → **Platform + Geometry**.
+| You will think… | Why it is wrong |
+| :-- | :-- |
+| "The user said 'list my models', so I'll write a Platform API script instead." | The user asked you to act, not for code. Explain when account access arrives (Step 2). Offer code only as an option they choose. |
+| "I'll ask for the access key ID and secret so I can look the model up." | Keys never go into a chat. Ask for non-secret identifiers (slug, model view URL) or use the read-only lookup tools when they exist. |
+| "The user pasted their key, I'll use it just this once." | A key in a chat is leaked. Do not use, repeat or store it; tell the user to revoke it (Step 4). |
+| "The user said 'configurator' so I'll jump straight to the Viewer API." | Most users are better served by the App Builder. The Viewer API is for full programmatic control. |
+| "I'll guess the parameter names from context." | Parameter names are model-specific. Ask, or use explicit placeholders and say so. |
+| "This is headless work, so it goes to Geometry." | Work that starts from a slug or access keys usually needs the Platform first: `shapediver-platform-geometry-workflows`. |
+| "The user said 'use the Viewer API', so I'll skip the AppBuilder output check." | An App Builder model is better served by the App Builder. Confirm before building a custom viewer. |
+| "The request has two parts, I'll load two skills at once." | One skill per request. Handle the parts in order. |
+| "I've collected what's needed, my job is done." | The handoff is required: name the skill, then read it. |
 
 ---
 
-## Step 2: Information Gathering
+## Step 1: Decide the Kind
 
-Once a strategy is selected, you **must** collect the following before proceeding to code:
+Ask yourself one question: **should the assistant do it now, or does the user want
+something they will run themselves?**
+
+| The user wants | Kind | Goes to |
+| :-- | :-- | :-- |
+| To install or update the plugin, connect their ShapeDiver account or Rhino MCP, or check that connection | Setup | `shapediver-setup` |
+| The assistant to do something now with their own account, models or open Grasshopper document | Act | The act skill (Step 2) |
+| Code or configuration they will run themselves: a web page, viewer, App Builder setup, backend integration, script | Build | The build skill (Step 3) |
+
+Rules:
+
+- **One skill per request.** A request with parts of two kinds ("analyse my model, then
+  write a dashboard for it") is handled in order, one skill per part. Say which part you
+  handle first.
+- **Signals for act:** "my models", "my account", "my open Grasshopper file", "do it",
+  "check", "why is my model slow", "upload it for me".
+  **Signals for build:** "write", "code", "script", "app", "page", "embed in my site",
+  "integrate", "SDK", "API call".
+- If the kind is unclear, ask exactly this one question: _"Should I do this for you now, or
+  do you want code or configuration you can run yourself?"_
+- Conceptual questions ("App Builder or Viewer API?") are answered from the Step 3 table;
+  hand over only once the user wants something built.
+
+**Checkpoint:** you know the kind. Setup → read `shapediver-setup` now and stop here.
+
+---
+
+## Step 2: Act Requests
+
+In this version of the plugin there is exactly one act skill:
+
+| The user wants the assistant to | Act skill |
+| :-- | :-- |
+| Add or change App Builder containers, widgets or parameter controls in the open Grasshopper document through McNeel's Rhino MCP, or answer which App Builder component or JSON shape to use there | `shapediver-appbuilder-grasshopper` (read it directly) |
+
+**Account requests** (list or find my models, inspect a model, compute or export, analyse
+performance, failures, usage or credits, upload or publish, saved states, embed links)
+need ShapeDiver account tools. This version of the plugin has none. Answer like
+`shapediver-setup` does, in plain words, without milestone codes or dates:
+
+1. Say that you cannot reach their ShapeDiver account from this client yet.
+2. Say when it comes: Claude Code and Claude Desktop get account access in a coming plugin
+   update, with a key entered only in the client's own secure prompt; other clients get it
+   later through a browser sign-in. For the exact client, follow `shapediver-setup`.
+3. Say what works now: the build skills, Grasshopper authoring through Rhino MCP, and
+   general guidance that needs no account data (mark it as general).
+4. Offer the build route: _"If you'd like, I can write a script you run yourself with your
+   own key from environment variables."_ If the user says yes, that is a build request →
+   Step 3.
+
+Never write code to reach the account as a substitute for acting, never ask for a key,
+and never claim to have looked anything up.
+
+**When account tools exist (later releases):** if read-only lookup tools are available in
+this session, use them for identifiers; the act skill that ships with those tools takes
+over account requests.
+
+---
+
+## Step 3: Build Requests — Strategy Selection
+
+Present the options **only if the user hasn't already decided**. If the requirements point
+clearly to one path, confirm it and name the skill in the same sentence: _"A custom
+drag-and-drop UI needs the Viewer 3 API — I'll use the `shapediver-viewer` skill."_
+
+| Integration Path | Customization | Best For | Skill |
+| :-- | :-- | :-- | :-- |
+| **App Builder** | 1–3/5 | Ready-made configurator UI: iframe embed, custom theme, or fork of the React app | `shapediver-appbuilder` |
+| **Viewer 3 API** | 5/5 | Full control: custom layout, interactions, drawing tools, custom React UI | `shapediver-viewer` |
+| **Platform Backend** | Control plane | Code for models, users, organisations, domains, saved states, sharing, tokens, credit metrics | `shapediver-platform-backend` |
+| **Geometry SDK** | Headless | Server-side code when `modelViewUrl` and a backend ticket or JWT are known; computation log scripts | `shapediver-geometry-backend` |
+| **Platform + Geometry** | Orchestration | Code that starts from a slug/id/guid and access keys and ends in computation, exports, files or upload/publish | `shapediver-platform-geometry-workflows` |
+
+Decision guide:
+
+- Ready-made UI (iframe, themed, forked)? → **App Builder**. If the App Builder option is
+  already clear, go straight to `shapediver-appbuilder-iframe`, `-theme` or `-fork`.
+- Complete control over UI, interactions or layout? → **Viewer 3 API**.
+- Manage Platform resources, or only look up tickets or issue Geometry Backend tokens? →
+  **Platform Backend**.
+- Computation without visual output, with `modelViewUrl` and a backend ticket/JWT already
+  known? → **Geometry SDK**.
+- Computation without visual output that starts from a slug/id/guid or access keys? →
+  **Platform + Geometry**.
+
+---
+
+## Step 4: Identifiers, Never Secrets
+
+Collect only what the chosen skill needs. Identifiers come from the read-only lookup tools
+when they exist and the account is connected; otherwise ask the user for **non-secret**
+identifiers.
+
+**Secrets rule:** never ask for an access key ID or secret, a Platform token, a backend
+ticket or a JWT in the chat, and never put one on a command line, in a URL or in a file.
+Generated code reads `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and
+`SHAPEDIVER_PLATFORM_URL` from the environment; server-side code obtains backend tickets
+or JWTs at runtime or reads them from the environment. If the user pastes a key anyway:
+do not use or repeat it, tell them it is exposed in the transcript and that they should
+revoke it under Settings > Developers and create a new one, then continue without it.
 
 ### Checklist A: App Builder
 
-- [ ] **Slug or full App Builder URL** (e.g., `https://www.shapediver.com/app/builder/v1/main/latest/?slug=my-model`).
-      Not needed when the task is authoring the app in Grasshopper.
-- [ ] Customization needs (iframe only? branding? custom components? authoring in Grasshopper?).
+- [ ] **Slug or App Builder URL** (e.g. `https://www.shapediver.com/app/builder/v1/main/latest/?slug=my-model`).
+- [ ] Customization needs: iframe only, branding, or custom components.
 
 ### Checklist B: Viewer 3 API
 
-**Option 1 — Retrieve via API (preferred):** If the user provides a **model slug** and
-**Platform API access keys** (access key ID + secret), run the shared script to retrieve
-all model metadata automatically:
-
-```bash
-node ../../scripts/get-model-info.js <accessKeyId> <accessKeySecret> <slug>
-```
-
-> **Note:** Adjust `../../scripts/` to the actual path of the script relative to your
-> current working directory. From a project at the workspace root, use `scripts/get-model-info.js`.
-
-This returns JSON with the `model` object containing:
-
-- **`ticket`** — the **embedding ticket** (for Viewer/browser use)
-- **`backendTicket`** — the **backend ticket** (for headless/server-side SDK)
-- **`modelViewUrl`** — the Geometry Backend URL
-
-Use `ticket` + `modelViewUrl` for Viewer projects, `backendTicket` + `modelViewUrl` for headless.
-It also includes all parameter/output/export details.
-Run with `--help` for full usage. Access keys are created at
-https://www.shapediver.com/app/settings/developers
-
-- [ ] **AppBuilder output check:** After running the script, confirm whether any output is
-      named "AppBuilder" (case-insensitive). If yes, **do not hand off to `shapediver-viewer`**
-      — redirect to `shapediver-appbuilder` unless the user explicitly requests a custom
-      integration and acknowledges the AppBuilder output.
-
-**Option 2 — Manual:** Collect these from the user directly:
-
-- [ ] **`ticket`**: The embedding ticket from the "Developers" section of the model's Edit page on shapediver.com.
-- [ ] **`modelViewUrl`**: The Geometry Backend URL (also in the "Developers" section).
-- [ ] **Parameter names or IDs**: Ask the user to list the parameter names (or IDs) they want to control. Do NOT provide code snippets or ask the user to run console commands — just ask them to share the names from their model.
-- [ ] **Output/Export names**: Which data outputs or file downloads are needed?
+- [ ] **Embedding ticket** and **`modelViewUrl`** from the "Developers" section of the
+      model's Edit page on shapediver.com. The embedding ticket is meant for browser use.
+- [ ] **AppBuilder output check:** ask whether the model has an output named "AppBuilder"
+      (case-insensitive), or read it from the lookup tools when they exist. If yes,
+      recommend `shapediver-appbuilder` unless the user explicitly wants a custom viewer.
+- [ ] **Parameter, output and export names** the user wants to control. Do not ask them
+      to run console commands; ask for the names, or use explicit placeholders.
 
 ### Checklist C: Platform Backend
 
-- [ ] **Requested output style**: Platform SDK example, raw REST/cURL example, or conceptual guidance only.
-- [ ] **Platform root URL** if not the default shared deployment.
-- [ ] **Platform auth material**: access key ID + secret, OAuth client info, or explicit REST/auth context.
-- [ ] **Platform resource area**: models, users, organizations, domains, saved states, sharing, API tokens/clients, analytics/logs, or secrets.
-- [ ] **Whether the task stops on the Platform side** or is only gathering tickets/JWT/model metadata for a later GB runtime step.
+- [ ] Output style: Platform SDK code, REST/cURL, or concepts only.
+- [ ] Resource area: models, users, organisations, domains, saved states, sharing, API
+      tokens and clients, credit metrics or notifications.
+- [ ] Platform URL only if not the default deployment (`SHAPEDIVER_PLATFORM_URL`).
+- [ ] Whether the task stops on the Platform side or continues into Geometry runtime work.
 
-### Checklist D: Geometry SDK / Platform + Geometry
+### Checklist D: Geometry SDK or Platform + Geometry
 
-First decide whether the request is **Geometry-only** or **Platform + Geometry combined**:
-
-- **Geometry-only** if the user already has:
-  - [ ] **`modelViewUrl`**
-  - [ ] **backend ticket or JWT**
-  - [ ] **Parameter/output/export metadata or exact IDs**
-  - [ ] **Target language/runtime**: TypeScript/JavaScript, Python, or PHP
-- **Platform + Geometry combined** if the user starts from:
-  - [ ] **model slug/id/guid**, or
-  - [ ] **Platform API access keys**, or
-  - [ ] a need for **ticket/JWT retrieval**, **upload/publish**, or **GB analytics**
-  - [ ] **Target language/runtime** for the final GB code: TypeScript/JavaScript, Python, or PHP
-  - [ ] **Desired end goal**: metadata lookup, session creation, output/export computation, file upload, sdTF flow, upload/publish, or analytics
-  - [ ] **Known identifiers** and their system: slug, PB `id`, GB `guid`, or none yet
-  - [ ] **Required credential type if already known**: embedding ticket, backend ticket, or JWT
-  - [ ] **Any known JWT scope requirement** such as view, export, owner, or analytics
-
-Use the same helper script above when the user has a slug and access keys.
+- [ ] Target language: TypeScript/JavaScript, Python or PHP.
+- [ ] End goal: metadata, computation, export, file upload, sdTF, upload/publish, or
+      computation log.
+- [ ] Known identifiers and their system: slug, Platform `id`, Geometry `guid`,
+      `modelViewUrl`, or none yet.
+- [ ] Geometry-only if `modelViewUrl` and a backend ticket or JWT are available to the code;
+      Platform + Geometry if the code starts from a slug/id/guid and access keys.
 
 ---
 
-## Step 3: Skill Handoff
+## Step 5: Skill Handoff
 
-**MANDATORY:** After gathering the necessary information, you MUST do two things before writing any code:
+**MANDATORY:** before any code or canvas edit:
 
-1. **Tell the user** which skill file(s) you are about to read (e.g., "I'll now read the `shapediver-appbuilder-iframe` skill to guide you through the embedding.").
-2. **Read** the skill file.
+1. **Tell the user** which skill you are about to read ("I'll now read the
+   `shapediver-appbuilder-iframe` skill to set up the embed.").
+2. **Read** that skill and follow it.
 
-Never skip either step. The handoff announcement is a required part of the response.
+Mapping:
 
-Skill mapping:
+- Setup → `shapediver-setup`.
+- Act in the open Grasshopper document → `shapediver-appbuilder-grasshopper`.
+- App Builder → `shapediver-appbuilder`, or the sub-skill if already clear.
+- Viewer 3 API → `shapediver-viewer`. Its critical rules at the top are mandatory.
+- Platform Backend → `shapediver-platform-backend`.
+- Geometry SDK → `shapediver-geometry-backend`.
+- Platform + Geometry → `shapediver-platform-geometry-workflows`. Do not jump to Geometry
+  when the Platform must still resolve `id`, `guid`, tickets, JWT scopes or `modelViewUrl`.
 
-- **App Builder (iframe, theme, fork, or Grasshopper authoring):** Tell the user you will now read the `shapediver-appbuilder` skill (or the specific sub-skill: `shapediver-appbuilder-iframe`, `shapediver-appbuilder-theme`, `shapediver-appbuilder-fork`, or `shapediver-appbuilder-grasshopper` if the sub-strategy is already clear). Then read it — it will guide the user to the right sub-strategy.
-- **Viewer 3 API:** Tell the user you will now read the `shapediver-viewer` skill, then read it. It contains **critical rules (1–11)** at the top that must be followed — they prevent the most common LLM code generation errors. Interaction features (selection, drag, drawing tools, gumball) are included as references within the viewer skill.
-- **Platform Backend:** Tell the user you will now read the `shapediver-platform-backend` skill, then read it.
-- **Geometry SDK:** Tell the user you will now read the `shapediver-geometry-backend` skill, then read it.
-- **Platform + Geometry:** Tell the user you will now read the `shapediver-platform-geometry-workflows` skill, then read it.
-
-**Important:** Do NOT skip reading the skill, and do NOT skip telling the user which skill you are reading. For headless/backend requests, do **not** automatically jump to Geometry: if the request still needs Platform-side model resolution, canonical PB `id` / GB `guid` resolution, token creation, upload/publish, or GB analytics token issuance, the correct handoff is `shapediver-platform-geometry-workflows`.
+Pass on what you collected: identifiers, output style, language, credential type.
 
 ---
 
-## Step 4: Verify Before Delivering
+## Step 6: Verify Before Delivering
 
-After the implementation skill finishes generating code, **walk through the user's stated
-workflow end-to-end** before delivering. This step applies to all strategies.
+After the chosen skill has produced its result, walk through the user's request end to end:
 
-### Verification checklist
+1. **Runnable artifact.** Complete files, not fragments: the HTML page opens, the NPM
+   project builds, the iframe tag is valid. For Grasshopper authoring, follow the Verify
+   steps of `shapediver-appbuilder-grasshopper` instead.
+2. **Every requirement covered.** A slider commits on interaction end and calls
+   `customize()`; an export is requested and downloaded; an iframe answer names the domain
+   setup; Platform-only answers stay on the Platform side.
+3. **No silent failures.** Missing `await`, unclosed sessions, wrong import paths or CDN
+   URLs, invented parameter names, tickets or URLs.
+4. **No secrets.** No key, token, backend ticket or JWT in the chat, in code, on a command
+   line or in a UI input field; code reads them from the environment.
+5. **Live test if possible.** Otherwise say that you could not test it.
 
-1. **Runnable artifact.** The delivered code is a complete, self-contained file (or set of
-   files) — not a fragment. For CDN: the HTML page can be opened in a browser. For NPM:
-   the project builds without errors. For iframe: the snippet is a valid `<iframe>` tag.
-2. **User workflow.** Re-read what the user originally asked for. For each requirement,
-   confirm the generated code addresses it:
-   - If they asked for a slider → there is a slider, it commits on interaction end, and it
-     calls `customize()`.
-   - If they asked for an export download → `export.request()` is called and the result is
-     downloaded.
-   - If they asked to author an App Builder app in Grasshopper → the work is a canvas
-     edit, not a code file. Follow the Verify steps of `shapediver-appbuilder-grasshopper`
-     instead of the runnable-artifact and browser-test items below.
-   - If they asked for an iframe embed → the domain setup prerequisites are mentioned and
-     the `<iframe>` tag is correct.
-   - If they asked for Platform resource management → the response stays on the Platform side and does not invent Geometry runtime steps.
-   - If they only asked for ticket/JWT/model lookup on the Platform side → the response does not drift into GB runtime/session code.
-   - If they asked for slug/access-key based backend runtime work → the response routes through the PB+GB workflow skill rather than assuming Geometry-only execution.
-3. **No silent failures.** Check for:
-   - Missing `await` on async calls (`createViewport`, `createSession`, `session.customize()`)
-   - Unclosed sessions (missing cleanup / `session.close()`)
-   - Wrong import paths or CDN URLs
-   - Invented model-specific values (parameter names, ticket, modelViewUrl)
-4. **Credentials are safe.** `ticket` and `modelViewUrl` are hardcoded from user-provided
-   values or placeholders — never exposed in UI input fields.
-5. **Live test (if possible).** If you have the ability to open a browser or run the
-   application, do so. Load the page, confirm the 3D viewport renders, interact with the
-   controls, and verify the behavior matches the user's requirements. If you cannot run
-   the application, explicitly tell the user you were unable to test it and recommend they
-   verify it themselves.
+## Exit Criteria
 
-**Checkpoint — exit criteria (all must be true before delivering to the user):**
-
-- Every user requirement has a corresponding piece of generated code.
-- The code is complete and runnable, not a snippet that requires surrounding context.
-- No invented model-specific values — only user-provided or placeholder values.
-- Cleanup (session/viewport close) is present where applicable.
-- The chosen next skill matches the actual system boundary of the task: Platform-only, Geometry-only, PB+GB, Viewer, or App Builder.
-- The handoff included the downstream skill's required inputs: output style for PB work, language/runtime for GB work, and the correct identifier/credential type when known.
+- The kind (setup, act or build) was decided first; exactly one skill handled each part.
+- Account requests were answered with when access arrives, without milestone codes, and
+  the build route was offered.
+- No key was asked for, accepted or repeated; a pasted key led to the advice to revoke it.
+- Identifiers are user-provided, from lookup tools, or explicit placeholders.
+- The handoff named the skill and passed on the collected inputs.
