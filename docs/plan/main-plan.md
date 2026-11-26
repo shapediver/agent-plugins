@@ -19,7 +19,7 @@ What the research found:
 
 This main plan is the source of truth for everything shared. Each client has a delta document with the same ten sections (status, package layer, install, account connection, Rhino, client-only features, milestones, acceptance tests, open questions, sources):
 
-[Claude](clients/claude.md) · [Codex](clients/codex.md) · [Antigravity](clients/antigravity.md) · [Mistral Vibe](clients/mistral-vibe.md) · [Grok Build](clients/grok-build.md)
+[Claude](clients/claude-delta.md) · [Codex](clients/codex-delta.md) · [Antigravity](clients/antigravity-delta.md) · [Mistral Vibe](clients/mistral-vibe-delta.md) · [Grok Build](clients/grok-build-delta.md)
 
 Rules for an implementing agent:
 
@@ -43,11 +43,11 @@ Wave 1 ships from M0; wave 2 has smoke tests from M0 and joins in M2, once the p
 
 | Client | Wave | Surfaces | Reads from the package | Account: M1 → M3 | Rhino MCP | Delta |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 1 | Claude Code, Claude Desktop, Cowork, claude.ai web and mobile | Claude layer + `skills/` | `userConfig` / `.mcpb` → connector OAuth | `rhino-mcp@McNeel` dependency; `connector.mcpb` | [Claude](clients/claude.md) |
-| OpenAI Codex / ChatGPT | 1 | ChatGPT desktop app, Codex CLI and IDE, ChatGPT web and mobile | Portable core + `extensions.com.openai` | None → OAuth (CIMD) | Manual `config.toml` | [Codex](clients/codex.md) |
-| Google Antigravity | 1 | App, CLI, IDE extensions, Antigravity IDE | Portable core + `.antigravity-plugin/plugin.json` | None (config variables if verified) → OAuth | Import or manual config | [Antigravity](clients/antigravity.md) |
-| Mistral Vibe | 2 | CLI; Desktop and VS Code to verify | Portable core | None → `/mcp login` | Manual config | [Vibe](clients/mistral-vibe.md) |
-| xAI Grok Build | 2 | CLI, editors via ACP | Grok layer + `skills/` | None → OAuth | `grok mcp add` | [Grok Build](clients/grok-build.md) |
+| Claude | 1 | Claude Code, Claude Desktop, Cowork, claude.ai web and mobile | Claude layer + `skills/` | `userConfig` / `.mcpb` → connector OAuth | `rhino-mcp@McNeel` dependency; `connector.mcpb` | [Claude](clients/claude-delta.md) |
+| OpenAI Codex / ChatGPT | 1 | ChatGPT desktop app, Codex CLI and IDE, ChatGPT web and mobile | Portable core + `extensions.com.openai` | None → OAuth (CIMD) | Manual `config.toml` | [Codex](clients/codex-delta.md) |
+| Google Antigravity | 1 | App, CLI, IDE extensions, Antigravity IDE | Portable core + `.antigravity-plugin/plugin.json` | None (config variables if verified) → OAuth | Import or manual config | [Antigravity](clients/antigravity-delta.md) |
+| Mistral Vibe | 2 | CLI; Desktop and VS Code to verify | Portable core | None → `/mcp login` | Manual config | [Vibe](clients/mistral-vibe-delta.md) |
+| xAI Grok Build | 2 | CLI, editors via ACP | Grok layer + `skills/` | None → OAuth | `grok mcp add` | [Grok Build](clients/grok-build-delta.md) |
 | Meta Muse Code | Watch | CLI on macOS and Linux only | Imports Claude and Codex plugins | — | — | None until a Windows build exists |
 
 GitHub Copilot, Cursor and Kiro also load Agent Plugins and will likely work with the portable core, but they are not targeted or tested.

@@ -29,7 +29,7 @@ Rules specific to Claude:
 - Only `plugin.json` goes inside `.claude-plugin/`; components stay at the plugin root.
 - No top-level `bin/` directory anywhere in the plugin; claude.ai and Cowork refuse to install plugins that have one.
 - Claude Code does not expand `${PLUGIN_ROOT}` (tracked in anthropics/claude-code#93250), so the generated `.mcp.json` uses `${CLAUDE_PLUGIN_ROOT}`.
-- Grok Build also reads `.mcp.json`; the [Grok Build delta](grok-build.md) redirects Grok to its own file so it never sees the `${user_config.*}` references.
+- Grok Build also reads `.mcp.json`; the [Grok Build delta](grok-build-delta.md) redirects Grok to its own file so it never sees the `${user_config.*}` references.
 - Validate with `claude plugin validate --strict`.
 
 ## 3. Install and dashboard button
