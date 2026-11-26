@@ -4,6 +4,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { build } from "../src/generate.ts";
 import type { JsonObject } from "../src/json.ts";
 import { OVERRIDES_DIR, SOURCE_MANIFEST } from "../src/paths.ts";
 
@@ -61,5 +62,14 @@ export function makeFixtureRepo(source: JsonObject = fixtureSource(), overrides 
   for (const [client, override] of Object.entries(overrides)) {
     writeJson(root, `${OVERRIDES_DIR}/${client}.json`, override);
   }
+  return root;
+}
+
+/** A fixture repository after `npm run build`, with asset files in place. */
+export async function makeBuiltRepo(source: JsonObject = fixtureSource(), overrides = fixtureOverrides()): Promise<string> {
+  const root = makeFixtureRepo(source, overrides);
+  writeFile(root, "plugins/shapediver/assets/logo.svg", "<svg/>\n");
+  writeFile(root, "plugins/shapediver/assets/icon.svg", "<svg/>\n");
+  build(root);
   return root;
 }

@@ -1,0 +1,158 @@
+// Package rules (main plan, "Repository and package layout"):
+// - no default-discovery paths at the plugin root, no top-level bin/;
+// - every configured path starts with ./ or a plugin-root variable and stays inside the plugin;
+// - no symlink inside the plugin resolves outside it;
+// - one version across the source manifest, every generated manifest and every marketplace entry.
+
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { FORBIDDEN_PLUGIN_PATHS, GENERATED_PATHS } from "../generate.ts";
+import { isInside, walkFiles } from "../files.ts";
+import { isJsonObject } from "../json.ts";
+import type { JsonValue } from "../json.ts";
+import { PLUGIN_DIR, SOURCE_MANIFEST } from "../paths.ts";
+import { result } from "./types.ts";
+import type { CheckContext, CheckResult } from "./types.ts";
+
+/** Manifest keys whose string values are always paths. */
+const PATH_KEYS = new Set([
+  "logo",
+  "logoDark",
+  "composerIcon",
+  "composerIconDark",
+  "onboardingSkill",
+  "hooks",
+  "apps",
+  "skills",
+  "mcpServers",
+  "lspServers",
+  "agents",
+  "commands",
+  "outputStyles",
+  "path",
+]);
+
+const ROOT_VARIABLES = ["${PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}"];
+
+/** Generated files that must carry the source version. */
+const VERSIONED_MANIFESTS = [`${PLUGIN_DIR}/.claude-plugin/plugin.json`, `${PLUGIN_DIR}/.grok-plugin/plugin.json`];
+const MARKETPLACES_WITH_VERSION = [".claude-plugin/marketplace.json"];
+
+export async function checkPackageRules(context: CheckContext): Promise<CheckResult> {
+  const out = result("package rules");
+  const pluginRoot = join(context.root, PLUGIN_DIR);
+  if (!existsSync(pluginRoot)) {
+    out.errors.push(`${PLUGIN_DIR}: missing`);
+    return out;
+  }
+
+  // Forbidden default-discovery paths and a top-level bin/.
+  for (const forbidden of FORBIDDEN_PLUGIN_PATHS) {
+    const path = join(pluginRoot, forbidden.replace(/\/$/, ""));
+    if (exists(path)) out.errors.push(`${PLUGIN_DIR}/${forbidden}: must not exist (clients load it automatically)`);
+  }
+
+  // Symlinks must stay inside the plugin.
+  const realPluginRoot = realpathSync(pluginRoot);
+  for (const file of walkFiles(pluginRoot, new Set())) {
+    const full = join(pluginRoot, file);
+    if (!lstatSync(full).isSymbolicLink()) continue;
+    let target: string;
+    try {
+      target = realpathSync(full);
+    } catch {
+      out.errors.push(`${PLUGIN_DIR}/${file}: broken symlink`);
+      continue;
+    }
+    if (!isInside(realPluginRoot, target)) out.errors.push(`${PLUGIN_DIR}/${file}: symlink resolves outside the plugin (${target})`);
+  }
+
+  // Configured paths and versions.
+  const manifests = [SOURCE_MANIFEST, ...GENERATED_PATHS];
+  const parsed = new Map<string, JsonValue>();
+  for (const manifest of manifests) {
+    const file = join(context.root, manifest);
+    if (!existsSync(file)) continue;
+    try {
+      parsed.set(manifest, JSON.parse(readFileSync(file, "utf8")) as JsonValue);
+    } catch (error) {
+      out.errors.push(`${manifest}: not valid JSON: ${String(error)}`);
+    }
+  }
+
+  for (const [manifest, value] of parsed) {
+    const base = manifest.startsWith(`${PLUGIN_DIR}/`) ? pluginRoot : context.root;
+    for (const { pointer, path } of configuredPaths(value)) {
+      const problem = checkPath(path, base, pluginRoot);
+      if (problem !== undefined) out.errors.push(`${manifest} ${pointer}: "${path}" ${problem}`);
+    }
+  }
+
+  const source = parsed.get(SOURCE_MANIFEST);
+  const version = isJsonObject(source) ? source.version : undefined;
+  const name = isJsonObject(source) ? source.name : undefined;
+  if (typeof version !== "string") {
+    out.errors.push(`${SOURCE_MANIFEST}: "version" missing`);
+    return out;
+  }
+  for (const [manifest, value] of parsed) {
+    if (manifest === SOURCE_MANIFEST || !isJsonObject(value)) continue;
+    if (manifest.startsWith(`${PLUGIN_DIR}/`)) {
+      if (value.version === undefined) {
+        if (VERSIONED_MANIFESTS.includes(manifest)) out.errors.push(`${manifest}: "version" missing; expected ${version}`);
+      } else if (value.version !== version) {
+        out.errors.push(`${manifest}: version ${JSON.stringify(value.version)} differs from ${SOURCE_MANIFEST} (${version})`);
+      }
+      continue;
+    }
+    const plugins = Array.isArray(value.plugins) ? value.plugins : [];
+    for (const [index, entry] of plugins.entries()) {
+      if (!isJsonObject(entry) || entry.name !== name) continue;
+      if (entry.version === undefined) {
+        if (MARKETPLACES_WITH_VERSION.includes(manifest)) out.errors.push(`${manifest} /plugins/${index}: "version" missing; expected ${version}`);
+      } else if (entry.version !== version) {
+        out.errors.push(`${manifest} /plugins/${index}: version ${JSON.stringify(entry.version)} differs from ${SOURCE_MANIFEST} (${version})`);
+      }
+    }
+  }
+  return out;
+}
+
+function exists(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Every string that is configured as a path: values of PATH_KEYS, or strings that look like relative or variable paths. */
+export function configuredPaths(value: JsonValue, pointer = "", key = ""): { pointer: string; path: string }[] {
+  if (typeof value === "string") {
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return [];
+    const looksLikePath = value.startsWith("./") || value.startsWith("../") || value.startsWith("${");
+    return PATH_KEYS.has(key) || looksLikePath ? [{ pointer: pointer || "(root)", path: value }] : [];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => configuredPaths(item, `${pointer}/${index}`, key));
+  }
+  if (isJsonObject(value)) {
+    return Object.entries(value).flatMap(([childKey, child]) => configuredPaths(child, `${pointer}/${childKey}`, childKey));
+  }
+  return [];
+}
+
+/** Returns a problem description, or undefined when the path is fine. */
+export function checkPath(path: string, base: string, pluginRoot: string): string | undefined {
+  let resolved: string;
+  const variable = ROOT_VARIABLES.find((name) => path === name || path.startsWith(`${name}/`));
+  if (variable !== undefined) {
+    resolved = resolve(pluginRoot, `.${path.slice(variable.length)}`);
+  } else if (path.startsWith("./")) {
+    resolved = resolve(base, path);
+  } else {
+    return `must start with ./ or ${ROOT_VARIABLES.join(" or ")}`;
+  }
+  return isInside(resolve(pluginRoot), resolved) ? undefined : `resolves outside ${PLUGIN_DIR}/`;
+}
