@@ -224,6 +224,7 @@ Suggested pull requests: router first, then the three backend skills, then the v
   - a "skill used" grader for routing;
   - a cost cap per run.
   - It reads cases below the plugin folder, and eval files must not ship in the package. A build step therefore assembles a temporary eval workspace (plugin copy plus converted cases) for each run. Whether `--eval-dir` can point elsewhere is to verify.
+  - Where `claude plugin eval` can read cases from: only a folder inside the plugin. `--eval-dir` and the manifest's `experimental.evals` take a relative path of plain folder names; an absolute path or one containing `..` is rejected (Claude Code docs "plugin-evals", Claude Code 2.1.285). `tools/evals/src/claude.ts` therefore copies the plugin to a temporary folder with the cases in its `evals/`; a run on such a copy loaded the converted `case.yaml` (2026-11-26).
 - **Codex:** `codex exec --json` with the plugin installed from a local marketplace; which skill was loaded is read from the event stream (to verify).
 - **Antigravity:** non-interactive `agy` run (to verify).
 - **Thresholds:**
