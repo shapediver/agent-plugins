@@ -1,0 +1,28 @@
+{
+  "name": "shapediver-agent-plugins",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Build tooling for the ShapeDiver agent plugin: generator, validators and client checks.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node tools/build/src/cli.ts build",
+    "check": "node tools/build/src/cli.ts check",
+    "release-check": "node tools/build/src/cli.ts release-check",
+    "validate:clients": "node tools/build/src/client-validate.ts",
+    "schemas:refresh": "node tools/build/src/schemas-refresh.ts",
+    "test": "node --test \"tools/build/test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "secretlint": "14.1.0",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  }
+}
