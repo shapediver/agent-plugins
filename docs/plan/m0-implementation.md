@@ -2,7 +2,7 @@
 
 How to build milestone M0, the skills-only package for wave 1 (Claude, Codex, Antigravity). The [main plan](main-plan.md) and the client deltas stay the source of truth for what M0 delivers; this document only breaks it into work packages, pull requests and checks. If the two disagree, the main plan wins and this document is corrected in the same pull request.
 
-Status: in progress on branch `task/SS-10660` (Jira SS-10660, sub-tasks SS-10666 to SS-10679 for WP1 to WP14). Snapshot of 2026-11-26.
+Status: implemented on branch `task/SS-10660` except the items under "State at the end of implementation" (Jira SS-10660, sub-tasks SS-10666 to SS-10679 for WP1 to WP14). Snapshot of 2026-11-26.
 
 ## Goal and exit
 
@@ -305,3 +305,24 @@ After pull request 3, the groups of 4, the evals and the docs touch different fi
 | Client-native routing evals are hard to script for Codex and Antigravity | Exit criterion "routing evals pass in each" cannot be checked automatically | Script what the CLIs allow; fall back to a documented manual routing run per release |
 | Evals run only locally | A skill change is merged without its evals | Eval results are required in the description of every pull request that changes skills |
 | The repository is private until the release | claude.ai and Codex installs from GitHub cannot be tested by people without access | Testers get access; install checks rerun after the repository goes public |
+
+## State at the end of implementation (2026-11-27)
+
+Done and checked locally (`npm run typecheck`, `npm test`, `npm run check`, `npm run validate:clients`, `npm run install:smoke` all pass):
+
+- WP1–WP4: tooling, generator, source manifest with placeholder assets, validators, CI workflow (not yet run on GitHub: nothing is pushed).
+- WP5: the ten skills imported with their history (41 commits by the original authors).
+- WP6: router rewritten around setup, act and build; all descriptions name their neighbours; helper script, key requests and saved/model-state mix-ups removed; token scope strings aligned with the Platform spec.
+- WP7: `shapediver-setup`. WP8: version check for Grasshopper plugin 1.33–1.34.
+- WP9: eval runners for Claude and Codex, Antigravity stub, routing cases with act/build pairs.
+- WP10: Codex reads `.agents/plugins/marketplace.json` and lists one ShapeDiver entry; `claude plugin eval` reads cases only below the plugin folder.
+- WP11: automated install smoke checks (Claude Code: 11 skills, no hooks; Codex CLI: one entry); manual matrix written, not yet run.
+- WP12, WP13: plugin README, PRIVACY, MIT licence, dashboard tab content.
+
+Open:
+
+- Routing evals have not run: the command-line `claude` and `codex` on the build machine were not logged in for scripted runs. Run `npm run eval:claude` and `npm run eval:codex` with a logged-in client.
+- Antigravity, Grok Build and Vibe facts: their CLIs are not installed here.
+- claude.ai Customize > Plugins install and the manual matrix on Windows and macOS.
+- Real logo and icon (placeholders fail `npm run release-check`).
+- WP14 release: not started (needs signing, the PR plan and the visibility change).
