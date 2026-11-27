@@ -76,6 +76,7 @@ ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketpl
 ## 9. Open questions
 
 - [x] Which marketplace file does Codex use when both `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json` exist? → Codex CLI 0.169.0, checked 2026-11-26 with an isolated `CODEX_HOME`: `codex plugin marketplace add <local checkout>` reads `.agents/plugins/marketplace.json`, `codex plugin list` shows exactly one `shapediver@shapediver` entry, and `codex plugin add` installs it. The ChatGPT desktop app is still to check in the install matrix (WP11).
+- [x] Can the Codex routing evals run without a ChatGPT or OpenAI login? → Yes. Codex CLI 0.169.0, checked 2026-11-27: with an isolated `CODEX_HOME` whose `config.toml` sets an OpenRouter model provider (`wire_api = "responses"`, model `openai/gpt-6.1-sol`, key from `OPENROUTER_API_KEY`), `codex exec --json` runs, reads skills with `cat <path>/SKILL.md` and reports token usage. `npm run eval:codex -- --provider openrouter` does this; the recorded run is a test fixture.
 - [ ] Exact OAuth callback URL, and whether CIMD works with the platform's authorization server.
 - [ ] Does ChatGPT render the same MCP App as Claude for `show_model`?
 - [ ] Does `codex plugin marketplace add mcneel/RhinoAI` work?

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { estimateCostUsd, parseCodexEvents, skillsIn, skillsReadBy } from "../src/codex-events.ts";
 
@@ -84,4 +85,13 @@ test("parseCodexEvents reports the last error when the turn never completes", ()
 test("estimateCostUsd prices uncached, cached and output tokens", () => {
   const cost = estimateCostUsd({ inputTokens: 1_000_000, cachedInputTokens: 400_000, outputTokens: 100_000 }, { input: 2, cachedInput: 1, output: 10 });
   assert.equal(cost, 0.6 * 2 + 0.4 * 1 + 0.1 * 10);
+});
+
+test("a recorded Codex 0.169 run (OpenRouter, routing-001) reads the router, then setup and its Codex reference", () => {
+  const stdout = readFileSync(new URL("./fixtures/codex-0.169-openrouter-routing-001.jsonl", import.meta.url), "utf8");
+  const run = parseCodexEvents(stdout, ["shapediver-router", "shapediver-setup", "shapediver-viewer"]);
+  assert.deepEqual(run.used, ["shapediver-router", "shapediver-setup"]);
+  assert.equal(run.completed, true);
+  assert.equal(run.error, undefined);
+  assert.deepEqual(run.usage, { inputTokens: 74248, cachedInputTokens: 52213, outputTokens: 443 });
 });

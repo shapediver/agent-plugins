@@ -18,6 +18,7 @@ Evals run locally on a developer machine with the developer's own client logins,
 npm ci
 npm run eval:claude                                  # all cases, Claude Code
 npm run eval:codex -- --case embed --limit 1         # one case, Codex CLI
+npm run eval:codex -- --provider openrouter          # Codex CLI with an OpenRouter key instead of a login
 npm run eval:claude -- --source routing --max-cost-usd 2
 npm run eval:antigravity                             # stub: manual check for now
 ```
@@ -31,6 +32,7 @@ npm run eval:antigravity                             # stub: manual check for no
 | `--source all\|routing\|queries` | Which case files to use, default all |
 | `--cases <file>` | Another routing cases file |
 | `--model <model>` | Model passed to the client |
+| `--provider openrouter` | Codex only: use OpenRouter instead of a ChatGPT or OpenAI login (see below) |
 | `--json` | Print the JSON summary instead of Markdown |
 | `--keep-temp` | Keep the temporary workspace (converted cases, Codex event logs) |
 | `--baseline` | Claude only: add the no-plugin baseline arm |
@@ -39,6 +41,14 @@ Per client:
 
 - **Claude** (`tools/evals/src/claude.ts`): `claude plugin eval` reads cases only from a relative folder inside the plugin, and eval files must not ship in the package. Each run therefore copies `plugins/shapediver/` to a temporary folder, writes one `case.yaml` per case into its `evals/`, and runs `claude plugin eval` on the copy with one arm (`--ablation none`). The grader is `tool_used` on the Skill tool. The cost cap is Claude's own `--max-cost-usd` (list-price estimate).
 - **Codex** (`tools/evals/src/codex.ts`): uses a temporary `CODEX_HOME`, adds this checkout as a marketplace, installs `shapediver@shapediver`, then runs `codex exec --json` per case in an empty, read-only working folder. A skill counts as used when a command reads its `SKILL.md`. Login: `~/.codex/auth.json` is copied into the temporary home when it exists; with a login in the system keychain, set `CODEX_API_KEY`. The cost cap is an estimate from token usage at deliberately high assumed prices.
+
+  Without a ChatGPT or OpenAI login, `--provider openrouter` writes OpenRouter into the temporary home's `config.toml` (Responses API, model `openai/gpt-6.1-sol`, Codex's default family; `--model` picks another OpenRouter model). Codex reads the key from `OPENROUTER_API_KEY` at request time; the key is never written to a file or put on the command line. Set the variable yourself, for example from 1Password with an env file that holds only the item reference:
+
+  ```bash
+  # openrouter.env, outside the repository:
+  # OPENROUTER_API_KEY="op://<vault>/<item>/<field>"
+  op run --env-file=openrouter.env -- npm run eval:codex -- --provider openrouter
+  ```
 - **Antigravity** (`tools/evals/src/antigravity.ts`): a stub until a non-interactive `agy` run is verified. Use the manual routing check in [docs/testing/m0-install-matrix.md](../docs/testing/m0-install-matrix.md).
 
 ## Thresholds and results

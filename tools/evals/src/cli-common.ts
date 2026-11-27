@@ -21,6 +21,8 @@ export interface RunOptions {
   casesFile?: string;
   /** Model override for the client. */
   model?: string;
+  /** Codex only: model provider instead of a ChatGPT or OpenAI login (see codex-provider.ts). */
+  provider?: string;
   keepTemp: boolean;
   /** Claude only: add the no-plugin baseline arm (--ablation with-without). */
   baseline: boolean;
@@ -35,6 +37,7 @@ export const COMMON_USAGE = `Options:
   --source <s>            all | routing | queries (default all)
   --cases <file>          routing cases file (default evals/routing/cases.json)
   --model <model>         model passed to the client
+  --provider <name>       Codex only: model provider instead of a login (openrouter)
   --json                  print the JSON summary instead of Markdown
   --keep-temp             keep the temporary workspace
   --baseline              Claude only: also run the no-plugin baseline arm
@@ -61,6 +64,7 @@ export function parseRunOptions(argv: readonly string[]): RunOptions {
       source: { type: "string" },
       cases: { type: "string" },
       model: { type: "string" },
+      provider: { type: "string" },
       json: { type: "boolean", default: false },
       "keep-temp": { type: "boolean", default: false },
       baseline: { type: "boolean", default: false },
@@ -86,6 +90,7 @@ export function parseRunOptions(argv: readonly string[]): RunOptions {
   if (values.limit !== undefined) options.limit = positiveNumber("limit", values.limit, 0, true);
   if (values.cases !== undefined) options.casesFile = isAbsolute(values.cases) ? values.cases : resolve(values.cases);
   if (values.model !== undefined) options.model = values.model;
+  if (values.provider !== undefined) options.provider = values.provider;
   return options;
 }
 

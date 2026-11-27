@@ -20,9 +20,10 @@
 // command_execution item with exit code 0 runs a file-reading command (cat, sed,
 // head, ...) whose command (not its output) names `skills/<skill>/SKILL.md`.
 // Listing a path, a failed read, a write or an item that only started does not count.
-// Not yet observed against a logged-in Codex (no login on the machine that
-// wrote this); recheck with `--keep-temp` and the saved events when it is, and
-// add the saved events as a fixture.
+// Observed on 2026-11-27 with Codex 0.169 through OpenRouter (openai/gpt-6.1-sol):
+// skills are read with `/bin/zsh -lc 'cat <path>/SKILL.md'`; usage also carries
+// cache_write_input_tokens and reasoning_output_tokens, which the estimate leaves
+// out. The run is kept as test/fixtures/codex-0.169-openrouter-routing-001.jsonl.
 
 export interface CodexUsage {
   inputTokens: number;

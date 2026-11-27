@@ -4,7 +4,9 @@
 // developer's own Codex configuration, plugins and history are not touched:
 //   1. copy only ~/.codex/auth.json into it when that file exists (file-based
 //      login); its contents are never read, printed or logged. With a login
-//      kept in the system keychain, set CODEX_API_KEY instead;
+//      kept in the system keychain, set CODEX_API_KEY instead. With
+//      `--provider openrouter`, write that provider into its config.toml
+//      instead; the key stays in OPENROUTER_API_KEY (see codex-provider.ts);
 //   2. `codex plugin marketplace add <repo>` and `codex plugin add shapediver@shapediver`;
 //   3. per case and run: `codex exec --json` in an empty working directory,
 //      read-only sandbox, ephemeral session; the skill used is read from the
@@ -19,6 +21,7 @@ import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { filterCases, isCorrect, loadCases, pluginSkills } from "./cases.ts";
 import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli } from "./cli-common.ts";
 import { estimateCostUsd, parseCodexEvents } from "./codex-events.ts";
+import { providerConfigToml, providerFor } from "./codex-provider.ts";
 import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
 
 const CLIENT = "codex";
@@ -40,6 +43,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
   if (options.baseline) console.error("codex: --baseline is not supported; running with the plugin only");
+  const provider = options.provider === undefined ? undefined : providerFor(options.provider);
+  if (provider !== undefined && !process.env[provider.envKey]) {
+    console.error(`codex: --provider ${provider.id} needs ${provider.envKey} in your environment (never on the command line)`);
+    return 2;
+  }
   const known = pluginSkills(join(REPO_ROOT, PLUGIN_DIR));
   const loadOptions: Parameters<typeof loadCases>[0] = { root: REPO_ROOT, source: options.source, warn: (message) => console.error(message) };
   if (options.casesFile !== undefined) loadOptions.routingFile = options.casesFile;
@@ -53,16 +61,18 @@ export async function main(argv: readonly string[]): Promise<number> {
   try {
     const home = join(temp, "codex-home");
     mkdirSync(home);
-    const auth = join(homedir(), ".codex", "auth.json");
-    if (existsSync(auth)) copyFileSync(auth, join(home, "auth.json"));
     const env = { ...process.env, CODEX_HOME: home };
-
-    const login = codex(["login", "status"], { env });
-    if (login.status !== 0 || /not logged in/i.test(login.stdout + login.stderr)) {
-      if (process.env.CODEX_API_KEY === undefined) {
+    if (provider !== undefined) {
+      writeFileSync(join(home, "config.toml"), providerConfigToml(provider, options.model));
+      console.error(`codex: model provider ${provider.name}, model ${options.model ?? provider.defaultModel}`);
+    } else {
+      const auth = join(homedir(), ".codex", "auth.json");
+      if (existsSync(auth)) copyFileSync(auth, join(home, "auth.json"));
+      const login = codex(["login", "status"], { env });
+      if ((login.status !== 0 || /not logged in/i.test(login.stdout + login.stderr)) && process.env.CODEX_API_KEY === undefined) {
         console.error(
-          "codex: not logged in inside the isolated CODEX_HOME. Either log in with file-based credentials " +
-            "(~/.codex/auth.json, copied for the run) or set CODEX_API_KEY in your environment.",
+          "codex: not logged in inside the isolated CODEX_HOME. Log in with file-based credentials " +
+            "(~/.codex/auth.json, copied for the run), set CODEX_API_KEY in your environment, or use --provider openrouter.",
         );
         return 2;
       }

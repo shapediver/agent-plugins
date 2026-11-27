@@ -21,6 +21,7 @@ const EVAL_DIR = "evals";
 
 export async function main(argv: readonly string[]): Promise<number> {
   const options = parseRunOptions(argv);
+  if (options.provider !== undefined) throw new Error("--provider is for the Codex runner only");
   if (options.help) {
     console.log(`usage: npm run eval:claude -- [options]\n\n${COMMON_USAGE}`);
     return 0;
