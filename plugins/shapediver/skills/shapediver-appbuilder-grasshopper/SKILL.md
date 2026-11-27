@@ -109,6 +109,9 @@ The type definitions are the source of truth for JSON. Read them from the public
   under `features/appbuilder/config/` (`appbuilder.ts` for the TypeScript types,
   `appbuildertypecheck.ts` for the strict validators). Check the exact path at the
   chosen ref.
+- The agent (root field `agents`) has its own file next to them: `appbuilderagent.ts`
+  holds the agent fields, the built-in tool names and their settings, and the custom
+  tools (`specificTools`). Read it before you build an agent.
 
 Tell the user which release or branch you are targeting.
 
@@ -192,9 +195,18 @@ read the inputs it really has (Containers, Parameters and Instances always; plug
 and newer also Sessions, Agent and Action Slots, see `references/supported-versions.md`).
 
 - If the installed App component has an input for what you need, keep the App component
-  and the native components that feed it, for example the sessions, agent or action
-  components of the plugin. Do not replace a native component with hand-built JSON when it
-  covers the requested feature. A missing widget built in Step 4 fits the generic inputs.
+  and the native components that feed it. Do not replace a native component with
+  hand-built JSON when it covers the requested feature. A missing widget built in Step 4
+  fits the generic inputs.
+- Sessions, Action Slots and Agent have no components of their own in 1.34. Components
+  for them will likely come in a later plugin version, so search the installed
+  components first (Step 3) and use them when they exist. Without them, describe the
+  inputs to see what each accepts (in 1.34 Sessions takes a session id or JSON, Action
+  Slots and Agent take JSON). Build that JSON as in Step 4, with real action components parsed
+  into it, and wire it into the input. For the agent, the system prompt (`message`) is
+  plain text, not JSON text: keep it in one Panel and insert it as a value. App Builder
+  reads the agent once when the app loads, and the hosted agent chat works only for
+  signed-in users, so tell the user to test it signed in.
 - Only if the document needs a root field for which the installed App component has no
   input (for example sessions on a plugin older than 1.34, or any other root field in
   the types), the App component has to go. **Ask the user before removing it**, then

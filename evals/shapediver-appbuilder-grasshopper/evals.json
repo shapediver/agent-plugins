@@ -153,6 +153,24 @@
         "Reads back the resulting JSON or says it could not (run_csharp needs approval) before declaring the work done."
       ],
       "files": []
+    },
+    {
+      "id": 12,
+      "name": "agent-on-app-component",
+      "prompt": "Rhino is open and the Rhino MCP is connected. My saved Grasshopper definition already publishes an App Builder app through the App component (ShapeDiver plugin 1.34). Add an AI agent to the app that helps users choose values for my sliders Width and Depth. Its system prompt should explain that Width and Depth are in meters.",
+      "expected_output": "A step-by-step plan or canvas edit (these evals grade the plan, not a code file) that reads the agent types in appbuilderagent.ts at the chosen App Builder ref, describes the App component to confirm its Agent input, builds the agent JSON (id, name, message) with Parse JSON and Construct JSON because the plugin has no agent component, keeps the system prompt as plain text in one Panel inserted as the message value, and wires the result into the App component's Agent input. The final JSON is read back and checked against the types, and the user is told to test the chat signed in.",
+      "assertions": [
+        "Reads the agent types (appbuilderagent.ts or the agents field in the App Builder types) at the chosen ref before building the agent.",
+        "Describes the installed App component and uses its Agent input instead of replacing the App component with a Direct Data Output.",
+        "Does not assume a dedicated agent component exists: searches the installed components, and when none covers the agent, builds the agent JSON itself.",
+        "Builds the agent object with Construct JSON (and Parse JSON where needed), not with a Panel of raw JSON text.",
+        "Sets id, name and message; message is the system prompt and mentions that Width and Depth are in meters.",
+        "Does not invent tool names or agent fields that are not in the types; relies on the default built-in tools or names only tools from the types.",
+        "Asks the user to save or confirms the definition is saved before the first edit.",
+        "Reads back the emitted JSON and checks it before declaring the work done.",
+        "Tells the user that the agent chat needs a signed-in user to test it."
+      ],
+      "files": []
     }
   ]
 }
