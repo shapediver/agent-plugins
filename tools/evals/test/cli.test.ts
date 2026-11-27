@@ -19,6 +19,8 @@ test("run options parse values and reject bad ones", () => {
   assert.throws(() => parseRunOptions(["--limit", "1.5"]), /positive integer/);
   assert.throws(() => parseRunOptions(["--source", "x"]), /--source/);
   assert.throws(() => parseRunOptions(["--unknown"]));
+  assert.equal(parseRunOptions(["--concurrency", "4"]).concurrency, 4);
+  assert.throws(() => parseRunOptions(["--concurrency", "9"]), /1-8/);
 });
 
 test("the Antigravity runner is a stub pointing at the manual check", () => {

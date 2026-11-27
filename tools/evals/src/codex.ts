@@ -43,6 +43,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
   if (options.baseline) console.error("codex: --baseline is not supported; running with the plugin only");
+  if (options.concurrency !== undefined) throw new Error("--concurrency is for the Claude runner only");
   const provider = options.provider === undefined ? undefined : providerFor(options.provider);
   if (provider !== undefined && !process.env[provider.envKey]) {
     console.error(`codex: --provider ${provider.id} needs ${provider.envKey} in your environment (never on the command line)`);

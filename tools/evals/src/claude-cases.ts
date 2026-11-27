@@ -104,7 +104,9 @@ export function caseYamlObject(routingCase: RoutingCase, options: CaseYamlOption
     execution: {
       prompt: routingCase.query,
       allowed_tools: [...ALLOWED_TOOLS],
-      max_turns: options.maxTurns ?? 4,
+      // Router, skill, a reference or two and the answer: 4 turns cut build answers short
+      // after the route was already taken (first full run, 2026-11-27).
+      max_turns: options.maxTurns ?? 8,
       timeout_seconds: options.timeoutSeconds ?? 240,
     },
     graders: gradersFor(routingCase, options.knownSkills),

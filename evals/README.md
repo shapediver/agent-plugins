@@ -32,6 +32,7 @@ npm run eval:antigravity                             # stub: manual check for no
 | `--source all\|routing\|queries` | Which case files to use, default all |
 | `--cases <file>` | Another routing cases file |
 | `--model <model>` | Model passed to the client |
+| `--concurrency <n>` | Claude only: cases run at once, 1-8 (default 1); same cost, shorter run |
 | `--provider openrouter` | Codex only: use OpenRouter instead of a ChatGPT or OpenAI login (see below) |
 | `--json` | Print the JSON summary instead of Markdown |
 | `--keep-temp` | Keep the temporary workspace (converted cases, Codex event logs) |

@@ -65,7 +65,10 @@ export async function main(argv: readonly string[]): Promise<number> {
       "--trust-plugin",
     ];
     if (options.model !== undefined) args.push("--model", options.model);
-    console.error(`claude: ${cases.length} case(s), ${options.runs} run(s) each, cost cap $${options.maxCostUsd}`);
+    if (options.concurrency !== undefined) args.push("--concurrency", String(options.concurrency));
+    console.error(
+      `claude: ${cases.length} case(s), ${options.runs} run(s) each, model ${options.model ?? "account default"}, cost cap $${options.maxCostUsd}`,
+    );
     const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "inherit", "inherit"] });
     if (child.error !== undefined) throw new Error(`could not start claude: ${child.error.message}`);
     if (!existsSync(reportFile)) {

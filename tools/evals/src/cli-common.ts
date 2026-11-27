@@ -21,6 +21,8 @@ export interface RunOptions {
   casesFile?: string;
   /** Model override for the client. */
   model?: string;
+  /** Claude only: agent runs at once (claude plugin eval --concurrency, 1-8). */
+  concurrency?: number;
   /** Codex only: model provider instead of a ChatGPT or OpenAI login (see codex-provider.ts). */
   provider?: string;
   keepTemp: boolean;
@@ -37,6 +39,7 @@ export const COMMON_USAGE = `Options:
   --source <s>            all | routing | queries (default all)
   --cases <file>          routing cases file (default evals/routing/cases.json)
   --model <model>         model passed to the client
+  --concurrency <n>       Claude only: cases run at once, 1-8 (default 1)
   --provider <name>       Codex only: model provider instead of a login (openrouter)
   --json                  print the JSON summary instead of Markdown
   --keep-temp             keep the temporary workspace
@@ -65,6 +68,7 @@ export function parseRunOptions(argv: readonly string[]): RunOptions {
       cases: { type: "string" },
       model: { type: "string" },
       provider: { type: "string" },
+      concurrency: { type: "string" },
       json: { type: "boolean", default: false },
       "keep-temp": { type: "boolean", default: false },
       baseline: { type: "boolean", default: false },
@@ -91,6 +95,11 @@ export function parseRunOptions(argv: readonly string[]): RunOptions {
   if (values.cases !== undefined) options.casesFile = isAbsolute(values.cases) ? values.cases : resolve(values.cases);
   if (values.model !== undefined) options.model = values.model;
   if (values.provider !== undefined) options.provider = values.provider;
+  if (values.concurrency !== undefined) {
+    const concurrency = positiveNumber("concurrency", values.concurrency, 1, true);
+    if (concurrency > 8) throw new Error(`--concurrency must be 1-8, got ${values.concurrency}`);
+    options.concurrency = concurrency;
+  }
   return options;
 }
 
