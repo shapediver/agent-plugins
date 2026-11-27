@@ -11,8 +11,10 @@ import {
   ANSWER_NOTE,
   assertionGrader,
   assertionResults,
+  brokenBatch,
   loadTaskCases,
   openedSkills,
+  progressLine,
   scoreTasks,
   TASK_TOOLS,
   type TaskOutcome,
@@ -137,4 +139,17 @@ test("eval:tasks:claude prints help and rejects a plugin folder without skills",
   const empty = mkdtempSync(join(tmpdir(), "tasks-test-"));
   writeJson(empty, "plugin.json", {});
   await assert.rejects(main(["--plugin-dir", empty]), /no skills\/ folder/);
+});
+
+test("progress lines and the broken-batch rule", () => {
+  const ok: TaskOutcome = { id: "task-a", skill: "a", requested: 1, trials: 1, passed: 1, assertionsPassed: 4, assertionsJudged: 4 };
+  const failed: TaskOutcome = { id: "task-b", skill: "a", requested: 1, trials: 1, passed: 0, assertionsPassed: 3, assertionsJudged: 4 };
+  const errored: TaskOutcome = { id: "task-c", skill: "a", requested: 1, trials: 0, passed: 0, error: "timed out after 600s" };
+  assert.equal(progressLine(ok), "  pass  task-a  4/4 assertions");
+  assert.equal(progressLine(failed), "  fail  task-b  3/4 assertions");
+  assert.equal(progressLine(errored), "  ERROR task-c  no assertion judged  (timed out after 600s)");
+  assert.equal(brokenBatch([ok, failed, errored]), undefined);
+  assert.match(brokenBatch([ok, errored, errored]) ?? "", /2 of 3 cases errored/);
+  const unjudged = { ...failed, assertionsPassed: 0, assertionsJudged: 0 };
+  assert.match(brokenBatch([unjudged, unjudged]) ?? "", /no assertion was judged/);
 });

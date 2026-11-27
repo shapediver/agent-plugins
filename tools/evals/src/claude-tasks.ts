@@ -2,6 +2,11 @@
 //
 // Same workspace approach as claude.ts: a temporary copy of the plugin with the converted
 // cases in its evals/ folder, because `claude plugin eval` reads cases only from there.
+//
+// `claude plugin eval` prints nothing until it is done, so cases run in batches (default 8,
+// `--batch-size`): after each batch one line per case shows its result, and the run stops
+// early when a batch looks broken (most runs errored, or no assertion could be judged), so a
+// setup problem costs one batch, not the whole run.
 
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync } from "node:fs";
@@ -15,7 +20,9 @@ import { today } from "./score.ts";
 import {
   assertionGrader,
   assertionResults,
+  brokenBatch,
   loadTaskCases,
+  progressLine,
   type TaskCase,
   type TaskOutcome,
   type TaskSummary,
@@ -44,6 +51,7 @@ Options:
   --model <model>         model passed to claude
   --judge-model <model>   model of the judge (claude plugin eval default: haiku)
   --concurrency <n>       cases run at once, 1-8 (default 1); same cost, shorter run
+  --batch-size <n>        cases per claude plugin eval call (default 8); results print after each
   --json                  print the JSON summary instead of Markdown
   --keep-temp             keep the temporary workspace
   -h, --help              this help
@@ -99,6 +107,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       model: { type: "string" },
       "judge-model": { type: "string" },
       concurrency: { type: "string" },
+      "batch-size": { type: "string" },
       json: { type: "boolean", default: false },
       "keep-temp": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
@@ -114,6 +123,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const maxCost = positive("max-cost-usd", values["max-cost-usd"], 10, false);
   const concurrency = values.concurrency === undefined ? undefined : positive("concurrency", values.concurrency, 1, true);
   if (concurrency !== undefined && concurrency > 8) throw new Error(`--concurrency must be 1-8, got ${values.concurrency}`);
+  const batchSize = positive("batch-size", values["batch-size"], 8, true);
   const pluginSource = values["plugin-dir"] === undefined ? join(REPO_ROOT, PLUGIN_DIR) : absolute(values["plugin-dir"]);
   if (!existsSync(join(pluginSource, "skills"))) throw new Error(`no skills/ folder in ${pluginSource}`);
   const compared = values.compare === undefined ? undefined : (readJsonFile(absolute(values.compare)) as TaskSummary);
@@ -128,48 +138,114 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
 
+  console.error(
+    `claude: ${cases.length} task case(s) in batches of ${batchSize}, ${runs} run(s) each, model ${values.model ?? "account default"}, ` +
+      `judge ${values["judge-model"] ?? "haiku"}, cost cap $${maxCost}`,
+  );
+  const withOutcomes: TaskOutcome[] = [];
+  const withoutOutcomes: TaskOutcome[] = [];
+  let costUsd = 0;
+  let partialReason: string | undefined;
+  for (let start = 0; start < cases.length && partialReason === undefined; start += batchSize) {
+    const batch = cases.slice(start, start + batchSize);
+    const budget = maxCost - costUsd;
+    if (budget <= 0) {
+      partialReason = "cost_ceiling";
+      break;
+    }
+    const result = runBatch(batch, {
+      pluginSource,
+      runs,
+      budget,
+      baseline: values.baseline,
+      model: values.model,
+      judgeModel: values["judge-model"],
+      concurrency,
+      keepTemp: values["keep-temp"],
+    });
+    if (typeof result === "string") {
+      partialReason = result;
+      break;
+    }
+    withOutcomes.push(...result.with);
+    if (result.without !== undefined) withoutOutcomes.push(...result.without);
+    costUsd += result.costUsd;
+    for (const outcome of result.with) console.error(progressLine(outcome));
+    console.error(`  batch ${start / batchSize + 1}: ${start + batch.length} of ${cases.length} cases done, cost so far $${costUsd.toFixed(2)}`);
+    if (result.partialReason !== undefined) partialReason = result.partialReason;
+    else partialReason = brokenBatch(result.with);
+  }
+  if (partialReason !== undefined) console.error(`claude: stopped early: ${partialReason}`);
+
+  const done = new Set(withOutcomes.map((outcome) => outcome.id));
+  const notRun = cases.filter((taskCase) => !done.has(taskCase.id)).map((taskCase): TaskOutcome => ({
+    id: taskCase.id,
+    skill: taskCase.skill,
+    requested: runs,
+    trials: 0,
+    passed: 0,
+    error: "not run",
+  }));
+  const options: Parameters<typeof scoreTasks>[1] = { client: CLIENT, date: today(), partial: partialReason !== undefined, costUsd };
+  if (partialReason !== undefined) options.partialReason = partialReason;
+  if (values["plugin-dir"] !== undefined) options.pluginDir = pluginSource;
+  if (values.baseline) options.without = withoutOutcomes;
+  if (compared !== undefined) options.baseline = compared;
+  const summary = scoreTasks([...withOutcomes, ...notRun], options);
+  const file = writeTaskSummary(REPO_ROOT, summary);
+  if (values.json) process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+  else process.stdout.write(`${tasksToMarkdown(summary)}\nResults: ${file}\n`);
+  if (summary.partial) return 2;
+  return summary.pass ? 0 : 1;
+}
+
+interface BatchOptions {
+  pluginSource: string;
+  runs: number;
+  budget: number;
+  baseline: boolean;
+  model: string | undefined;
+  judgeModel: string | undefined;
+  concurrency: number | undefined;
+  keepTemp: boolean;
+}
+
+/** Runs one batch through `claude plugin eval`. Returns its outcomes, or why it could not run. */
+function runBatch(
+  batch: readonly TaskCase[],
+  options: BatchOptions,
+): { with: TaskOutcome[]; without?: TaskOutcome[]; costUsd: number; partialReason?: string } | string {
   const temp = makeTempDir("shapediver-claude-tasks");
   try {
     const plugin = join(temp, "shapediver");
-    cpSync(pluginSource, plugin, { recursive: true });
-    writeTaskCases(join(plugin, EVAL_DIR), cases, { runs });
+    cpSync(options.pluginSource, plugin, { recursive: true });
+    writeTaskCases(join(plugin, EVAL_DIR), batch, { runs: options.runs });
     const reportFile = join(temp, "report.json");
     const outputDir = join(temp, "output");
     mkdirSync(outputDir);
-    const args = ["plugin", "eval", plugin, "--eval-dir", EVAL_DIR, "--ablation", values.baseline ? "with-without" : "none"];
-    args.push("--runs", String(runs), "--max-cost-usd", String(maxCost), "--json", reportFile, "--output-dir", outputDir, "--no-publish", "--trust-plugin");
-    if (values.model !== undefined) args.push("--model", values.model);
-    if (values["judge-model"] !== undefined) args.push("--judge-model", values["judge-model"]);
-    if (concurrency !== undefined) args.push("--concurrency", String(concurrency));
-    console.error(
-      `claude: ${cases.length} task case(s), ${runs} run(s) each, model ${values.model ?? "account default"}, ` +
-        `judge ${values["judge-model"] ?? "haiku"}, cost cap $${maxCost}`,
-    );
-    const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "inherit", "inherit"] });
+    const args = ["plugin", "eval", plugin, "--eval-dir", EVAL_DIR, "--ablation", options.baseline ? "with-without" : "none"];
+    args.push("--runs", String(options.runs), "--max-cost-usd", options.budget.toFixed(2), "--json", reportFile, "--output-dir", outputDir, "--no-publish", "--trust-plugin");
+    if (options.model !== undefined) args.push("--model", options.model);
+    if (options.judgeModel !== undefined) args.push("--judge-model", options.judgeModel);
+    if (options.concurrency !== undefined) args.push("--concurrency", String(options.concurrency));
+    // The eval prints its own report path and summary; only our per-case lines matter here.
+    const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "ignore", "inherit"] });
     if (child.error !== undefined) throw new Error(`could not start claude: ${child.error.message}`);
-    if (!existsSync(reportFile)) {
-      console.error(`claude plugin eval exited with ${child.status} and wrote no report`);
-      return 2;
-    }
+    if (!existsSync(reportFile)) return `claude plugin eval exited with ${child.status ?? child.signal} and wrote no report`;
     const report = readJsonFile(reportFile);
-    const names = new Map(cases.map((taskCase) => [taskCase.id, taskCase.assertions.map((_, index) => assertionGrader(index))]));
+    const names = new Map(batch.map((taskCase) => [taskCase.id, taskCase.assertions.map((_, index) => assertionGrader(index))]));
     const withArm = parseClaudeReport(report, names, "with");
     const stopped = child.status === null || ![0, 1].includes(child.status);
-    const options: Parameters<typeof scoreTasks>[1] = { client: CLIENT, date: today(), partial: withArm.partial || stopped };
-    if (withArm.partialReason !== undefined) options.partialReason = withArm.partialReason;
-    else if (stopped) options.partialReason = `claude plugin eval exited with ${child.status ?? child.signal}`;
-    if (withArm.costUsd !== undefined) options.costUsd = withArm.costUsd;
-    if (values["plugin-dir"] !== undefined) options.pluginDir = pluginSource;
-    if (values.baseline) options.without = outcomes(cases, parseClaudeReport(report, names, "without"), runs, report, "without");
-    if (compared !== undefined) options.baseline = compared;
-    const summary = scoreTasks(outcomes(cases, withArm, runs, report, "with"), options);
-    const file = writeTaskSummary(REPO_ROOT, summary);
-    if (values.json) process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
-    else process.stdout.write(`${tasksToMarkdown(summary)}\nResults: ${file}\n`);
-    if (summary.partial) return 2;
-    return summary.pass ? 0 : 1;
+    const result: { with: TaskOutcome[]; without?: TaskOutcome[]; costUsd: number; partialReason?: string } = {
+      with: outcomes(batch, withArm, options.runs, report, "with"),
+      costUsd: withArm.costUsd ?? 0,
+    };
+    if (options.baseline) result.without = outcomes(batch, parseClaudeReport(report, names, "without"), options.runs, report, "without");
+    if (withArm.partialReason !== undefined) result.partialReason = withArm.partialReason;
+    else if (stopped) result.partialReason = `claude plugin eval exited with ${child.status ?? child.signal}`;
+    return result;
   } finally {
-    removeTempDir(temp, values["keep-temp"]);
+    removeTempDir(temp, options.keepTemp);
   }
 }
 

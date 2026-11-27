@@ -333,6 +333,26 @@ export function assertionResults(
   return { failedAssertions, passed, judged, skipped };
 }
 
+/** One progress line per case: result, share of assertions held, error. */
+export function progressLine(outcome: TaskOutcome): string {
+  const result = isTaskErrored(outcome) ? "ERROR" : outcome.passed === outcome.requested ? "pass " : "fail ";
+  const held = outcome.assertionsJudged ? `${outcome.assertionsPassed ?? 0}/${outcome.assertionsJudged} assertions` : "no assertion judged";
+  const error = outcome.error === undefined ? "" : `  (${outcome.error.replace(/\s+/g, " ").slice(0, 120)})`;
+  return `  ${result} ${outcome.id}  ${held}${error}`;
+}
+
+/**
+ * Why a finished batch looks structurally broken, or undefined: most of its runs errored, or
+ * not a single assertion could be judged. Either way the next batches would fail the same way.
+ */
+export function brokenBatch(outcomes: readonly TaskOutcome[]): string | undefined {
+  if (outcomes.length === 0) return undefined;
+  const errored = outcomes.filter(isTaskErrored).length;
+  if (errored * 2 > outcomes.length) return `broken batch: ${errored} of ${outcomes.length} cases errored`;
+  if (outcomes.every((outcome) => (outcome.assertionsJudged ?? 0) === 0)) return "broken batch: no assertion was judged";
+  return undefined;
+}
+
 /** Writes evals/results/<client>-tasks-<date>.json below `root`; returns the path. */
 export function writeTaskSummary(root: string, summary: TaskSummary): string {
   const dir = join(root, "evals", "results");

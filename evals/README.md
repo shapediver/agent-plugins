@@ -81,6 +81,10 @@ npm run eval:tasks:claude -- --model claude-haiku-5-5 --judge-model claude-haiku
 npm run eval:tasks:claude -- --case viewer-001,router-002 --model claude-haiku-5-5   # several cases
 ```
 
+Cases run in batches of 8 (`--batch-size`): after each batch the runner prints one line per
+case (pass or fail, assertions held, error) and the cost so far, and it stops early when a
+batch looks broken (more than half its cases errored, or no assertion could be judged).
+
 The M0 threshold is "not below the `agent-skills` baseline". Measure that baseline once from
 the skills as imported, then compare every later run against it:
 
