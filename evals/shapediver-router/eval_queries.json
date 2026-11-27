@@ -40,10 +40,6 @@
         "should_trigger": true
     },
     {
-        "query": "use the Rhino MCP to add a ShapeDiver App Builder toolbar to my Grasshopper definition",
-        "should_trigger": true
-    },
-    {
         "query": "List my ShapeDiver models.",
         "should_trigger": true
     },
@@ -60,11 +56,7 @@
         "should_trigger": true
     },
     {
-        "query": "add a Height slider to my App Builder app in my open Grasshopper file",
-        "should_trigger": true
-    },
-    {
-        "query": "write a Node.js script that lists my ShapeDiver models with the Platform SDK",
+        "query": "I want to embed my ShapeDiver model, do I need the Viewer API?",
         "should_trigger": true
     },
     {

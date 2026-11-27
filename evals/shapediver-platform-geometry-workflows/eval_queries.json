@@ -4,15 +4,15 @@
     "should_trigger": true
   },
   {
-    "query": "upload a Grasshopper model to ShapeDiver and publish it once the Geometry Backend check passes",
+    "query": "write Node.js code that uploads a Grasshopper model to ShapeDiver and publishes it once the Geometry Backend check passes",
     "should_trigger": true
   },
   {
-    "query": "request a GB analytics token from ShapeDiver Platform and fetch model runtime statistics",
+    "query": "write code that requests a GB analytics token from the ShapeDiver Platform and fetches model runtime statistics",
     "should_trigger": true
   },
   {
-    "query": "I have a ShapeDiver model slug and need a browser embedding ticket plus strong authorization token",
+    "query": "I have a ShapeDiver model slug; write server code that gets a browser embedding ticket plus a strong authorization token",
     "should_trigger": true
   },
   {

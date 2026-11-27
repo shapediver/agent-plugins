@@ -28,10 +28,6 @@
         "should_trigger": true
     },
     {
-        "query": "I want to embed my ShapeDiver model, do I need the Viewer API?",
-        "should_trigger": true
-    },
-    {
         "query": "I don't know whether to embed, theme or fork the App Builder for my configurator",
         "should_trigger": true
     },

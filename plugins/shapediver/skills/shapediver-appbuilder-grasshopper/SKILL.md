@@ -19,10 +19,11 @@ license: MIT
 
 # ShapeDiver App Builder in Grasshopper
 
-> **Prerequisite:** This skill assumes you have already read and followed the
-> `shapediver-router` skill, which sends requests to edit the open Grasshopper
-> document here directly (or via `shapediver-appbuilder`). If you arrived here
-> directly, stop — read `shapediver-router` first.
+> **Before you start:** This skill edits the App Builder app in the Grasshopper document
+> open in Rhino, through Rhino MCP. If the user wants code or configuration to run
+> themselves, or something in their ShapeDiver account, use `shapediver-router` instead. If
+> it is unclear which skill fits, read `shapediver-router` first. Never ask the user to
+> paste a key, secret or token into the chat.
 
 Follow every rule in this file exactly. Do not improvise or work around any constraint.
 

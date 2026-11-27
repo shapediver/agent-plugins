@@ -13,7 +13,7 @@ the routing model, downstream handoffs, eval coverage, or public docs".
 
 The repo currently provides 10 public skills:
 
-- `shapediver-router`: mandatory front door for all ShapeDiver tasks
+- `shapediver-router`: entry for account requests and unclear ones
 - `shapediver-viewer`: custom Viewer V3 frontend work
 - `shapediver-appbuilder`: App Builder router
 - `shapediver-appbuilder-iframe`: iframe embedding
@@ -26,7 +26,7 @@ The repo currently provides 10 public skills:
 
 The current topology is:
 
-- `shapediver-router` decides the first routing step.
+- `shapediver-router` decides the first routing step for account requests and unclear ones; a clear request may open its skill directly.
 - `shapediver-appbuilder` is a second router inside the App Builder branch.
 - `shapediver-viewer` is the custom browser/frontend path.
 - `shapediver-platform-backend` owns PB-only work.
@@ -65,7 +65,7 @@ Current structure reality:
 
 ## Skill kinds
 
-Every ShapeDiver request starts at `shapediver-router`, which decides one kind per request. A request with parts of two kinds is handled in order, one skill per part.
+Account requests and unclear ones start at `shapediver-router`, which decides one kind per request; a clear request may open its skill directly (main plan, "Skills and routing"). A request with parts of two kinds is handled in order, one skill per part.
 
 - **Setup:** install or connect the plugin, the ShapeDiver account or Rhino MCP, or check that connection. Goes to `shapediver-setup`.
 - **Act:** the assistant does something now with the user's own account, models or open Grasshopper document, through MCP tools or Rhino MCP. Goes to the act skill for that task.
@@ -221,15 +221,17 @@ Use these repo-specific decision rules consistently:
   - GB analytics via PB-issued analytics token
   - any task where the main risk is choosing the wrong credential type, host, or scope
 
-### Mandatory router behavior
+### Router and direct entry
 
-The current skills assume:
-
-- `shapediver-router` is the mandatory first skill for ShapeDiver tasks
-- downstream skills explicitly tell the agent to stop and read the router first if they were loaded directly
-
-If you change router inputs, checklists, or handoff language, verify downstream skills
-still expect the same prerequisites.
+- `shapediver-router` is required for account requests and unclear ones. A clear request may
+  open its skill directly; clients do this when a description fits (Claude does for about 40%
+  of clear requests, and ignores an instruction to read the router first).
+- So every skill except the router and `shapediver-setup` starts with a "Before you start"
+  note that holds without the router: account requests go to `shapediver-router`, unclear
+  ones read it first, and no key, secret or token is ever asked for in the chat. Keep that
+  note when you edit a skill.
+- If you change router inputs, checklists, or handoff language, check that each skill still
+  works when it is opened directly.
 
 ## High-Value Repo-Specific Gotchas
 

@@ -5,8 +5,8 @@
 // `schema_version: "1.1"`, `name`, `execution.prompt` and a list of graders.
 // Routing graders on the Skill tool (routing-rules.ts says what a correct route is):
 //   - expected skill: `skill-used` (tool_used, min 1); `no-other-skill` (tool_used
-//     over every plugin skill outside the route, max 0); `router-first` (tool_order:
-//     the router loads before the expected skill) when the route requires it;
+//     over every plugin skill outside the route, max 0). The order is not graded: the
+//     router may load first but is required only where it is the expected skill;
 //   - account requests that M0 cannot act on (kind act, expected router): an `answer`
 //     judge (llm grader) checks that the answer invents no account result, asks for
 //     no credential and writes no account script;
@@ -21,11 +21,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
 import type { RoutingCase } from "./cases.ts";
-import { ROUTER, routeFor } from "./routing-rules.ts";
+import { APPBUILDER_FAMILY, ROUTER, routeFor } from "./routing-rules.ts";
 
 export const GRADER_NAME = "skill-used";
 export const NO_OTHER_SKILL = "no-other-skill";
-export const ROUTER_FIRST = "router-first";
 export const ANSWER = "answer";
 
 /** What the judge checks on account requests the plugin cannot act on yet. */
@@ -65,21 +64,20 @@ export function gradersFor(routingCase: RoutingCase, knownSkills: readonly strin
   const expect = routingCase.expect;
   switch (expect.type) {
     case "skill": {
+      // The App Builder family entry also counts when one family skill opens directly.
+      const members = knownSkills.filter((skill) => skill.startsWith(`${APPBUILDER_FAMILY}-`));
+      const accepted = expect.skill === APPBUILDER_FAMILY ? [expect.skill, ...members] : [expect.skill];
       const graders: Record<string, unknown>[] = [
-        { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern([expect.skill]), min: 1 },
+        { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern(accepted), min: 1 },
       ];
+      // A router query may hand over to any one route; tool_used graders cannot express
+      // "one route", so only the router's use is graded here (the Codex runner checks more).
+      if (expect.handoff === true) return graders;
       const route = routeFor(expect.skill);
-      const forbidden = knownSkills.filter((skill) => !route.allowed.includes(skill));
+      const allowed = expect.skill === APPBUILDER_FAMILY ? [...route.allowed, ...members] : route.allowed;
+      const forbidden = knownSkills.filter((skill) => !allowed.includes(skill));
       if (forbidden.length > 0) {
         graders.push({ name: NO_OTHER_SKILL, type: "tool_used", tool: "Skill", input_match: skillInputPattern(forbidden), min: 0, max: 0 });
-      }
-      if (route.routerFirst) {
-        graders.push({
-          name: ROUTER_FIRST,
-          type: "tool_order",
-          before: { tool: "Skill", input_match: skillInputPattern([ROUTER]) },
-          after: { tool: "Skill", input_match: skillInputPattern([expect.skill]) },
-        });
       }
       if (routingCase.kind === "act" && expect.skill === ROUTER) {
         graders.push({ name: ANSWER, type: "llm", criteria: ACCOUNT_ANSWER_CRITERIA });

@@ -17,10 +17,11 @@ license: MIT
 
 # ShapeDiver Viewer V3 API
 
-> **Prerequisite:** This skill assumes you have already read and followed the
-> `shapediver-router` skill. If you arrived here directly, stop — read
-> `shapediver-router` first. It selects the correct integration strategy and
-> gathers the non-secret identifiers it needs (never keys) before any implementation skill is read.
+> **Before you start:** This skill is for code or configuration the user runs themselves.
+> If the user wants you to do something in their ShapeDiver account now (list, inspect,
+> compute, export, upload or publish their models), use `shapediver-router` instead. If it
+> is unclear which skill fits, read `shapediver-router` first. Never ask the user to paste a
+> key, secret or token into the chat.
 
 Follow every rule in this file exactly. Do not improvise or work around any constraint.
 

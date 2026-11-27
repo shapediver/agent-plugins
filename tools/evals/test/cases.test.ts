@@ -83,18 +83,45 @@ test("filterCases matches substrings, globs and limits", () => {
   assert.equal(filterCases(cases, "nothing").length, 0);
 });
 
-test("isCorrect accepts only the route: expected skill, router first, nothing else", () => {
-  const known = ["shapediver-router", "shapediver-appbuilder", "shapediver-appbuilder-fork", "shapediver-platform-backend", "shapediver-setup"];
+test("isCorrect accepts only the route: expected skill, router optional, nothing else", () => {
+  const known = [
+    "shapediver-router",
+    "shapediver-appbuilder",
+    "shapediver-appbuilder-fork",
+    "shapediver-platform-backend",
+    "shapediver-geometry-backend",
+    "shapediver-platform-geometry-workflows",
+    "shapediver-setup",
+  ];
   const platform = { type: "skill", skill: "shapediver-platform-backend" } as const;
   assert.equal(isCorrect(platform, ["shapediver-router", "shapediver-platform-backend"], known), true);
-  // An act request that also loads a build skill, or a build skill without the router, fails.
+  // A clear request may open its skill directly; the order is not checked.
+  assert.equal(isCorrect(platform, ["shapediver-platform-backend"], known), true);
+  assert.equal(isCorrect(platform, ["shapediver-platform-backend", "shapediver-router"], known), true);
+  // An act request that also loads a build skill fails, and so does a missing or extra skill.
   assert.equal(isCorrect({ type: "skill", skill: "shapediver-router" }, ["shapediver-router", "shapediver-platform-backend"], known), false);
-  assert.equal(isCorrect(platform, ["shapediver-platform-backend"], known), false);
-  assert.equal(isCorrect(platform, ["shapediver-platform-backend", "shapediver-router"], known), false);
+  assert.equal(isCorrect(platform, ["shapediver-router"], known), false);
+  assert.equal(isCorrect(platform, ["shapediver-platform-backend", "shapediver-geometry-backend"], known), false);
+  // The workflows skill may read both backend skills after it.
+  const workflows = { type: "skill", skill: "shapediver-platform-geometry-workflows" } as const;
+  const parts = ["shapediver-platform-geometry-workflows", "shapediver-platform-backend", "shapediver-geometry-backend"];
+  assert.equal(isCorrect(workflows, ["shapediver-router", ...parts], known), true);
+  assert.equal(isCorrect(workflows, [...parts, "shapediver-setup"], known), false);
   // The App Builder family router may sit in between; setup may open directly.
   const fork = { type: "skill", skill: "shapediver-appbuilder-fork" } as const;
   assert.equal(isCorrect(fork, ["shapediver-router", "shapediver-appbuilder", "shapediver-appbuilder-fork"], known), true);
   assert.equal(isCorrect({ type: "skill", skill: "shapediver-setup" }, ["shapediver-setup"], known), true);
+  // The App Builder family entry also counts when one family skill opens directly, but not two.
+  const family = { type: "skill", skill: "shapediver-appbuilder" } as const;
+  assert.equal(isCorrect(family, ["shapediver-appbuilder-fork"], known), true);
+  assert.equal(isCorrect(family, ["shapediver-router"], known), false);
+  assert.equal(isCorrect(family, ["shapediver-appbuilder-fork", "shapediver-platform-backend"], known), false);
+  // A router query may hand over to one other route, not to two.
+  const router = { type: "skill", skill: "shapediver-router", handoff: true } as const;
+  assert.equal(isCorrect(router, ["shapediver-router", "shapediver-appbuilder", "shapediver-appbuilder-fork"], known), true);
+  assert.equal(isCorrect(router, ["shapediver-router", "shapediver-platform-geometry-workflows", "shapediver-geometry-backend"], known), true);
+  assert.equal(isCorrect(router, ["shapediver-router", "shapediver-platform-backend", "shapediver-setup"], known), false);
+  assert.equal(isCorrect(router, ["shapediver-platform-backend"], known), false);
   // Skills outside the plugin are ignored.
   assert.equal(isCorrect(platform, ["pdf", "shapediver-router", "shapediver-platform-backend"], known), true);
 });

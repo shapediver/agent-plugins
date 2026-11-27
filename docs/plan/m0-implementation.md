@@ -181,7 +181,7 @@ Every skill is reviewed against this checklist; the pull request description rec
 
 - [ ] Kind (entry, setup, act or build) as in the main plan's skill table.
 - [ ] Description: "Use this skill when …", the concrete situations, and "Do NOT use this skill for …; use `<neighbouring skill>`".
-- [ ] Keeps the prerequisite block that sends the agent to `shapediver-router` first.
+- [ ] Keeps the "Before you start" block, which holds without the router: account requests go to `shapediver-router`, unclear ones read it first, no keys in the chat.
 - [ ] Never asks for a key in chat or passes one on a command line; generated code reads the `SHAPEDIVER_*` environment variables.
 - [ ] No helper scripts that install packages; no mention of `get-model-info.js`.
 - [ ] Tools referred to by function.
@@ -338,7 +338,12 @@ Reviews:
 
 Open:
 
-- The full evals have not run yet. Scripted runs work since 2026-11-27: Claude with a logged-in `claude` (one routing case passed, $0.12), Codex through OpenRouter with `--provider openrouter`, because no ChatGPT or OpenAI login is used for Codex here (one case run, about $0.15 estimated). Run `npm run eval:claude`, `npm run eval:codex -- --provider openrouter` and `npm run eval:tasks:claude`, and measure the `agent-skills` task baseline once (`evals/README.md`).
+- Routing evals, 2026-11-27. Claude runs with `--model sonnet` (the account default, Opus, cost $40 for 241 cases); Codex runs through OpenRouter (`--provider openrouter`, `openai/gpt-6.1-sol`), because no ChatGPT or OpenAI login is used for Codex here.
+  - Claude, all 262 cases on Sonnet ($23.78): the right skills in 247; 89 more failed only because the router was skipped. Codex: 103 of 262 cases before the OpenRouter key's monthly limit (99 correct, router first in 98); the runner now stops on such a refusal. On those 103 cases both clients chose the same skills in 99.
+  - Decided: the router is required for account requests and unclear ones, optional for clear requests; the workflows skill may read both backend skills after it (main plan, "Skills and routing"). Every skill's "Before you start" note replaces the ignored "stop, read the router first" note.
+  - Cases fixed: four old backend queries phrased as "do it for me" now ask for code; router queries may hand over to one route, and three clear requests left the router's list; a request expected at `shapediver-appbuilder` may open one App Builder skill directly; "do I need the Viewer API to embed?" moved to the router.
+  - Rerun on Sonnet after these changes ($7.75): all 38 routing cases, 25 of 26 router queries, 12 of 13 workflows queries, the App Builder queries and the rephrased Platform case pass. Still failing: `shapediver-router-005` (Sonnet answered without any skill) and `shapediver-platform-geometry-workflows-003` (8-turn limit).
+  - Not run: the full suite after the note change in every skill (about $24 on Sonnet), the remaining 159 Codex cases (paused; needs a higher OpenRouter limit), and the task-quality evals with the `agent-skills` baseline.
 - Codex's first routing case (`routing-001`, "List my ShapeDiver models") answered correctly but read `shapediver-setup` after the router, because the router's account-request text says "For the exact client, follow `shapediver-setup`". Decided: router only. The router now answers account requests itself and no longer points to `shapediver-setup` for the client timing, which it already states. Rerun on 2026-11-27: `routing-001` and `routing-011` pass in Codex (router only) and `routing-001` in Claude.
 - `shapediver-appbuilder-grasshopper` agent guidance (2026-11-27): in plugin 1.34, Sessions, Action Slots and Agent are App component inputs without components of their own (Jira SS-10343, beta; components likely later). The skill now points to `appbuilderagent.ts`, builds the agent JSON in Step 5 and says the hosted chat needs a signed-in user. New task case 12 (`agent-on-app-component`) has not run: Grasshopper cases need Rhino with Rhino MCP (`--with-rhino`).
 - Antigravity, Grok Build and Vibe facts: their CLIs are not installed here; the Antigravity warning check is written against an assumed report shape.

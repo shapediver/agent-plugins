@@ -16,7 +16,7 @@
     "should_trigger": true
   },
   {
-    "query": "create a Platform API token for a CI integration",
+    "query": "write code that lists the Platform API tokens of my account with the Platform SDK",
     "should_trigger": true
   },
   {

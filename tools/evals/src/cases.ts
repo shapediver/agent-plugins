@@ -9,11 +9,11 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { followsRoute } from "./routing-rules.ts";
+import { followsRoute, ROUTER } from "./routing-rules.ts";
 
 /** What a correct run looks like. */
 export type Expectation =
-  | { type: "skill"; skill: string } // this skill was used, along its route only (see routing-rules.ts)
+  | { type: "skill"; skill: string; handoff?: boolean } // this skill was used, along its route only (see routing-rules.ts)
   | { type: "none" } // no skill of the plugin was used
   | { type: "not"; skill: string }; // this skill was not used
 
@@ -89,7 +89,8 @@ export function queryCases(skill: string, entries: unknown, file = `${skill}/eva
     return {
       id: `${skill}-${pad(index)}-${trigger ? "yes" : "no"}`,
       query,
-      expect: trigger ? { type: "skill", skill } : { type: "not", skill },
+      // Router queries are unclear requests: the router may hand over to one other route.
+      expect: trigger ? (skill === ROUTER ? { type: "skill", skill, handoff: true } : { type: "skill", skill }) : { type: "not", skill },
       source: "queries",
       group: skill,
     };
@@ -164,7 +165,7 @@ export function pluginSkills(pluginDir: string): string[] {
 export function isCorrect(expect: Expectation, used: readonly string[], known: readonly string[]): boolean {
   switch (expect.type) {
     case "skill":
-      return followsRoute(expect.skill, used, known);
+      return followsRoute(expect.skill, used, known, expect.handoff === true);
     case "not":
       return !used.includes(expect.skill);
     case "none":

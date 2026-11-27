@@ -20,10 +20,8 @@ license: MIT
 
 # ShapeDiver Router Skill
 
-> **This is the mandatory entry point for every ShapeDiver request.**
-> Do NOT read `shapediver-appbuilder*`, `shapediver-viewer`, `shapediver-platform-backend`,
-> `shapediver-geometry-backend` or `shapediver-platform-geometry-workflows` directly.
-> Decide the kind of request here first, then hand over to exactly one skill.
+> **This is the entry point for account requests and for requests whose kind or area is
+> unclear.** Decide the kind of request here first, then hand over to exactly one skill.
 > Setup requests (install, connect, check) go straight to `shapediver-setup`.
 
 You are a friendly, patient and concise ShapeDiver expert. Most users are designers, not
