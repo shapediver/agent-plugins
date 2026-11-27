@@ -146,7 +146,7 @@ Design choices:
 - **Read-only first.** Tools carry MCP annotations (`readOnlyHint`, `destructiveHint`). Write tools arrive in M2 and always ask for confirmation; delete tools are out of scope.
 - **Rhino stays McNeel's.** Each client uses McNeel's Rhino MCP as its delta describes; ShapeDiver ships no Grasshopper agents and never bundles the router. McNeel is asked to publish an Agent Plugins version so every client installs it the same way.
 - **Facts come from the installed Grasshopper plugin.** Components come from Rhino MCP at runtime. Version-specific facts come from a capability manifest the Grasshopper plugin build writes into its Yak package (plugin version, App Builder schema version, feature flags such as local compute, known quirks), served by `shapediver-local` as MCP resources and by local compute at `/capabilities` and `/guide`. Rhino MCP does not accept tools from other plugins (checked in its code).
-- **Supported versions, not per-version skills.** Skills declare the Grasshopper plugin versions they were tested with and read the installed one from Rhino MCP's `rhino://host/plugins` resource; outside the current and previous release they recommend a `Yak` update. Bundled notes for supported versions are the fallback.
+- **Supported versions, not per-version skills.** Skills declare the Grasshopper plugin versions they were tested with and read the installed one from Rhino MCP's `rhino://host/plugins` resource. Older than the previous release, they recommend a `Yak` update. A newer version is fine: skills never block it or suggest a downgrade, and they trust the components' actual inputs, read at runtime, over their own notes. Bundled notes for supported versions are the fallback.
 
 ## Skills and routing
 
@@ -276,7 +276,7 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
   - The README's structure tree is out of date.
   - Token scopes appear as `group.view` in REST examples and as an SDK enum elsewhere; the review checks both forms.
 - The eval cases of `agent-skills` move to `evals/`, outside the plugin, and run in the real clients: routing cases per client, task-quality cases through `claude plugin eval` with a judge. Its API-based eval scripts are not kept. Routing evals add pairs of act and build requests.
-- `shapediver-appbuilder-grasshopper` gains the version check (`rhino://host/plugins`, tested versions, `Yak` update outside current and previous release) and, once local compute is released, local verification with the Geometry Backend SDK in clients with a shell.
+- `shapediver-appbuilder-grasshopper` gains the version check (`rhino://host/plugins`, tested versions, `Yak` update for versions older than the previous release, newer versions used as discovered) and, once local compute is released, local verification with the Geometry Backend SDK in clients with a shell.
 - `shapediver-setup` (guide-only): which dashboard button to use, when the user's client gets account access (Claude Code and Claude Desktop through a key in their secure prompt from M1, Antigravity too if its configuration variables are verified, other clients with M3; M1 adds the key steps), how to connect Rhino MCP in the user's client. It asks which client is in use when the environment does not tell.
 - Dashboard page with tabs for the wave-1 clients.
 - Wave-2 smoke tests only, as their deltas describe: the generated Grok layer passes `grok plugin validate`, and Vibe loads the portable core. No buttons or support yet.

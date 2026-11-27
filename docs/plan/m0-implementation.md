@@ -216,7 +216,7 @@ Suggested pull requests: router first, then the three backend skills, then the v
 ### WP8 · Version check in `shapediver-appbuilder-grasshopper`
 
 - Read the installed ShapeDiver Grasshopper plugin version from Rhino MCP's `rhino://host/plugins`.
-- The skill declares the versions it was tested with: 1.34 and 1.33 at the start of M0. The source for new releases is the [plugin release notes](https://help.shapediver.com/doc/plugin-release-notes-1). Outside the current and previous release it recommends a `Yak` update, run only after explicit approval and only in clients with a shell (`Yak` paths in the main plan).
+- The skill declares the versions it was tested with: 1.34 and 1.33 at the start of M0. The source for new releases is the [plugin release notes](https://help.shapediver.com/doc/plugin-release-notes-1). For a version older than the previous release it recommends a `Yak` update, run only after explicit approval and only in clients with a shell (`Yak` paths in the main plan). A newer version is fine: no warning, no downgrade advice; the skill uses the component inputs it discovers at runtime (decision 2026-11-27, review F11).
 - Bundled notes for the supported versions are the fallback when Rhino MCP is not connected.
 - Local verification with local compute waits for the local compute release (M1–M2).
 - Evals for the version check.
