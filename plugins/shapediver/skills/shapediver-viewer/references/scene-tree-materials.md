@@ -34,9 +34,12 @@ SDV.addListener(SDV.EVENTTYPE_OUTPUT.OUTPUT_UPDATED, (e) => {
 
 ### Materials
 
-The viewer supports three material types: `MaterialStandardData` (PBR metalness/roughness,
+Three common glTF/PBR material classes are `MaterialStandardData` (PBR metalness/roughness,
 most common), `MaterialUnlitData` (no lighting), and `MaterialSpecularGlossinessData`
-(specular/glossiness workflow). Assignment patterns are identical for all three.
+(specular/glossiness workflow). The package also exports further classes, for example
+`MaterialGemData`, `MaterialLambertData`, `MaterialPhongData`, `MaterialPointData`,
+`MaterialMultiPointData` and `MaterialBasicLineData`, so this is not an exhaustive list.
+Assignment patterns are the same for all of them.
 
 ```ts
 import { MaterialStandardData, GeometryData } from "@shapediver/viewer";
@@ -202,7 +205,8 @@ animation.startAnimation();
 ### Three.js Integration
 
 ```ts
-import { TreeNode, ThreejsData } from "@shapediver/viewer";
+import { TreeNode, ThreejsData, sceneTree } from "@shapediver/viewer";
+import * as THREE from "three"; // a three version compatible with the Viewer; the CDN bundle has no THREE global
 const threejsNode = new TreeNode();
 threejsNode.data.push(new ThreejsData(new THREE.Object3D()));
 sceneTree.root.addChild(threejsNode);
@@ -210,14 +214,17 @@ sceneTree.root.updateVersion();
 ```
 
 - `viewport.threeJsCoreObjects`: `{ camera, renderer, scene }`.
-- `node.threeJsObject`: `{ [viewportId]: Object3D }` per node.
+- `node.convertedObject`: `{ [viewportId]: unknown }` per node (narrow to the Three.js type
+  you expect). See [threejs-objects.md](threejs-objects.md).
 
 ### glTF Loader
 
 ```ts
-import { DataEngine } from "@shapediver/viewer";
-DataEngine.instance.loadContent({
+import { DataEngine, sceneTree } from "@shapediver/viewer";
+const loaded = await DataEngine.instance.loadContent({
   format: "gltf",
   href: "https://example.com/model.glb",
 });
+sceneTree.root.addChild(loaded); // loadContent only returns the node
+sceneTree.root.updateVersion();
 ```

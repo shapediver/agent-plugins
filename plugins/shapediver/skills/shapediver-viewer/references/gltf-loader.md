@@ -6,14 +6,19 @@ ShapeDiver uses the [glTF format](https://registry.khronos.org/glTF/specs/2.0/gl
 
 ## Loading External glTFs
 
-Use `DataEngine.instance.loadContent()` to load an external glTF or glb file into the scene:
+`DataEngine.instance.loadContent()` loads an external glTF or glb file and **returns a
+`Promise<ITreeNode>`**; it does not insert the node into the scene. Await it, add the node to
+`sceneTree.root` (or another attached parent) and call `updateVersion()`:
 
 ```ts
-const dataEngine: DataEngine = DataEngine.instance;
-dataEngine.loadContent({
+import { DataEngine, sceneTree } from "@shapediver/viewer";
+
+const loaded = await DataEngine.instance.loadContent({
   format: "gltf",
   href: "https://example.com/model.glb",
 });
+sceneTree.root.addChild(loaded);
+sceneTree.root.updateVersion();
 ```
 
 ### CDN Usage
@@ -35,27 +40,20 @@ dataEngine.loadContent({
       modelViewUrl: "PASTE_YOUR_MODEL_VIEW_URL_HERE",
     });
 
-    // Load an external glTF/glb
-    const dataEngine = SDV.DataEngine.instance;
-    dataEngine.loadContent({
+    // Load an external glTF/glb and attach it to the scene
+    const loaded = await SDV.DataEngine.instance.loadContent({
       format: "gltf",
       href: "https://example.com/model.glb",
     });
+    SDV.sceneTree.root.addChild(loaded);
+    SDV.sceneTree.root.updateVersion();
   })();
 </script>
 ```
 
 ### NPM Usage
 
-```ts
-import { DataEngine } from "@shapediver/viewer";
-
-const dataEngine = DataEngine.instance;
-dataEngine.loadContent({
-  format: "gltf",
-  href: "https://example.com/model.glb",
-});
-```
+Same as the example above (`import { DataEngine, sceneTree } from "@shapediver/viewer"`).
 
 ## API Reference
 

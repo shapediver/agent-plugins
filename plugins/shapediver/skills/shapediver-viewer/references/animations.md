@@ -111,8 +111,9 @@ data.startAnimation();
 
 ## Global Access & glTF Animations
 
-Access all active animations via `viewer.animations` (returns an array). You can
-start/pause/stop them and toggle `repeat`. Animations defined in a glTF v2 file are
+Access all active animations via `viewport.animations`, a dictionary keyed by animation id
+(not an array; the help-center page still says array). Iterate with
+`Object.values(viewport.animations)`. You can start/pause/stop them and toggle `repeat`. Animations defined in a glTF v2 file are
 accessible the same way.
 
 ## Additional Examples

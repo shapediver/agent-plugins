@@ -7,7 +7,7 @@ Create the viewport before the session so geometry renders immediately.
 ```ts
 const viewport = await SDV.createViewport({
   id: "vp",
-  canvas: canvasRef.current,
+  canvas: canvasRef.current, // must be an HTMLCanvasElement (narrow getElementById results)
 });
 viewport.close(); // destroys WebGL context
 ```
@@ -26,7 +26,7 @@ viewport.close(); // destroys WebGL context
 - **`camera.animate(keyframes, options?)`**: animate through `{ position, target }` keyframes. `options`: `{ duration: ms }`.
 - **`camera.zoomTo(nodes?)`**: zoom to fit nodes or entire scene.
 - **`camera.reset(duration?)`**: reset to default position/target.
-- **`camera.defaultPosition`** / **`camera.defaultTarget`**: default camera values (read-only).
+- **`camera.defaultPosition`** / **`camera.defaultTarget`**: default camera values (read/write, distinct from the current position/target).
 - **`camera.position`** / **`camera.target`**: current camera position/target (read/write).
 
 #### Camera Restrictions
@@ -41,24 +41,32 @@ need a controlled viewing experience.
 | `camera.enablePan`           | `boolean`                                                                | Enable/disable panning (default: `true`)                    |
 | `camera.enableAutoRotation`  | `boolean`                                                                | Auto-rotate the camera around the target (default: `false`) |
 | `camera.autoRotationSpeed`   | `number`                                                                 | Rotation speed when auto-rotation is enabled                |
-| `camera.zoomRestriction`     | `{ minDistance?, maxDistance? }`                                         | Min/max zoom distances                                      |
-| `camera.rotationRestriction` | `{ minPolarAngle?, maxPolarAngle?, minAzimuthAngle?, maxAzimuthAngle? }` | Orbit angle limits (radians)                                |
+| `camera.zoomRestriction`     | `{ minDistance, maxDistance }` (both required)                           | Min/max zoom distances                                      |
+| `camera.rotationRestriction` | `{ minPolarAngle, maxPolarAngle, minAzimuthAngle, maxAzimuthAngle }` (all required) | Orbit angle limits (radians)                     |
+
+Both restriction setters take the complete object. To change only some fields, spread the
+current value and override what you need.
 
 ```ts
-// Lock zoom range and vertical rotation
+// Lock zoom range and vertical rotation (viewport.camera can be null)
 const camera = viewport.camera;
-camera.enablePan = false;
-camera.zoomRestriction = { minDistance: 50, maxDistance: 300 };
-camera.rotationRestriction = {
-  minPolarAngle: Math.PI / 6,
-  maxPolarAngle: Math.PI / 2,
-};
+if (camera) {
+  camera.enablePan = false;
+  camera.zoomRestriction = { minDistance: 50, maxDistance: 300 };
+  camera.rotationRestriction = {
+    ...camera.rotationRestriction,
+    minPolarAngle: Math.PI / 6,
+    maxPolarAngle: Math.PI / 2,
+  };
+}
 ```
 
 ```ts
 // Auto-rotate (turntable) for showcase / hero shots
-camera.enableAutoRotation = true;
-camera.autoRotationSpeed = 1.0;
+if (camera) {
+  camera.enableAutoRotation = true;
+  camera.autoRotationSpeed = 1.0;
+}
 ```
 
 ```ts
@@ -79,17 +87,29 @@ viewport.assignCamera(viewport.cameras["default"].id); // switch back
 
 ### Branding, Spinner & Visibility
 
-- **`viewport.logo`**: set to `null` to remove the ShapeDiver logo, or set to a custom image URL.
-- **`viewport.logoBackgroundColor`** / **`viewport.logoBackgroundOpacity`**: customize logo background.
-- **`viewport.busyModeDisplay`**: controls the loading spinner appearance.
-- **`viewport.show`** / **`viewport.hide`**: programmatically show/hide the viewport canvas overlay.
+Branding is a **creation option** (`branding` in `createViewport`), not a set of runtime
+viewport properties:
+
+- **`branding.logo`**: `null` for no logo, a URL for a custom logo, omitted for the default.
+- **`branding.backgroundColor`**: colour shown while the viewport is hidden; may include alpha.
+- **`branding.busyModeSpinner`** / **`branding.busyModeDisplay`** / **`branding.spinnerPositioning`**:
+  spinner image, `BUSY_MODE_DISPLAY` value and `SPINNER_POSITIONING` value.
+- **`viewport.show`**: a `boolean` property (no `hide` member). `false` disables rendering and
+  hides the canvas behind the logo; mainly useful with `VISIBILITY_MODE.MANUAL`.
 
 ```ts
-// Remove default logo
-viewport.logo = null;
+import { createViewport } from "@shapediver/viewer";
 
-// Custom logo
-viewport.logo = "https://example.com/my-logo.png";
+// Remove default logo, custom (semi-transparent) background while hidden
+const viewport = await createViewport({
+  id: "vp",
+  canvas, // HTMLCanvasElement
+  branding: { logo: null, backgroundColor: "#ffffff80" },
+});
+
+// Custom logo: branding: { logo: "https://example.com/my-logo.png" }
+
+viewport.show = false; // later: viewport.show = true
 
 // Transparent background
 viewport.clearColor = "#ffffff";
