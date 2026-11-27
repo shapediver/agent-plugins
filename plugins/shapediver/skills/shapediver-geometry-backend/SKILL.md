@@ -217,23 +217,28 @@ Surface ShapeDiver-specific failure details. Do not replace them with a generic
 
 ## Placeholders
 
-Use explicit placeholders when the user has not supplied concrete values:
+Use explicit placeholders when the user has not supplied concrete values. Credentials are never
+placeholders in code; the code reads them from the environment:
 
-| Value | Placeholder |
+| Value | In generated code |
 | --- | --- |
-| Backend ticket | `PASTE_YOUR_BACKEND_TICKET_HERE` |
+| Backend ticket | `process.env.SHAPEDIVER_BACKEND_TICKET` (credential) |
+| JWT | `process.env.SHAPEDIVER_JWT`, or issued at runtime (credential) |
 | Model view URL | `PASTE_YOUR_MODEL_VIEW_URL_HERE` |
-| JWT | `PASTE_YOUR_JWT_HERE` |
 | Parameter id | `PARAMETER_ID` |
 | Output id | `OUTPUT_ID` |
 | Export id | `EXPORT_ID` |
 | File parameter id | `FILE_PARAMETER_ID` |
 
-Use the backend ticket and model view URL the user provides. The model slug, model view URL and
-backend ticket are identifiers gathered by the user or `shapediver-router`. For server-side code
-that needs Platform metadata, the Platform access key stays in `SHAPEDIVER_ACCESS_KEY_ID` and
-`SHAPEDIVER_ACCESS_KEY_SECRET` in the environment. Never ask the user to paste a key, secret or
-token into the chat.
+The model slug, the model view URL and the embedding ticket are public identifiers: use them
+as the user or `shapediver-router` gives them. Backend tickets, author tickets and JWTs are
+credentials. Generated code reads them from the environment (for example
+`SHAPEDIVER_BACKEND_TICKET`, `SHAPEDIVER_JWT`) or obtains them at runtime through the Platform
+Backend. Use the equivalent environment lookup in Python and PHP. Never ask for a backend
+ticket, JWT, key or secret in the chat. If the user pastes one anyway, do not use or repeat it,
+tell them it is now exposed in the transcript (an access key should be revoked under Settings >
+Developers and replaced), then continue with code that reads it from the environment. Never
+print or log a credential.
 
 ## Exit Criteria
 

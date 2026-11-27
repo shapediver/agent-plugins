@@ -157,7 +157,8 @@ const token = await client.modelTokens.create({
   scope: [SdPlatformModelTokenScopes.GroupView],
   lifetime: 3600,
 });
-console.log(token.data.access_token, token.data.model_view_url);
+// Pass token.data.access_token to the Geometry Backend client; never print or log it.
+console.log(token.data.model_view_url);
 ```
 
 Geometry credential rules:

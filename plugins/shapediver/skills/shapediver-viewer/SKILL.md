@@ -246,10 +246,13 @@ See [ui-patterns.md](references/ui-patterns.md) Pattern D.
 `<input type="color">` only accepts `#RRGGBB`. Convert with `slice(2, 8)`, NOT `slice(-6)`.
 See [parameter-formatting.md](references/parameter-formatting.md) § Color.
 
-### Rule 5: Never expose credentials in UI
+### Rule 5: Hardcode the embedding values; never put credentials in the browser
 
-`ticket` and `modelViewUrl` are developer credentials. Hardcode them directly from what the
-user provides. Never create input fields for end users to enter these values.
+The embedding `ticket` and `modelViewUrl` are public identifiers that ship in browser code by
+design. Hardcode them from what the user provides; never create input fields for end users to
+enter them. Backend tickets, JWTs, access keys and Platform tokens are credentials and never
+appear in browser code, UI fields or the chat; a JWT for a model with strong authorization
+comes from the user's server through `refreshJwtToken`.
 
 ### Rule 6: Check `param.type` before using type-specific APIs
 
@@ -313,7 +316,7 @@ These are the shortcuts you will be tempted to take. Each one breaks the integra
 | You will think…                                                             | Why it is wrong                                                                                                                                                      |
 | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "This is a simple demo, so `onChange` on the slider is fine."               | Every `customize()` is a network request. Even a demo hits HTTP 429 errors within seconds of dragging a slider. Use `onChangeEnd` / `onMouseUp`. Always.             |
-| "I'll add a text field for the ticket so the user can test easily."         | Tickets are credentials. Exposing them in a UI input trains users to paste secrets into form fields. Hardcode them from provided values.                             |
+| "I'll add a text field for the ticket so the user can test easily." | The embedding ticket is fixed per model; a field adds nothing for end users and invites pasting real credentials into forms. Hardcode it from the provided value. |
 | "I don't need `settings.props` — I'll read `settings.nameFilter` directly." | It returns `undefined` at runtime. The nested structure (`settings.props`) is how the API works. Always extract via `param.settings?.props ?? param.settings`.       |
 | "I know what parameter names this model has — I'll hardcode them."          | You do not know. Parameter names are model-specific. Use placeholders or values the user provided. Never invent names.                                             |
 | "The user asked for a configurator, so I'll add export buttons too."        | The user asked for what they asked for. Adding unrequested features violates scope discipline and bloats the code with untested behavior.                            |

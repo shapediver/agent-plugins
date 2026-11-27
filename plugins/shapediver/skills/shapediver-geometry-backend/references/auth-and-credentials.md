@@ -7,8 +7,8 @@ Read this reference when the main problem is choosing the correct GB credential 
 For backend/runtime SDK code, gather:
 
 - `modelViewUrl`
-- backend ticket or embedding ticket
-- JWT/model token when strong authorization is enabled or when the workflow already uses a
+- backend ticket (credential, from the environment) or embedding ticket (public identifier)
+- JWT/model token (credential, from the environment or issued at runtime) when strong authorization is enabled or when the workflow already uses a
   PB-issued GB token
 - current parameter/output/export metadata or explicit placeholders
 
@@ -46,7 +46,7 @@ Rules:
 
 - JWTs and tickets are different artifacts.
 - PB bearer tokens are different again; they do not belong in GB runtime calls.
-- Keep JWTs server-side.
+- Keep backend tickets and JWTs server-side; never print or log them.
 
 ## `modelViewUrl` Rule
 
@@ -58,15 +58,28 @@ Always use the real backend host for the model:
 
 Do not hardcode a shared host when the real host is already known.
 
+## Identifiers And Credentials
+
+- Public identifiers: model slug, `modelViewUrl`, embedding ticket. Use them as given.
+- Credentials: backend ticket, author ticket, JWT/model token, Platform bearer token, access
+  key. Never ask for them in chat, never accept or repeat a pasted one, never print or log
+  them, and never put them on a command line, in a URL or in a file.
+
+Generated code reads credentials from the environment or obtains them at runtime:
+
+```ts
+const backendTicket = process.env.SHAPEDIVER_BACKEND_TICKET; // set by the user, never pasted into chat
+const jwt = process.env.SHAPEDIVER_JWT; // optional; or issue one through the Platform Backend
+```
+
 ## Placeholder Set
 
-Use:
+Use for public identifiers and ids:
 
 - `PASTE_YOUR_MODEL_VIEW_URL_HERE`
-- `PASTE_YOUR_BACKEND_TICKET_HERE`
-- `PASTE_YOUR_JWT_HERE`
 - `PARAMETER_ID`
 - `OUTPUT_ID`
 - `EXPORT_ID`
 
-Do not invent real values.
+Credentials get no placeholder in code: name the environment variable instead. Do not invent
+real values.
