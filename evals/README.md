@@ -65,7 +65,7 @@ The M0 threshold is "not below the `agent-skills` baseline". Measure that baseli
 the skills as imported, then compare every later run against it:
 
 ```bash
-git worktree add --detach ../agent-skills-baseline 58b41b0
+git worktree add --detach ../agent-skills-baseline 8051fa1
 npm run eval:tasks:claude -- --plugin-dir ../agent-skills-baseline/plugins/shapediver --runs 3
 npm run eval:tasks:claude -- --runs 3 --compare evals/results/claude-tasks-<baseline date>.json
 git worktree remove ../agent-skills-baseline
