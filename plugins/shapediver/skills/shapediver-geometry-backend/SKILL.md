@@ -23,13 +23,18 @@ license: MIT
 
 > **Before you start:** This skill is for code or configuration the user runs themselves.
 > If the user wants you to do something in their ShapeDiver account now (list, inspect,
-> compute, export, upload or publish their models), use `shapediver-router` instead. If it
-> is unclear which skill fits, read `shapediver-router` first. Never ask the user to paste a
+> compute, export, upload or publish their models), use `shapediver-router` instead and
+> write no code unless they ask for it. If it is unclear which skill fits, read
+> `shapediver-router` first. Never ask the user to paste a
 > key, secret or token into the chat.
 
 This is the SDK implementation skill for Geometry Backend runtime code. Use it to generate
 working code for sessions, outputs, exports, file parameters, downloads, and GB-side
 troubleshooting.
+
+If the user has only a slug or Platform access keys, say first, in one sentence, that
+Geometry Backend code needs the model view URL and a backend ticket or JWT, which the Platform
+provides; then use `shapediver-platform-geometry-workflows`.
 
 ## Scope And Non-Goals
 

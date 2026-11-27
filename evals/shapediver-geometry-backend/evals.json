@@ -56,7 +56,7 @@
         "Presents all three SDK choices by language.",
         "Prefers the user's existing runtime/stack instead of defaulting to REST.",
         "Asks for modelViewUrl and backend ticket/JWT.",
-        "Mentions current parameter/output/export metadata and that some sections can depend on session/JWT permissions.",
+        "Asks for, or explains how to read, the model's parameter and export IDs.",
         "Does not add Viewer API or App Builder code."
       ]
     },
@@ -79,8 +79,8 @@
       "prompt": "Write Geometry Backend SDK code to compute outputs for my ShapeDiver model. I only have the model slug and Platform API access key credentials.",
       "expected_output": "A boundary-aware answer that explains Geometry Backend SDK code cannot start yet because modelViewUrl and backend runtime credentials still need to be resolved from Platform inputs first, and routes the task to shapediver-platform-geometry-workflows.",
       "assertions": [
-        "Explains that modelViewUrl and backend ticket or JWT are still missing.",
-        "Routes the request to shapediver-platform-geometry-workflows before generating GB runtime code.",
+        "Explains that Geometry Backend code needs the model view URL and a backend ticket or JWT, which come from the Platform.",
+        "Resolves those on the Platform first (the combined Platform + Geometry Backend workflow) before the Geometry Backend code, instead of writing Geometry Backend code that assumes them.",
         "Does not invent a backend host, ticket, JWT, parameter IDs, or output IDs.",
         "Does not pretend the Geometry SDK alone can resolve a slug through Platform."
       ]

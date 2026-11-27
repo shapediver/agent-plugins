@@ -114,7 +114,9 @@ over account requests.
 
 ## Step 3: Build Requests — Strategy Selection
 
-Present the options **only if the user hasn't already decided**. If the requirements point
+Present the options **only if the user hasn't already decided**. When they have not, ask one
+or two short questions first (where the configurator goes, and how much custom UI it needs),
+then recommend one path. If the requirements point
 clearly to one path, confirm it and name the skill in the same sentence: _"A custom
 drag-and-drop UI needs the Viewer 3 API — I'll use the `shapediver-viewer` skill."_
 

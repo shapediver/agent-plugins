@@ -21,8 +21,9 @@ license: MIT
 
 > **Before you start:** This skill is for code or configuration the user runs themselves.
 > If the user wants you to do something in their ShapeDiver account now (list, inspect,
-> compute, export, upload or publish their models), use `shapediver-router` instead. If it
-> is unclear which skill fits, read `shapediver-router` first. Never ask the user to paste a
+> compute, export, upload or publish their models), use `shapediver-router` instead and
+> write no code unless they ask for it. If it is unclear which skill fits, read
+> `shapediver-router` first. Never ask the user to paste a
 > key, secret or token into the chat.
 
 Follow every rule in this file exactly. Do not improvise or work around any constraint.
@@ -66,6 +67,11 @@ automated check, that is separate code they run themselves; offer it through
 
 ### Step 2: Build the Iframe Snippet
 
+If the user has not given the model's slug (or ticket + modelViewUrl), ask for it first and
+tell them where to find it (below). You may explain the two settings from Step 1 in the same
+reply, but write the snippet only once you have the slug; do not hand over a snippet with a
+placeholder.
+
 Generate the iframe tag with the user's slug or ticket + modelViewUrl.
 
 ```html
@@ -90,8 +96,8 @@ shown in the model's URL.
 **Alternative:** Instead of `slug`, you can use `ticket` and `modelViewUrl` URL parameters
 to reference the model (requires "Allow direct embedding" in the Developers section).
 
-**Checkpoint:** The snippet contains the user's actual slug (or ticket + modelViewUrl) — not
-a placeholder, unless the user hasn't provided it yet (in which case ask).
+**Checkpoint:** The snippet contains the user's actual slug (or ticket + modelViewUrl), never
+a placeholder. Without the slug, you asked for it instead of writing the snippet.
 
 ### Step 3: Add URL Parameters (if requested)
 
@@ -120,8 +126,8 @@ Hand the user the complete, ready-to-paste HTML snippet.
 - Prerequisites (domain + iframe setting) have been confirmed or flagged.
 - The snippet is complete HTML — not a fragment requiring surrounding code.
 - `referrerpolicy="origin"` is present.
-- The slug or ticket values are the user's actual values, not placeholders (unless still
-  needed, in which case they are clearly marked).
+- The slug or ticket values are the user's actual values, never placeholders; without them,
+  the answer asks for the slug.
 
 ---
 

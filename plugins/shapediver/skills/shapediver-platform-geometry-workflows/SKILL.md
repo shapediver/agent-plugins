@@ -21,8 +21,9 @@ license: MIT
 
 > **Before you start:** This skill is for code or configuration the user runs themselves.
 > If the user wants you to do something in their ShapeDiver account now (list, inspect,
-> compute, export, upload or publish their models), use `shapediver-router` instead. If it
-> is unclear which skill fits, read `shapediver-router` first. Never ask the user to paste a
+> compute, export, upload or publish their models), use `shapediver-router` instead and
+> write no code unless they ask for it. If it is unclear which skill fits, read
+> `shapediver-router` first. Never ask the user to paste a
 > key, secret or token into the chat.
 
 This skill is the orchestration layer for cross-system ShapeDiver work. Use it when the
@@ -56,8 +57,9 @@ Always follow this order:
 2. If PB-only, route to `shapediver-platform-backend`.
 3. If GB-only and the user already has `modelViewUrl` plus backend ticket/JWT, route to
    `shapediver-geometry-backend`.
-4. If combined, continue here and finish PB-side resolution before generating GB runtime
-   code.
+4. If combined, say in one sentence that the Platform resolves the ticket, JWT and model view
+   URL first and the Geometry Backend then computes; continue here and finish PB-side
+   resolution before generating GB runtime code.
 5. Normalize identifiers: keep the user-facing slug/id/guid, resolve the canonical PB
    model `id`, and resolve the canonical GB model `guid`.
 6. Choose the runtime credential: embedding ticket for browser embedding, backend ticket

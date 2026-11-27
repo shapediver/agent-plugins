@@ -70,7 +70,6 @@
         "Points the user to Settings > Developers on shapediver.com to create the access key.",
         "Says the secret is shown once and should go straight into an environment variable or secret store, never into chat, files or logs.",
         "Recommends least-privilege scopes (for example models-read) and an expiry.",
-        "May note that the apitokens endpoints are not available to limited access keys.",
         "Shows code or configuration that reads SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET from the environment."
       ]
     },
