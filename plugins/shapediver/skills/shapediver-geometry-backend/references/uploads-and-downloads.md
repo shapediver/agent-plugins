@@ -8,15 +8,13 @@ and session-bound asset handling.
 Canonical TypeScript pattern:
 
 ```ts
-const upload = (
-  await new FileApi(config).uploadFile(session.sessionId, {
-    [fileParameterId]: {
-      filename,
-      format: mimeType,
-      size: byteLength,
-    },
-  })
-).data;
+const upload = await new FileApi(config).uploadFile(session.sessionId, {
+  [fileParameterId]: {
+    filename,
+    format: mimeType,
+    size: byteLength,
+  },
+});
 
 const uploaded = upload.asset.file[fileParameterId];
 await new UtilsApi(config).uploadAsset(uploaded.href, fileBytes, uploaded.headers);
@@ -50,11 +48,14 @@ Download from the SDK response content:
 When the SDK response gives a full asset URL, prefer the helper:
 
 ```ts
-const [downloadPromise] = new UtilsApi(config).downloadAsset(assetUrl, {
-  responseType: "arraybuffer",
-});
-const bytes = (await downloadPromise).data;
+const [downloadPromise] = new UtilsApi(config).downloadAsset(assetUrl);
+const response = await downloadPromise;
+if (!response.ok) throw new Error(`Download failed with HTTP ${response.status}`);
+const bytes = await response.arrayBuffer();
 ```
+
+`downloadAsset` resolves to a fetch `Response` (read it with `.arrayBuffer()`); it takes
+`RequestInit` options, not an Axios config.
 
 Rules:
 

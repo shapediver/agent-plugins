@@ -7,12 +7,8 @@ and API-boundary questions. Keep SDK syntax in the language-specific references.
 
 ShapeDiver Geometry Backend systems host Grasshopper models, run Rhino/Grasshopper
 computations, cache output/export results, and expose models to SDKs and REST clients.
-Each uploaded model has a backend origin called `modelViewUrl`; SDK code must use the
-model's actual `modelViewUrl`, not a hardcoded shared backend.
-
-Shared examples such as `https://sdr7euc1.eu-central-1.shapediver.com` or
-`https://sdeuc1.eu-central-1.shapediver.com` are documentation examples only unless
-returned by model metadata.
+Each uploaded model has a backend origin called `modelViewUrl` (selection rules:
+[auth-and-credentials.md](auth-and-credentials.md)).
 
 ## Boundaries
 
@@ -29,14 +25,10 @@ workflows, route to the App Builder skills.
 
 ## Tickets, JWTs, And modelViewUrl
 
-- A backend ticket is the default credential for server-side Geometry Backend SDK sessions.
-- An embedding ticket is meant for browser embedding and domain-whitelist workflows; do not
-  default to it for backend SDK code.
-- A JWT is required when model settings require strong authorization or when using model-id
-  or backend-restricted operations.
-- Tickets/JWTs come from the ShapeDiver Platform or Platform Backend API, not from the
-  Geometry Backend SDK itself in normal application code.
-- JWTs expire. Production applications need a trusted refresh/acquisition flow.
+Ticket kinds and lifecycle, when a JWT is needed, `modelViewUrl` selection and the operations
+restricted to ShapeDiver's own systems are defined in
+[auth-and-credentials.md](auth-and-credentials.md). Tickets and JWTs come from the ShapeDiver
+Platform Backend API, not from the Geometry Backend SDK itself in normal application code.
 
 ## Sessions And Metadata
 
@@ -70,8 +62,9 @@ Agent guidance:
   blocks, settings, statistics, and other protected sections.
 - If required data is missing, explain that the session/ticket/JWT may not include the
   needed permission and that a Platform Backend API or model-access change may be required.
-- When using model-id or backend-restricted operations, require a JWT with the necessary
-  scopes/permissions in addition to any session access.
+- Operations by model id need a JWT with the necessary scopes in addition to any session access.
+  Operations restricted to the backend subject cannot be unlocked by any user token (see
+  "Subject-Restricted Operations" in [auth-and-credentials.md](auth-and-credentials.md)).
 
 ## Outputs, Exports, Files, Assets
 
@@ -86,9 +79,9 @@ Agent guidance:
 
 ## Common Failure Modes
 
-- Using the wrong `modelViewUrl`.
-- Using an embedding ticket for backend code.
+- Using the wrong `modelViewUrl` or an embedding ticket for backend code.
 - Missing, expired, or insufficient JWT.
+- Calling an operation that is restricted to ShapeDiver's own systems.
 - Missing response sections because the session/ticket/JWT lacks the needed permission.
 - Inventing parameter/output/export IDs.
 - Forgetting to close sessions.

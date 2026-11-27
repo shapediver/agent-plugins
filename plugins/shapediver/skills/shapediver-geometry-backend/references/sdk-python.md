@@ -35,8 +35,7 @@ Rules:
 
 - Use the model's actual `modelViewUrl` as `model_view_url`.
 - Omit `access_token` only when the model does not require JWT authorization.
-- Keep backend tickets/JWTs on the server.
-- Use a backend ticket for server-side use.
+- Host, ticket and JWT rules: [auth-and-credentials.md](auth-and-credentials.md).
 
 ## Session Pattern
 

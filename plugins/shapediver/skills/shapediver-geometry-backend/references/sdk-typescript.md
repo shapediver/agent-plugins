@@ -24,7 +24,8 @@ import {
 } from "@shapediver/sdk.geometry-api-sdk-v2";
 ```
 
-Generated API methods return Axios responses. Access DTOs via `.data`.
+Generated API methods (SDK 4.x) resolve to the response DTO itself. There is no `.data`; do
+not add one.
 
 ## Configuration
 
@@ -37,10 +38,12 @@ const config = new Configuration({
 
 Rules:
 
-- Always pass `basePath`; the default is not a valid ShapeDiver production backend.
-- Use the model's actual `modelViewUrl`.
-- Keep backend tickets/JWTs on the server. Do not generate frontend UI for these secrets.
-- Use a backend ticket for server-side use.
+- Always pass `basePath`; the default is not a valid ShapeDiver production backend. Use the
+  model's actual `modelViewUrl`; how to choose it, which ticket to use and when a JWT is needed
+  is defined in [auth-and-credentials.md](auth-and-credentials.md).
+- Credentials stay on the server and out of output; do not generate frontend UI for them (rules:
+  the Platform Backend
+  [auth-and-credentials.md](../../shapediver-platform-backend/references/auth-and-credentials.md)).
 
 ## Session Pattern
 
@@ -50,7 +53,7 @@ call.
 
 ```ts
 const sessionApi = new SessionApi(config);
-const session = (await sessionApi.createSessionByTicket(backendTicket)).data;
+const session = await sessionApi.createSessionByTicket(backendTicket);
 
 try {
   console.log(session.sessionId, session.parameters, session.outputs, session.exports);
@@ -89,12 +92,11 @@ const params: ReqCustomization = {
   [parameterId]: parameterValue,
 };
 
-const result = (
-  await new OutputApi(config).computeOutputs(session.sessionId, params)
-).data;
+const result = await new OutputApi(config).computeOutputs(session.sessionId, params);
 
 const output = result.outputs?.[outputId];
-const content = output?.content;
+// Outputs are a union of a full output and a bare definition; only the former has `content`.
+const content = output && "content" in output ? output.content : undefined;
 ```
 
 Prefer `UtilsApi.submitAndWaitForOutput` when the workflow should wait for delayed results:
@@ -118,9 +120,7 @@ const req: ReqExport = {
   max_wait_time: 120_000,
 };
 
-const result = (
-  await new ExportApi(config).computeExports(session.sessionId, req)
-).data;
+const result = await new ExportApi(config).computeExports(session.sessionId, req);
 ```
 
 Prefer `UtilsApi.submitAndWaitForExport` when the workflow should poll until ready:
@@ -142,15 +142,13 @@ Use `FileApi` to request an upload URL, upload bytes to the returned presigned U
 send the returned file id as the parameter value.
 
 ```ts
-const upload = (
-  await new FileApi(config).uploadFile(session.sessionId, {
-    [fileParameterId]: {
-      filename,
-      format: mimeType,
-      size: byteLength,
-    },
-  })
-).data;
+const upload = await new FileApi(config).uploadFile(session.sessionId, {
+  [fileParameterId]: {
+    filename,
+    format: mimeType,
+    size: byteLength,
+  },
+});
 
 const uploaded = upload.asset.file[fileParameterId];
 
@@ -168,11 +166,15 @@ Do not add Geometry Backend bearer auth to `uploaded.href`; it is a presigned up
 When output/export `content` contains a full asset URL, use `UtilsApi.downloadAsset`:
 
 ```ts
-const [downloadPromise] = new UtilsApi(config).downloadAsset(assetUrl, {
-  responseType: "arraybuffer",
-});
-const bytes = (await downloadPromise).data;
+const [downloadPromise] = new UtilsApi(config).downloadAsset(assetUrl);
+const response = await downloadPromise;
+if (!response.ok) throw new Error(`Download failed with HTTP ${response.status}`);
+const bytes = await response.arrayBuffer();
 ```
+
+`downloadAsset(url, options?: RequestInit)` returns a tuple whose first item is a promise of a
+fetch `Response`; read the body with `.arrayBuffer()`, `.blob()` or `.text()`. It takes
+`RequestInit`, not an Axios config, so there is no `responseType`.
 
 If content contains encrypted asset data rather than a full URL, use the relevant
 `AssetsApi` method and verify the exact method from the installed SDK or OpenAPI spec.
@@ -200,7 +202,7 @@ invalid ticket, validation errors, rate limiting, and `SdSessionGoneError`.
 
 - Use `Configuration`, then instantiate resource APIs directly.
 - Await every SDK call.
-- Read response DTOs from `.data`.
+- Use the resolved response DTO directly; there is no `.data` in SDK 4.x.
 - Reuse a session for related operations, then close `SessionApi.closeSession()` in `finally`.
 - Treat response sections as optional when they may be permission-gated.
 - Use `UtilsApi` helpers for polling/upload/download when available.

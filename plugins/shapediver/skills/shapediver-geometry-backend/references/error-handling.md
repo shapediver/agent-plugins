@@ -47,7 +47,11 @@ Do not collapse everything into a generic message.
 ## Recovery Rules
 
 - If the session is gone, create a new session and retry the workflow.
-- If the JWT is expired or missing scope, return to PB for a fresh or broader token.
+- If the JWT is expired or missing scope, return to PB for a fresh token or one with the scope the
+  operation needs ([model tokens](../../shapediver-platform-backend/references/model-tokens.md)).
+  If the operation is restricted to ShapeDiver's own systems (`Subject-Restriction: backend`), no
+  token helps; see "Subject-Restricted Operations" in
+  [auth-and-credentials.md](auth-and-credentials.md).
 - If `outputs`, `exports`, upload assets, or `content` are missing, treat that as a
   metadata or permission issue before assuming the SDK is wrong.
 - Use SDK polling helpers when the workflow should wait for delayed output/export results.

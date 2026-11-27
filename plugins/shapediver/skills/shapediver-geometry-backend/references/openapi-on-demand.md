@@ -43,8 +43,8 @@ Use raw REST examples only when the user explicitly asks for cURL/HTTP, when a s
 cannot do the task, or when building a custom client for another language. Even then, keep the
 same safeguards as SDK code:
 
-- Use the model's actual `modelViewUrl`.
-- Use backend tickets/JWTs appropriately.
+- Follow [auth-and-credentials.md](auth-and-credentials.md) for host, ticket and JWT, and do not
+  call operations marked `Subject-Restriction: backend`.
 - Close sessions.
 - Reuse a session for related operations before closing it.
 - Use current parameter/output/export IDs from metadata.
