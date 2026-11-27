@@ -318,19 +318,25 @@ After pull request 3, the groups of 4, the evals and the docs touch different fi
 
 Done and checked locally (`npm run typecheck`, `npm test`, `npm run check`, `npm run validate:clients`, `npm run install:smoke` all pass):
 
-- WP1–WP4: tooling, generator, source manifest with placeholder assets, validators, CI workflow (not yet run on GitHub: nothing is pushed).
+- WP1–WP4: tooling, generator, source manifest with placeholder assets, validators, CI workflow (not yet run on GitHub: nothing is pushed). The generator also writes the Grok marketplace, refuses symlinked output paths and requires a semantic version; the package check allows only M0's plugin-root entries.
 - WP5: the ten skills imported with their history (41 commits by the original authors).
-- WP6: router rewritten around setup, act and build; all descriptions name their neighbours; helper script, key requests and saved/model-state mix-ups removed; token scope strings aligned with the Platform spec.
-- WP7: `shapediver-setup`. WP8: version check for Grasshopper plugin 1.33–1.34.
-- WP9: eval runners for Claude and Codex, Antigravity stub, routing cases with act/build pairs.
+- WP6: router rewritten around setup, act and build; all descriptions name their neighbours; helper script and key requests removed; credentials never asked for, printed or put on a command line; build skills never reach the account; `run_csharp` needs approval; model and canvas text treated as data.
+- WP7: `shapediver-setup`. WP8: version check for the Grasshopper plugin (1.33 and 1.34 noted; newer versions used as discovered).
+- WP9: routing runners for Claude and Codex that check the whole route and count failed runs; task-quality runner for Claude (`npm run eval:tasks:claude`); Antigravity stub.
 - WP10: Codex reads `.agents/plugins/marketplace.json` and lists one ShapeDiver entry; `claude plugin eval` reads cases only below the plugin folder.
-- WP11: automated install smoke checks (Claude Code: 11 skills, no hooks; Codex CLI: one entry); manual matrix written, not yet run.
+- WP11: automated install checks (Claude Code: 11 skills, no hooks; Codex CLI: one entry, installed with every skill and the onboarding skill); manual matrix written with wave-2 and Grasshopper sections, not yet run.
 - WP12, WP13: plugin README, PRIVACY, MIT licence, dashboard tab content.
+
+Reviews:
+
+- Code and plan review (`M0-preview.md`, not committed): findings F01–F17 fixed on `task/SS-10660`.
+- API-facts review against the Platform and Geometry OpenAPI specs, the published SDKs (Geometry 4.4.0, Platform 3.0.3, Viewer 3.22.4) and AppBuilderShared: findings A01–A66 fixed, except A25 and A56, which were fixed in part (the declaration/runtime disagreement is recorded instead of fixed upstream; one confirm/cancel sample is unchanged). Each API fact now has one home reference; changed TypeScript examples compile against those SDKs.
+- `shapediver-appbuilder-fork` rewritten after reading AppBuilderSdk and AppBuilderShared at `AppBuilderMain@1.12.3`: custom widgets through the app's widget registry, shared changes only by the user's choice.
 
 Open:
 
-- Routing evals have not run: the command-line `claude` and `codex` on the build machine were not logged in for scripted runs. Run `npm run eval:claude` and `npm run eval:codex` with a logged-in client.
-- Antigravity, Grok Build and Vibe facts: their CLIs are not installed here.
+- No eval has run: the command-line `claude` and `codex` on the build machine were not logged in for scripted runs. Run `npm run eval:claude`, `npm run eval:codex` and `npm run eval:tasks:claude` with logged-in clients, and measure the `agent-skills` task baseline once (`evals/README.md`).
+- Antigravity, Grok Build and Vibe facts: their CLIs are not installed here; the Antigravity warning check is written against an assumed report shape.
 - claude.ai Customize > Plugins install and the manual matrix on Windows and macOS.
 - Real logo and icon (placeholders fail `npm run release-check`).
 - WP14 release: not started (needs signing, the PR plan and the visibility change).
