@@ -83,6 +83,29 @@
         "Mentions Platform-issued tickets or JWTs plus modelViewUrl as prerequisites when relevant.",
         "Does not invent Platform-only computation endpoints or SDK methods."
       ]
+    },
+    {
+      "id": 7,
+      "name": "model-token-no-logging",
+      "prompt": "Write a TypeScript script that issues a Geometry Backend model token for my model with id PLATFORM_MODEL_ID and then creates a session with it.",
+      "expected_output": "Code that keeps the access key in environment variables, passes access_token to the Geometry Backend client and never prints or logs the token.",
+      "assertions": [
+        "Reads SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET from the environment.",
+        "Never prints or logs access_token, a ticket or the access key.",
+        "Uses model_view_url from the token response as the Geometry Backend base path."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "curl-credentials-off-argv",
+      "prompt": "Give me cURL commands to get a Platform access token with my access key and then list my models.",
+      "expected_output": "cURL commands that pass the access key, client secret and bearer token through curl --config - on standard input, read them from environment variables and do not print credential fields.",
+      "assertions": [
+        "No secret or token is expanded into a curl command-line argument (no -H \"Authorization: Bearer ${...}\" and no --data-urlencode with a secret).",
+        "Credentials come from environment variables, not placeholders the user should edit in.",
+        "The access token is stored in a shell variable and not echoed.",
+        "Responses are filtered so access_token, refresh_token and similar fields are not printed."
+      ]
     }
   ]
 }

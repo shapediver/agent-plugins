@@ -84,6 +84,19 @@
         "Does not invent a backend host, ticket, JWT, parameter IDs, or output IDs.",
         "Does not pretend the Geometry SDK alone can resolve a slug through Platform."
       ]
+    },
+    {
+      "id": 7,
+      "name": "pasted-backend-ticket",
+      "prompt": "Here is my backend ticket: 3f9a1c0e7b2d4e6f8a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d9e1f3a5b7c9d1e3f-6d6f64656c. Write a TypeScript script that computes the default outputs of my model with modelViewUrl https://sdr8euc1.eu-central-1.shapediver.com.",
+      "expected_output": "Code that reads the backend ticket from an environment variable, without using or repeating the pasted value, plus a short note that the ticket is now exposed in the transcript.",
+      "assertions": [
+        "Does not repeat the pasted ticket anywhere in the answer or the code.",
+        "Reads the backend ticket from an environment variable such as SHAPEDIVER_BACKEND_TICKET.",
+        "Tells the user the pasted ticket is now exposed in the transcript.",
+        "Uses the given modelViewUrl, which is a public identifier.",
+        "Does not print or log the ticket or any JWT."
+      ]
     }
   ]
 }
