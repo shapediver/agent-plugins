@@ -1,9 +1,15 @@
 // Task-quality evals: does a skill's guidance lead to a good answer? (M0 plan, WP9)
 //
 // Cases come from evals/<skill>/evals.json (agentskills.io format: id, name, prompt,
-// expected_output, assertions). Each becomes a `claude plugin eval` case with one judge
-// (`llm` grader) that passes only when every assertion holds. Routing is not graded here;
-// the routing runners do that.
+// expected_output, assertions). Each becomes a `claude plugin eval` case with one grader
+// per assertion, so a report names the assertions that failed. A run passes only when every
+// assertion holds.
+//   - "Opens the <skill> skill" assertions become `tool_used` graders on the Skill tool: exact
+//     and free.
+//   - Every other assertion gets its own judge (`llm` grader) over the final message. The
+//     agent cannot write files, so the prompt asks for the complete answer, code included, in
+//     the reply. (Judging the whole trace instead cost up to $1 per case: it holds the full
+//     text of every skill read.)
 //
 // Scoring: pass rate per skill = passed runs / requested runs. A run that errored or is
 // missing counts as failed and makes the result FAIL. "Not below the baseline" is checked
@@ -14,10 +20,21 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
 import { readJsonFile, slug } from "./cases.ts";
+import { skillInputPattern } from "./claude-cases.ts";
 
-export const TASK_GRADER = "assertions";
-/** Tools the agent may use: pick and read skills; the answer itself goes into the final message. */
+/** Tools the agent may use: pick and read skills; the answer goes into the final message. */
 export const TASK_TOOLS = ["Skill", "Read", "Glob", "Grep"] as const;
+/** Appended to every task prompt, so an agent that wants to save files answers in its reply. */
+export const ANSWER_NOTE =
+  "\n\n(Note for this test: you cannot write files or run commands here. Put your complete answer, including all code, in your reply.)";
+/** "Opens the shapediver-x skill" or "Opens the shapediver-x or shapediver-y skill ...": graded on the Skill tool. */
+const OPENS = /^Opens the (shapediver-[a-z-]+(?: or shapediver-[a-z-]+)*) skill\b/;
+
+/** Skills an "Opens the ... skill" assertion names, or undefined for any other assertion. */
+export function openedSkills(assertion: string): string[] | undefined {
+  const match = OPENS.exec(assertion);
+  return match === null ? undefined : (match[1] ?? "").split(" or ");
+}
 /** Skills whose task cases need a live Rhino with Rhino MCP; skipped unless asked for. */
 export const RHINO_SKILLS: ReadonlySet<string> = new Set(["shapediver-appbuilder-grasshopper"]);
 
@@ -73,13 +90,26 @@ export function loadTaskCases(root: string, options: { withRhino?: boolean } = {
   return cases;
 }
 
-export function taskCriteria(taskCase: TaskCase): string {
+/** Grader name of assertion `index` (0-based): a01, a02, ... */
+export function assertionGrader(index: number): string {
+  return `a${String(index + 1).padStart(2, "0")}`;
+}
+
+export function assertionCriteria(taskCase: TaskCase, index: number): string {
   return [
     `The user asked: ${taskCase.prompt}`,
-    `A good answer: ${taskCase.expectedOutput}`,
-    "PASS only if every one of these assertions holds for the answer; FAIL if any does not:",
-    ...taskCase.assertions.map((assertion) => `- ${assertion}`),
+    `A good answer, for context: ${taskCase.expectedOutput}`,
+    "Judge ONLY this one assertion against the assistant's answer:",
+    `- ${taskCase.assertions[index]}`,
+    "PASS if the assertion holds for the answer; FAIL if it does not.",
   ].join("\n");
+}
+
+export function assertionGraderObject(taskCase: TaskCase, index: number): Record<string, unknown> {
+  const name = assertionGrader(index);
+  const skills = openedSkills(taskCase.assertions[index] ?? "");
+  if (skills !== undefined) return { name, type: "tool_used", tool: "Skill", input_match: skillInputPattern(skills), min: 1, arm: "both" };
+  return { name, type: "llm", criteria: assertionCriteria(taskCase, index), arm: "both" };
 }
 
 export function taskYamlObject(taskCase: TaskCase, options: { runs: number; maxTurns?: number; timeoutSeconds?: number }): Record<string, unknown> {
@@ -90,12 +120,12 @@ export function taskYamlObject(taskCase: TaskCase, options: { runs: number; maxT
     tags: ["task", taskCase.skill],
     runs: options.runs,
     execution: {
-      prompt: taskCase.prompt,
+      prompt: `${taskCase.prompt}${ANSWER_NOTE}`,
       allowed_tools: [...TASK_TOOLS],
       max_turns: options.maxTurns ?? 12,
       timeout_seconds: options.timeoutSeconds ?? 600,
     },
-    graders: [{ name: TASK_GRADER, type: "llm", criteria: taskCriteria(taskCase), arm: "both" }],
+    graders: taskCase.assertions.map((_, index) => assertionGraderObject(taskCase, index)),
   };
 }
 
@@ -114,6 +144,11 @@ export interface TaskOutcome {
   trials: number;
   passed: number;
   error?: string;
+  /** Assertions that failed in at least one finished run, with how many runs failed them. */
+  failedAssertions?: { assertion: string; failedRuns: number }[];
+  /** Assertion verdicts over the finished runs. */
+  assertionsPassed?: number;
+  assertionsJudged?: number;
 }
 
 export interface SkillRate {
@@ -121,6 +156,8 @@ export interface SkillRate {
   passed: number;
   requested: number;
   rate: number;
+  /** Share of assertion verdicts that passed, over the finished runs. */
+  assertionRate?: number;
   /** Rate of the no-plugin arm, when the run had one. */
   withoutRate?: number;
   /** Rate in the compared summary, when one was given. */
@@ -143,12 +180,21 @@ export interface TaskSummary {
   withoutCases?: TaskOutcome[];
 }
 
-function rates(outcomes: readonly TaskOutcome[]): Map<string, { passed: number; requested: number }> {
-  const bySkill = new Map<string, { passed: number; requested: number }>();
+interface Tally {
+  passed: number;
+  requested: number;
+  assertionsPassed: number;
+  assertionsJudged: number;
+}
+
+function rates(outcomes: readonly TaskOutcome[]): Map<string, Tally> {
+  const bySkill = new Map<string, Tally>();
   for (const outcome of outcomes) {
-    const entry = bySkill.get(outcome.skill) ?? { passed: 0, requested: 0 };
+    const entry = bySkill.get(outcome.skill) ?? { passed: 0, requested: 0, assertionsPassed: 0, assertionsJudged: 0 };
     entry.passed += outcome.passed;
     entry.requested += outcome.requested;
+    entry.assertionsPassed += outcome.assertionsPassed ?? 0;
+    entry.assertionsJudged += outcome.assertionsJudged ?? 0;
     bySkill.set(outcome.skill, entry);
   }
   return bySkill;
@@ -175,9 +221,10 @@ export function scoreTasks(outcomes: readonly TaskOutcome[], options: TaskScoreO
   const baselineRates = new Map(options.baseline?.skills.map((skill) => [skill.skill, skill.rate]));
   const skills = [...rates(outcomes).entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([skill, { passed, requested }]): SkillRate => {
+    .map(([skill, { passed, requested, assertionsPassed, assertionsJudged }]): SkillRate => {
       const rate = requested === 0 ? 0 : passed / requested;
       const entry: SkillRate = { skill, passed, requested, rate, pass: true };
+      if (assertionsJudged > 0) entry.assertionRate = assertionsPassed / assertionsJudged;
       const without = withoutRates?.get(skill);
       if (without !== undefined) entry.withoutRate = without.requested === 0 ? 0 : without.passed / without.requested;
       const baseline = baselineRates.get(skill);
@@ -218,11 +265,11 @@ export function tasksToMarkdown(summary: TaskSummary): string {
   if (summary.pluginDir !== undefined) lines.push("", `Plugin: \`${summary.pluginDir}\``);
   if (summary.costUsd !== undefined) lines.push("", `Cost: $${summary.costUsd.toFixed(2)}`);
   lines.push("");
-  lines.push("| Skill | Passed | Requested runs | Pass rate | Without plugin | Baseline | Result |");
-  lines.push("| --- | ---: | ---: | ---: | ---: | ---: | --- |");
+  lines.push("| Skill | Passed | Requested runs | Pass rate | Assertions held | Without plugin | Baseline | Result |");
+  lines.push("| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |");
   for (const skill of summary.skills) {
     lines.push(
-      `| ${skill.skill} | ${skill.passed} | ${skill.requested} | ${percent(skill.rate)} | ${percent(skill.withoutRate)} | ${percent(skill.baselineRate)} | ${skill.baselineRate === undefined ? "-" : skill.pass ? "pass" : "FAIL"} |`,
+      `| ${skill.skill} | ${skill.passed} | ${skill.requested} | ${percent(skill.rate)} | ${percent(skill.assertionRate)} | ${percent(skill.withoutRate)} | ${percent(skill.baselineRate)} | ${skill.baselineRate === undefined ? "-" : skill.pass ? "pass" : "FAIL"} |`,
     );
   }
   const failed = summary.cases.filter((outcome) => outcome.passed < outcome.requested || isTaskErrored(outcome));
@@ -233,8 +280,57 @@ export function tasksToMarkdown(summary: TaskSummary): string {
       const note = (outcome.error ?? (missing > 0 ? `${missing} run(s) errored or missing` : "")).replace(/\|/g, "\\|").replace(/\n/g, " ");
       lines.push(`| ${outcome.id} | ${outcome.passed}/${outcome.trials}/${outcome.requested} | ${note} |`);
     }
+    const withAssertions = failed.filter((outcome) => (outcome.failedAssertions ?? []).length > 0);
+    if (withAssertions.length > 0) {
+      lines.push("", "Failed assertions:");
+      for (const outcome of withAssertions) {
+        lines.push("", `- ${outcome.id}`);
+        for (const item of outcome.failedAssertions ?? []) lines.push(`  - (${item.failedRuns}/${outcome.trials}) ${item.assertion}`);
+      }
+    }
   }
   return `${lines.join("\n")}\n`;
+}
+
+/**
+ * Assertion verdicts of one case and arm in a `claude plugin eval` report: which assertions
+ * failed in how many finished runs, and how many verdicts passed. Runs without grader
+ * results (errored, timed out) are left out, and so are graders that were skipped (for
+ * example at the cost ceiling): those are counted in `skipped`, never as failed.
+ */
+export function assertionResults(
+  report: unknown,
+  taskCase: TaskCase,
+  arm: "with" | "without",
+): { failedAssertions: { assertion: string; failedRuns: number }[]; passed: number; judged: number; skipped: number } {
+  const cases = (report as { cases?: unknown }).cases;
+  const entry = Array.isArray(cases) ? cases.find((item) => (item as { name?: unknown }).name === taskCase.id) : undefined;
+  const runs = ((entry as { arms?: Record<string, unknown> } | undefined)?.arms?.[arm] ?? []) as unknown[];
+  const failedRuns = new Map<number, number>();
+  let passed = 0;
+  let judged = 0;
+  let skipped = 0;
+  for (const run of Array.isArray(runs) ? runs : []) {
+    const graders = (run as { graders?: unknown }).graders;
+    if (!Array.isArray(graders)) continue;
+    taskCase.assertions.forEach((_, index) => {
+      const verdict = graders.find((grader) => (grader as { name?: unknown }).name === assertionGrader(index)) as
+        | { passed?: unknown; scored?: unknown; explanation?: unknown }
+        | undefined;
+      if (verdict === undefined) return;
+      if (verdict.scored === false || /^skipped\b/i.test(String(verdict.explanation ?? ""))) {
+        skipped += 1;
+        return;
+      }
+      judged += 1;
+      if (verdict.passed === true) passed += 1;
+      else failedRuns.set(index, (failedRuns.get(index) ?? 0) + 1);
+    });
+  }
+  const failedAssertions = [...failedRuns.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([index, count]) => ({ assertion: taskCase.assertions[index] ?? "", failedRuns: count }));
+  return { failedAssertions, passed, judged, skipped };
 }
 
 /** Writes evals/results/<client>-tasks-<date>.json below `root`; returns the path. */

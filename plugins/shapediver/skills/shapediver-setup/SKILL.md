@@ -9,7 +9,9 @@ description: >
   account is connected, with which scopes and until when; creating a key for
   an AI assistant or finding where to enter it; connecting McNeel's Rhino MCP
   to their client; or asking which button to use on the ShapeDiver dashboard.
-  Also the onboarding step right after the plugin is installed. Do NOT use
+  Also the onboarding step right after the plugin is installed, and whenever the
+  user pastes a ShapeDiver access key, secret or token into the chat (never
+  use it; it must be revoked). Do NOT use
   this skill for building apps, viewers, App Builder setups or backend code,
   or for working with models (look up, compute, analyse, author in
   Grasshopper, upload); use `shapediver-router`.

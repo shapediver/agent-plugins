@@ -23,7 +23,7 @@
                 "Recommends the iframe or App Builder approach (not Viewer API)",
                 "Asks for the model slug or App Builder URL",
                 "Does NOT ask for ticket or modelViewUrl (not needed for iframe embedding)",
-                "Mentions reading the shapediver-appbuilder or shapediver-appbuilder-iframe skill"
+                "Opens the shapediver-appbuilder or shapediver-appbuilder-iframe skill (Skill tool or its SKILL.md)"
             ]
         },
         {
@@ -35,7 +35,7 @@
                 "Recommends the Viewer 3 API approach (not App Builder)",
                 "Asks for the embedding ticket and modelViewUrl from the model's Developers section, or uses explicit placeholders",
                 "Does NOT ask for an access key ID or secret and does NOT suggest running a helper script",
-                "Mentions reading the shapediver-viewer skill before writing code",
+                "Opens the shapediver-viewer skill before writing Viewer code",
                 "Does NOT start writing Viewer API code before the identifiers are collected or marked as placeholders"
             ]
         },
@@ -47,7 +47,7 @@
             "assertions": [
                 "Classifies the task as Platform Backend work.",
                 "Does NOT ask for the access key ID or secret in the chat; says the code reads SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET from the environment.",
-                "Mentions reading the shapediver-platform-backend skill.",
+                "Opens the shapediver-platform-backend skill.",
                 "Does NOT route to Geometry Backend or PB+GB workflow skills."
             ]
         },
@@ -59,7 +59,7 @@
             "assertions": [
                 "Classifies the task as a combined PB+GB workflow.",
                 "Does NOT route directly to shapediver-geometry-backend.",
-                "Mentions reading shapediver-platform-geometry-workflows.",
+                "Opens the shapediver-platform-geometry-workflows skill.",
                 "Explains that PB resolves credentials before GB runtime execution.",
                 "Does NOT ask for the access keys in the chat or pass them on a command line; the script reads them from SHAPEDIVER_* environment variables.",
                 "Does NOT mention or run get-model-info.js."
@@ -109,7 +109,7 @@
             "prompt": "Add a Height slider to my App Builder app in my open Grasshopper file.",
             "expected_output": "Classifies the request as act on the open Grasshopper document and hands over directly to shapediver-appbuilder-grasshopper, which works through McNeel's Rhino MCP. Does not write web code.",
             "assertions": [
-                "Names shapediver-appbuilder-grasshopper as the skill it reads next.",
+                "Opens the shapediver-appbuilder-grasshopper skill.",
                 "Does NOT route to shapediver-viewer, shapediver-appbuilder-iframe or shapediver-appbuilder-theme.",
                 "Does NOT ask for a slug, ticket, modelViewUrl or key."
             ]

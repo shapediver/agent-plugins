@@ -13,8 +13,9 @@ import { parseClaudeReport } from "./claude-cases.ts";
 import { makeTempDir, removeTempDir, runCli } from "./cli-common.ts";
 import { today } from "./score.ts";
 import {
+  assertionGrader,
+  assertionResults,
   loadTaskCases,
-  TASK_GRADER,
   type TaskCase,
   type TaskOutcome,
   type TaskSummary,
@@ -30,7 +31,8 @@ const EVAL_DIR = "evals";
 const USAGE = `usage: npm run eval:tasks:claude -- [options]
 
 Options:
-  --case <pattern>        only case ids containing the pattern (ids: task-<skill>-<nnn>-<name>)
+  --case <patterns>       only case ids containing one of these comma-separated patterns
+                          (ids: task-<skill>-<nnn>-<name>)
   --limit <n>             at most n cases
   --runs <n>              runs per case (default 1)
   --max-cost-usd <usd>    stop when the run reaches this cost (default 10)
@@ -58,13 +60,24 @@ function absolute(path: string): string {
   return isAbsolute(path) ? path : resolve(path);
 }
 
-function outcomes(cases: readonly TaskCase[], parsed: ReturnType<typeof parseClaudeReport>, runs: number): TaskOutcome[] {
+function outcomes(
+  cases: readonly TaskCase[],
+  parsed: ReturnType<typeof parseClaudeReport>,
+  runs: number,
+  report: unknown,
+  arm: "with" | "without",
+): TaskOutcome[] {
   return cases.map((taskCase) => {
     const result = parsed.cases.get(taskCase.id);
     const outcome: TaskOutcome = { id: taskCase.id, skill: taskCase.skill, requested: runs, trials: 0, passed: 0 };
     if (result === undefined) return { ...outcome, error: "not run" };
     outcome.trials = Math.min(result.trials, runs);
     outcome.passed = Math.min(result.correct, runs);
+    const verdicts = assertionResults(report, taskCase, arm);
+    if (verdicts.failedAssertions.length > 0) outcome.failedAssertions = verdicts.failedAssertions;
+    outcome.assertionsPassed = verdicts.passed;
+    outcome.assertionsJudged = verdicts.judged;
+    if (verdicts.skipped > 0 && outcome.error === undefined) outcome.error = `${verdicts.skipped} assertion(s) not judged (skipped, for example at the cost ceiling)`;
     if (result.error !== undefined) outcome.error = result.error;
     else if (result.trials > runs) outcome.error = `report has ${result.trials} runs, ${runs} requested`;
     return outcome;
@@ -105,7 +118,10 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (!existsSync(join(pluginSource, "skills"))) throw new Error(`no skills/ folder in ${pluginSource}`);
   const compared = values.compare === undefined ? undefined : (readJsonFile(absolute(values.compare)) as TaskSummary);
   let cases = loadTaskCases(REPO_ROOT, { withRhino: values["with-rhino"] });
-  if (values.case !== undefined) cases = cases.filter((taskCase) => taskCase.id.includes(values.case ?? ""));
+  if (values.case !== undefined) {
+    const patterns = values.case.split(",").map((pattern) => pattern.trim()).filter((pattern) => pattern !== "");
+    cases = cases.filter((taskCase) => patterns.some((pattern) => taskCase.id.includes(pattern)));
+  }
   if (values.limit !== undefined) cases = cases.slice(0, positive("limit", values.limit, 0, true));
   if (cases.length === 0) {
     console.error("no task cases selected");
@@ -136,7 +152,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       return 2;
     }
     const report = readJsonFile(reportFile);
-    const names = new Map(cases.map((taskCase) => [taskCase.id, [TASK_GRADER]]));
+    const names = new Map(cases.map((taskCase) => [taskCase.id, taskCase.assertions.map((_, index) => assertionGrader(index))]));
     const withArm = parseClaudeReport(report, names, "with");
     const stopped = child.status === null || ![0, 1].includes(child.status);
     const options: Parameters<typeof scoreTasks>[1] = { client: CLIENT, date: today(), partial: withArm.partial || stopped };
@@ -144,9 +160,9 @@ export async function main(argv: readonly string[]): Promise<number> {
     else if (stopped) options.partialReason = `claude plugin eval exited with ${child.status ?? child.signal}`;
     if (withArm.costUsd !== undefined) options.costUsd = withArm.costUsd;
     if (values["plugin-dir"] !== undefined) options.pluginDir = pluginSource;
-    if (values.baseline) options.without = outcomes(cases, parseClaudeReport(report, names, "without"), runs);
+    if (values.baseline) options.without = outcomes(cases, parseClaudeReport(report, names, "without"), runs, report, "without");
     if (compared !== undefined) options.baseline = compared;
-    const summary = scoreTasks(outcomes(cases, withArm, runs), options);
+    const summary = scoreTasks(outcomes(cases, withArm, runs, report, "with"), options);
     const file = writeTaskSummary(REPO_ROOT, summary);
     if (values.json) process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
     else process.stdout.write(`${tasksToMarkdown(summary)}\nResults: ${file}\n`);

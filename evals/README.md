@@ -63,14 +63,22 @@ Each run prints a Markdown summary and writes `evals/results/<client>-<date>.jso
 ## Task-quality evals
 
 `npm run eval:tasks:claude` checks whether a skill's guidance leads to a good answer. Each
-case in `<skill>/evals.json` becomes a `claude plugin eval` case with one judge that passes
-only when every assertion holds. Grasshopper cases need Rhino with Rhino MCP and run only
+case in `<skill>/evals.json` becomes a `claude plugin eval` case with one grader per
+assertion: "Opens the <skill> skill" assertions are checked on the Skill tool, every other
+assertion by its own judge over the final message. A case passes only when every assertion
+holds; the summary also gives the share of assertions that held and names the failed ones.
+The agent cannot write files here, so each prompt ends with a note asking for the complete
+answer, code included, in the reply.
+
+Use full model ids: in Claude Code 2.1.285 the alias `haiku` is Haiku 4.5, and its cost
+estimate for `claude-haiku-5-5` is not reliable (the dollar cap stops runs early). Grasshopper cases need Rhino with Rhino MCP and run only
 with `--with-rhino`.
 
 ```bash
 npm run eval:tasks:claude -- --case shapediver-viewer --runs 2
 npm run eval:tasks:claude -- --baseline          # also run every case without the plugin
-npm run eval:tasks:claude -- --model haiku --judge-model sonnet --concurrency 4   # cheap iteration round
+npm run eval:tasks:claude -- --model claude-haiku-5-5 --judge-model claude-haiku-5-5 --concurrency 4   # cheap round
+npm run eval:tasks:claude -- --case viewer-001,router-002 --model claude-haiku-5-5   # several cases
 ```
 
 The M0 threshold is "not below the `agent-skills` baseline". Measure that baseline once from
