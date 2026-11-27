@@ -23,12 +23,14 @@ import {
   POST_PROCESSING_EFFECT_TYPE,
   BlendFunction,
   KernelSize,
+  type IOutlineEffectDefinition,
 } from "@shapediver/viewer";
 
 const componentId = hoverParam.id; // or any unique identifier
 
-// App Builder default: white outline effect
-const hoverEffect = {
+// App Builder default: white outline effect. Annotate the literal: unannotated,
+// `type` widens to the whole enum and the manager call fails to type-check.
+const hoverEffect: IOutlineEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
   properties: {
     blendFunction: BlendFunction.ALPHA,

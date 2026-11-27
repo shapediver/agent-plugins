@@ -6,15 +6,11 @@ A 2D gizmo for planar manipulation of objects (translate and scale on a defined 
 
 ## `param.settings` Reference
 
-When `isRectangleTransformParameterApi(param)` is `true`, `param.settings` at runtime has
-the structure `{ type: "rectangleTransform", props: { ... } }`. The properties below are
-under `settings.props`. Always extract them first:
-
-```ts
-const settings = param.settings?.props ?? param.settings;
-```
-
-The extracted `settings` object may contain:
+When `isRectangleTransformParameterApi(param)` is `true`, normalize the settings first with
+`getInteractionProps<IRectangleTransformParameterProps>(param.settings)`
+([parameter-output-export-api.md](parameter-output-export-api.md) § Interaction settings).
+The settings JSON discriminator is `"rectangleTransform"`. The normalized `settings` object
+may contain:
 
 | Property                 | Type                          | Default     | Description                                                                                                                      |
 | :----------------------- | :---------------------------- | :---------- | :------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,10 +28,10 @@ The extracted `settings` object may contain:
 | `corners`                | `object`                      | —           | `{ bottomLeft?, bottomRight?, topRight?, topLeft? }` — disable specific corner handles (disabled handles are visible but locked) |
 | `edgeControls`           | `object`                      | —           | `{ top?, bottom?, left?, right? }` — disable specific edge handles (disabled handles are visible but locked)                     |
 | `rotation`               | `object`                      | —           | `{ step?, stepThreshold?, min?, max? }` — rotation snapping and range constraints (angles in degrees)                            |
-| `objects`                | `array`                       | —           | Object definitions with `nameFilter` and `restrictions`                                                                          |
+| `objects`                | `array`                       | —           | Object definitions with `nameFilter` and `restrictions` (dragging/translation only)                                              |
 | `objects[].nameFilter`   | `string`                      | —           | Name filter targeting specific scene nodes                                                                                       |
 | `objects[].restrictions` | `string[]`                    | —           | IDs of restrictions to apply to this object                                                                                      |
-| `restrictions`           | `array`                       | —           | Restriction definitions (plane, geometry, etc.)                                                                                  |
+| `restrictions`           | `array`                       | —           | Restriction definitions (plane, geometry, etc.), translation only                                                                |
 | `plane`                  | `object`                      | —           | `{ origin, vector_u, vector_v }` — defines the transform plane                                                                   |
 | `activeMode`             | `string`                      | —           | `"activeOnStart"` to auto-activate on load                                                                                       |
 | `prompt`                 | `object`                      | —           | `{ activeTitle, activeText, inactiveTitle }` — UI text overrides                                                                 |
@@ -53,7 +49,10 @@ single combined name filter for selection. This ensures all relevant nodes are s
 **Per-object restrictions:** Each object in `settings.objects` may reference restriction
 IDs via `objects[].restrictions`. These IDs map to entries in `settings.restrictions`.
 When creating the rectangle transform for a selected node, match the node against each
-object's `nameFilter` to determine which restrictions apply.
+object's `nameFilter` to determine which restrictions apply. These per-object settings
+constrain dragging (translation) only; the SDK documents them as not applying to rotation or
+scaling. Constrain those with `enableRotation`, `enableScaling`, `rotation` (`step`, `min`,
+`max`) and `scaling`.
 
 ## Setup
 
@@ -74,6 +73,8 @@ import {
   POST_PROCESSING_EFFECT_TYPE,
   BlendFunction,
   KernelSize,
+  type IOutlineEffectDefinition,
+  type IRectangleTransformParameterProps,
 } from "@shapediver/viewer";
 ```
 
@@ -97,7 +98,10 @@ Use the parameter ID. See [interactions-selection.md](interactions-selection.md)
 const rectParam = Object.values(session.parameters).find(
   isRectangleTransformParameterApi,
 );
-const settings = rectParam?.settings?.props ?? rectParam?.settings;
+if (!rectParam) throw new Error("No rectangle transform parameter");
+const settings = getInteractionProps<IRectangleTransformParameterProps>(
+  rectParam.settings,
+);
 const componentId = rectParam.id;
 
 // Merge nameFilter from top-level AND from each objects[].nameFilter
@@ -110,7 +114,7 @@ const mergedNameFilter = [
 const interactionEngine = new InteractionEngine(viewport);
 
 // App Builder default effects (or use settings values if provided)
-const selectionEffect = {
+const selectionEffect: IOutlineEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
   properties: {
     blendFunction: BlendFunction.ALPHA,
@@ -121,7 +125,7 @@ const selectionEffect = {
     visibleEdgeColor: "#0d44f0",
   },
 };
-const hoverEffect = {
+const hoverEffect: IOutlineEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
   properties: {
     blendFunction: BlendFunction.ALPHA,
@@ -256,9 +260,8 @@ setting the parameter value directly.
 ## Gotchas
 
 - Always use `isRectangleTransformParameterApi(param)` type guard before accessing `param.settings` (Rule 6).
-  Then extract props: `const settings = param.settings?.props ?? param.settings;`
-  **Reading `param.settings.nameFilter` directly returns `undefined`** at runtime because
-  settings are nested under `props`.
+  Then normalize with `getInteractionProps()`; a direct read of the settings can miss the
+  properties (wrapped runtime shape).
 - **Always pass `componentId`** to `SelectManager`/`MultiSelectManager`, `HoverManager`,
   `addInteractionData`, and `RectangleTransform` (4th constructor arg). Without matching
   values, interaction will not work.
@@ -267,9 +270,10 @@ setting the parameter value directly.
   and listen for `MULTI_SELECT_ON`/`MULTI_SELECT_OFF` events instead of
   `SELECT_ON`/`SELECT_OFF`. See
   [interactions-selection.md](interactions-selection.md) § Creating the Managers.
-- The `plane` option is required — use `settings.plane` if defined, otherwise provide defaults.
-  It defines the 2D surface on which the transform operates. Convert it to the format with
-  `type: RESTRICTION_TYPE.PLANE`.
+- `plane` is optional in the constructor settings: when omitted, the default plane
+  restriction is applied. A custom plane must provide the plane type and valid plane vectors.
+  The example above passes explicit defaults, which is fine but not required. The plane
+  defines the 2D surface on which the transform operates (`type: RESTRICTION_TYPE.PLANE`).
 - `nodes` = array of scene tree nodes to attach the gizmo to. Use `getNodesByName` from
   `@shapediver/viewer.features.interaction` to find nodes matching the `nameFilter`
   patterns — see [name-filters.md](name-filters.md).

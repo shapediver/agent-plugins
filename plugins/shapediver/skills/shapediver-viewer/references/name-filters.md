@@ -1,14 +1,22 @@
 # Name Filters — Targeting Nodes in the Scene Tree
 
 The `nameFilter` property is an array of dot-separated pattern strings used to specify
-which scene tree nodes an interaction feature should apply to. It is part of
-`IGeneralInteractionParameterSettings` and inherited by all interaction parameter types
-(selection, dragging, gumball transform, rectangle transform).
+which scene tree nodes an interaction feature should apply to. Where it lives depends on the
+type (declarations `@shapediver/viewer.shared.types` 3.22.4):
 
-**When a model author configures an interaction parameter in Grasshopper, the `nameFilter`
-is included in the parameter's settings.** At runtime, `param.settings` has a nested
-structure: `{ type: "selection", props: { nameFilter, ... } }`. Always extract the
-props first — do NOT hardcode name filters.
+| Interaction type                  | Where the name filter is                                                        |
+| :-------------------------------- | :------------------------------------------------------------------------------ |
+| Selection (`ISelectionParameterProps`) | top-level `nameFilter: string[]`                                           |
+| Gumball, rectangle transform      | top-level `nameFilter: string[]` (they extend the selection props) |
+| Dragging (`IDraggingParameterProps`) | **no** top-level `nameFilter`; each `objects[].nameFilter` is a single string |
+
+`IInteractionParameterProps` (the general base, wrapped by `IInteractionParameterSettings`)
+has no `nameFilter`.
+
+**When a model author configures an interaction parameter in Grasshopper, the name filter
+is included in the parameter's settings.** Read it through `getInteractionProps()`
+([parameter-output-export-api.md](parameter-output-export-api.md) § Interaction settings) —
+do NOT hardcode name filters.
 
 ---
 
@@ -91,34 +99,37 @@ making the entire session node interactive.
 
 ### Reading `nameFilter` from Parameter Settings
 
-**⚠️ At runtime, `param.settings` has a nested structure:** `{ type: "selection", props: { ... } }`.
-The actual properties (`nameFilter`, `maximumSelection`, etc.) are under `settings.props`.
-Reading `param.settings.nameFilter` directly returns `undefined`.
-
 ```ts
-import { isSelectionParameterApi } from "@shapediver/viewer";
+import {
+  isSelectionParameterApi,
+  isDraggingParameterApi,
+  type ISelectionParameterProps,
+  type IDraggingParameterProps,
+} from "@shapediver/viewer";
 
 const selectionParam = Object.values(session.parameters).find(
   isSelectionParameterApi,
 );
 if (selectionParam) {
-  // Extract the actual props from the nested settings structure
-  const settings = selectionParam.settings?.props ?? selectionParam.settings;
-  const nameFilter = settings?.nameFilter;
-  // nameFilter is string[] | undefined
+  const settings = getInteractionProps<ISelectionParameterProps>(
+    selectionParam.settings,
+  );
+  const nameFilter = settings.nameFilter; // string[] | undefined
   // e.g., ["Chairs.Chair_1", "Chairs.Chair_2"]
 }
+
+// Gumball / rectangle transform: same, top-level nameFilter (IGumballTransformParameterProps,
+// IRectangleTransformParameterProps extend the selection props).
+
+// Dragging has no top-level nameFilter, only one string per draggable object:
+const dragParam = Object.values(session.parameters).find(
+  isDraggingParameterApi,
+);
+if (dragParam) {
+  const drag = getInteractionProps<IDraggingParameterProps>(dragParam.settings);
+  const perObjectFilters = (drag.objects ?? []).map((o) => o.nameFilter);
+}
 ```
-
-The same pattern applies to all interaction parameter types (always extract `props` first):
-
-- `isSelectionParameterApi(param)` → `(param.settings?.props ?? param.settings).nameFilter`
-- `isDraggingParameterApi(param)` → `(param.settings?.props ?? param.settings).nameFilter`
-- `isGumballTransformParameterApi(param)` → `(param.settings?.props ?? param.settings).nameFilter`
-- `isRectangleTransformParameterApi(param)` → `(param.settings?.props ?? param.settings).nameFilter`
-
-For dragging and gumball/rectangle transform, each object in the extracted `settings.objects` also
-has its own `nameFilter` (a single string per object, not an array).
 
 ### Converting Name Filters to Patterns
 
@@ -135,7 +146,7 @@ import {
 } from "@shapediver/viewer.features.interaction";
 
 // Build an outputId → outputName mapping from the session
-const outputIdsToNamesMapping = {};
+const outputIdsToNamesMapping: Record<string, string> = {};
 Object.entries(session.outputs).forEach(([outputId, output]) => {
   outputIdsToNamesMapping[outputId] = output.name;
 });
@@ -160,7 +171,7 @@ for (const [outputId, outputPatterns] of Object.entries(patterns)) {
   const outputNode = session.outputs[outputId]?.node;
   if (!outputNode) continue;
 
-  const availableNodes = {};
+  const availableNodes: Record<string, { node: ITreeNode; name: string }> = {};
   for (const pattern of outputPatterns) {
     if (pattern.length === 0) {
       // Empty pattern = match the entire output node
@@ -249,11 +260,10 @@ addInteractionData(session.node, { select: true, hover: true }, componentId);
 
 ## Gotchas
 
-- **Always extract settings props first:** `const settings = param.settings?.props ?? param.settings;`
-  At runtime, `param.settings` has structure `{ type: "selection", props: { ... } }`.
-  Reading `param.settings.nameFilter` directly returns `undefined`, which causes the
-  code to skip the name filter path and mark the entire `session.node` — **this makes
-  the entire model turn grey on hover** because effects apply to all geometry.
+- **Always normalize settings with `getInteractionProps()` first.** Reading
+  `param.settings.nameFilter` directly can return `undefined` (wrapped runtime shape), which
+  causes the code to skip the name filter path and mark the entire `session.node` — **this
+  makes the entire model turn grey on hover** because effects apply to all geometry.
 - **Always read `nameFilter` from the extracted settings** — it is configured by the Grasshopper
   model author. Do not hardcode filter patterns.
 - The first segment of each pattern is the **output name**, not a node name. Use
@@ -262,10 +272,11 @@ addInteractionData(session.node, { select: true, hover: true }, componentId);
   direct children of "Chairs" but not grandchildren.
 - Node names in the scene tree correspond to object names set via the ShapeDiver `name`
   attribute in Grasshopper (a reserved attribute).
-- The same `nameFilter` mechanism is used across all interaction types — selection, dragging,
-  gumball, rectangle transform, and restrictions.
-- For dragging/gumball/rectangle, the extracted `settings.objects` contains per-object name filters
-  (each a single string). Combine them with the top-level `nameFilter` array when needed.
+- The same pattern syntax is used across all interaction types — selection, dragging,
+  gumball, rectangle transform, and restrictions — but dragging supplies it per object
+  (`objects[].nameFilter`, a single string), while selection, gumball and rectangle use the
+  top-level array. Do not read a `nameFilter` field on dragging settings.
+- For gumball/rectangle, `objects[].nameFilter` applies to dragging only.
 - Use `addInteractionData` instead of manually pushing `new InteractionData()` — it handles
   component scoping (`restrictedManagers`) so multiple interaction parameters on the same
   model don't interfere with each other. The `componentId` passed here must match the

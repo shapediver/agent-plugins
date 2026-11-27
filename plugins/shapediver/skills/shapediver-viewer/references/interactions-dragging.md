@@ -5,15 +5,11 @@ Requires an `InteractionEngine` instance (one per viewport). See
 
 ## `param.settings` Reference
 
-When `isDraggingParameterApi(param)` is `true`, `param.settings` at runtime has the
-structure `{ type: "dragging", props: { ... } }`. The properties below are under
-`settings.props`. Always extract them first:
-
-```ts
-const settings = param.settings?.props ?? param.settings;
-```
-
-The extracted `settings` object may contain:
+When `isDraggingParameterApi(param)` is `true`, normalize the settings first with
+`getInteractionProps<IDraggingParameterProps>(param.settings)`
+([parameter-output-export-api.md](parameter-output-export-api.md) § Interaction settings).
+Dragging has no top-level `nameFilter`; names are per object (`objects[].nameFilter`). The
+normalized `settings` object may contain:
 
 | Property                 | Type                          | Default     | Description                                                      |
 | :----------------------- | :---------------------------- | :---------- | :--------------------------------------------------------------- |
@@ -54,16 +50,23 @@ import {
   POST_PROCESSING_EFFECT_TYPE,
   BlendFunction,
   KernelSize,
+  type IDraggingParameterProps,
+  type IOutlineEffectDefinition,
 } from "@shapediver/viewer";
 
 const dragParam = Object.values(session.parameters).find(
   isDraggingParameterApi,
 );
-const settings = dragParam?.settings?.props ?? dragParam?.settings;
+if (!dragParam) throw new Error("No dragging parameter");
+const settings = getInteractionProps<IDraggingParameterProps>(
+  dragParam.settings,
+);
 const componentId = dragParam.id;
 
-// App Builder default: purple outline for dragged objects
-const draggingEffect = {
+// App Builder default: purple outline for dragged objects.
+// Annotate the literal: unannotated, `type` widens to the whole enum and the manager
+// call fails to type-check.
+const draggingEffect: IOutlineEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
   properties: {
     blendFunction: BlendFunction.ALPHA,
@@ -81,7 +84,7 @@ interactionEngine.addInteractionManager(dragManager);
 
 // Add hover feedback — only skip if settings.hover is explicitly false
 if (settings?.hover !== false) {
-  const hoverEffect = {
+  const hoverEffect: IOutlineEffectDefinition = {
     type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
     properties: {
       blendFunction: BlendFunction.ALPHA,
@@ -129,14 +132,15 @@ import {
   gatherNodesForPattern,
   addInteractionData,
 } from "@shapediver/viewer.features.interaction";
+import type { ITreeNode } from "@shapediver/viewer";
 
 // Build outputId → outputName mapping
-const outputIdsToNames = {};
+const outputIdsToNames: Record<string, string> = {};
 Object.entries(session.outputs).forEach(([id, out]) => {
   outputIdsToNames[id] = out.name;
 });
 
-for (const obj of settings.objects) {
+for (const obj of settings.objects ?? []) {
   const patterns = convertUserDefinedNameFilters(
     [obj.nameFilter],
     outputIdsToNames,
@@ -146,10 +150,13 @@ for (const obj of settings.objects) {
     const outputRef = session.outputs[outputId];
     if (!outputRef?.node) continue;
 
-    const available = {};
+    const available: Record<string, { node: ITreeNode; name: string }> = {};
     for (const pattern of outputPatterns) {
       if (pattern.length === 0) {
-        available[outputRef.node.id] = { node: outputRef.node };
+        available[outputRef.node.id] = {
+          node: outputRef.node,
+          name: outputRef.name,
+        };
       } else {
         for (const child of outputRef.node.children) {
           gatherNodesForPattern(child, pattern, outputRef.name, available, 0);
@@ -313,16 +320,16 @@ When implementing dragging with the Viewer API (not App Builder), you can read
 the drag settings directly from the AppBuilder output:
 
 ```ts
-function getDragSettings() {
+function getDragSettings(): IDraggingParameterProps | null {
   const abOutput = session.getOutputByName("AppBuilder")[0];
-  const raw = abOutput?.content?.[0]?.data;
+  const raw: unknown = abOutput?.content?.[0]?.data;
   if (!raw) return null;
   const json = typeof raw === "string" ? JSON.parse(raw) : raw;
   const dragParam = json.parameters?.find(
-    (p) => p.settings?.type === "dragging",
+    (p: { settings?: { type?: string } }) => p.settings?.type === "dragging",
   );
   if (!dragParam) return null;
-  return dragParam.settings?.props ?? dragParam.settings;
+  return getInteractionProps<IDraggingParameterProps>(dragParam.settings);
 }
 ```
 
@@ -332,10 +339,9 @@ The returned `settings` object has the same structure as documented in the
 ## Gotchas
 
 - Always use `isDraggingParameterApi(param)` type guard before accessing `param.settings` (Rule 6).
-  Then extract props: `const settings = param.settings?.props ?? param.settings;`
-  **Reading `param.settings.nameFilter` directly returns `undefined`** at runtime because
-  settings are nested under `props`. This causes the fallback to mark the entire model,
-  making it turn grey on hover.
+  Then normalize with `getInteractionProps()`. A direct read of the settings can miss the
+  properties (wrapped runtime shape), which makes name-filter logic fall back to marking the
+  entire model, making it turn grey on hover.
 - **Always pass `componentId`** to both `new DragManager(componentId, effect)` and
   `addInteractionData(node, settings, componentId)`. Without matching values,
   dragging will not work.
@@ -349,8 +355,8 @@ The returned `settings` object has the same structure as documented in the
   for how to build the lookup map and resolve restriction IDs on DRAG_START events.
 - **Always add a HoverManager** alongside DragManager unless `settings.hover` is explicitly
   `false`. Without hover feedback, users have no indication that geometry is draggable.
-- When the extracted `settings.nameFilter` or per-object `nameFilter` is defined, use the library's
-  name filter utilities to target specific nodes — see [name-filters.md](name-filters.md).
+- Dragging settings have no top-level `nameFilter`; use each `objects[].nameFilter` with the
+  library's name filter utilities — see [name-filters.md](name-filters.md).
 - **Never use `new InteractionData()` directly** — use `addInteractionData` for proper
   `componentId` scoping.
 - **`addInteractionData` marks nodes at depth, not the output root.** The function traverses

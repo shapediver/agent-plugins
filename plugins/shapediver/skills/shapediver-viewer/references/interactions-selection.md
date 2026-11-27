@@ -35,7 +35,9 @@ import {
   MaterialStandardData,
   isSelectionParameterApi,
   type IOutlineEffectDefinition,
+  type ISelectionParameterProps,
 } from "@shapediver/viewer";
+// getInteractionProps: see parameter-output-export-api.md § Interaction settings
 
 // Create engine once per viewport
 const interactionEngine = new InteractionEngine(viewport);
@@ -205,11 +207,11 @@ const selectionParam = Object.values(session.parameters).find(
   isSelectionParameterApi,
 );
 
-// ⚠️ IMPORTANT: At runtime, param.settings has a nested structure:
-//   { type: "selection", props: { nameFilter, maximumSelection, ... } }
-// The actual properties are under settings.props, NOT directly on settings.
-// Use this extraction pattern to handle both cases:
-const settings = selectionParam?.settings?.props ?? selectionParam?.settings;
+// Normalize the settings shape (declared flat type vs wrapped runtime shape):
+// getInteractionProps() is defined in parameter-output-export-api.md
+const settings = selectionParam
+  ? getInteractionProps<ISelectionParameterProps>(selectionParam.settings)
+  : undefined;
 
 // Use the parameter ID as the componentId for scoping
 const componentId = selectionParam.id;
@@ -254,15 +256,10 @@ CDN: `new SDVInteractions.SelectManager(componentId, effect)`,
 
 ## `param.settings` Reference
 
-When `isSelectionParameterApi(param)` is `true`, `param.settings` at runtime has the
-structure `{ type: "selection", props: { ... } }`. The properties below are under
-`settings.props`. Always extract them first:
-
-```ts
-const settings = param.settings?.props ?? param.settings;
-```
-
-The extracted `settings` object may contain:
+When `isSelectionParameterApi(param)` is `true`, normalize the settings first with
+`getInteractionProps<ISelectionParameterProps>(param.settings)`
+([parameter-output-export-api.md](parameter-output-export-api.md) § Interaction settings).
+The normalized `settings` object may contain:
 
 | Property           | Type                          | Default     | Description                                                                       |
 | :----------------- | :---------------------------- | :---------- | :-------------------------------------------------------------------------------- |
@@ -365,8 +362,10 @@ model expects **full dot-separated names** including the output prefix (e.g.,
 `"Walls.Wall_1"`). The App Builder uses `matchNodesWithPatterns()` to resolve the
 correct names.
 
-`matchNodesWithPatterns` takes the output patterns (from `convertUserDefinedNameFilters`)
-and an array of selected nodes, and returns the matching dot-separated name strings.
+`matchNodesWithPatterns` takes the **complete output-keyed pattern map** (the object returned
+by `convertUserDefinedNameFilters`, `{ [outputId]: NodeNameFilterPattern[] }`) and an array of
+selected nodes, and returns the matching dot-separated name strings. Call it once with the
+whole map; do not loop over outputs and pass single pattern arrays.
 
 ```ts
 import {
@@ -375,22 +374,18 @@ import {
 } from "@shapediver/viewer.features.interaction";
 
 // Build output patterns once during setup
-const outputIdsToNames = {};
+const outputIdsToNames: Record<string, string> = {};
 Object.entries(session.outputs).forEach(([id, out]) => {
   outputIdsToNames[id] = out.name;
 });
 const outputPatterns = convertUserDefinedNameFilters(
-  nameFilter, // string[] from extracted settings.nameFilter
+  nameFilter, // string[] from the normalized settings.nameFilter
   outputIdsToNames,
 );
 
 // In event handlers, resolve node(s) to their full dot-separated names:
-function getSelectedNames(nodes) {
-  const names = [];
-  for (const outputId in outputPatterns) {
-    names.push(...matchNodesWithPatterns(outputPatterns[outputId], nodes));
-  }
-  return names;
+function getSelectedNames(nodes: ITreeNode[]): string[] {
+  return matchNodesWithPatterns(outputPatterns, nodes);
 }
 
 // Single: getSelectedNames([e.node])  → ["Walls.Wall_1"]
@@ -555,27 +550,36 @@ Call `restoreSelection()` in two places:
 ### Acceptance Logic — When to Call `customize()`
 
 The App Builder does not always call `customize()` immediately on every selection event.
-It uses an **acceptance pattern** based on `minimumSelection` and `maximumSelection`:
+It uses an **acceptance pattern** based on `minimumSelection` and `maximumSelection`
+(AppBuilderShared `ParameterSelectionComponent`, development state at commit 30ef0780; a
+custom application may deliberately use a different confirmation policy):
 
 ```ts
 const acceptable =
   selectedNodeNames.length >= minimumSelection &&
   selectedNodeNames.length <= maximumSelection;
 
-// Auto-accept when the result is unambiguous:
-// - min === max: there's exactly one valid count (e.g., "select exactly 3")
+// Accepted automatically when the selection is complete or unambiguous:
+// - the maximum number of objects is selected
+// - min === max: exactly one valid count (e.g., "select exactly 3")
 // - min === 0 && max === 1: single optional selection
-const acceptImmediately =
-  (minimumSelection === maximumSelection ||
+const acceptsAutomatically =
+  selectedNodeNames.length === maximumSelection ||
+  ((minimumSelection === maximumSelection ||
     (minimumSelection === 0 && maximumSelection === 1)) &&
-  acceptable;
+    acceptable);
+
+// ...unless another selection parameter has an outstanding pending selection
+// (which switches this one to confirmation mode)
+const acceptImmediately = !hasOtherPendingSelection && acceptsAutomatically;
 ```
 
 **When `acceptImmediately` is true**, call `customize()` as soon as the constraint is
 met. The selection is submitted automatically without user confirmation.
 
-**When `acceptImmediately` is false** (e.g., "select between 2 and 5 objects"), the user
-needs a way to **confirm** or **cancel** their selection:
+**When `acceptImmediately` is false** (e.g., "select between 2 and 5 objects" with fewer
+than 5 selected, or while another selection parameter is pending), the user needs a way to
+**confirm** or **cancel** their selection:
 
 - Show a **Confirm** button, enabled only when `acceptable` is `true`.
 - Show a **Cancel** button that resets to the previous value.
@@ -620,7 +624,8 @@ function cancelSelection() {
 ```
 
 **For simple use cases** where you don't need a confirm/cancel UI, calling `customize()`
-on every event is acceptable — but be aware that each call triggers a model recomputation.
+on every event is acceptable — but be aware that each call with changed values can trigger a
+backend request and a recomputation.
 
 ## Teardown / Cleanup
 
@@ -729,8 +734,10 @@ async function activateSelectionParam(selParamId) {
   const componentId = selParamId;
   activeComponentId = componentId;
 
-  // Extract props — at runtime settings is { type, props: { ... } }
-  const settings = selParam.settings?.props ?? selParam.settings;
+  // Normalize the settings shape (see parameter-output-export-api.md)
+  const settings = getInteractionProps<ISelectionParameterProps>(
+    selParam.settings,
+  );
 
   // Set up new managers with componentId for scoping
   const minimumSelection = settings?.minimumSelection ?? 1;
@@ -776,7 +783,7 @@ async function activateSelectionParam(selParamId) {
   }
 
   // Build output patterns for name resolution
-  const outputIdsToNames = {};
+  const outputIdsToNames: Record<string, string> = {};
   Object.entries(session.outputs).forEach(([id, out]) => {
     outputIdsToNames[id] = out.name;
   });
@@ -785,13 +792,9 @@ async function activateSelectionParam(selParamId) {
     ? convertUserDefinedNameFilters(nameFilter, outputIdsToNames)
     : null;
 
-  function getNames(nodes) {
+  function getNames(nodes: ITreeNode[]): string[] {
     if (!outputPatterns) return nodes.map((n) => n.name);
-    const names = [];
-    for (const outputId in outputPatterns) {
-      names.push(...matchNodesWithPatterns(outputPatterns[outputId], nodes));
-    }
-    return names;
+    return matchNodesWithPatterns(outputPatterns, nodes);
   }
 
   // Listen for events — store tokens for cleanup
@@ -874,12 +877,11 @@ selected, and removes it when a node is selected or when the output nodes are re
   `removeData` method is the proper API. Filter by
   `data.restrictedManagers.includes(componentId)` to remove only data from a specific
   interaction parameter.
-- **Always extract settings props before use:**
-  `const settings = param.settings?.props ?? param.settings;`
-  At runtime, `param.settings` has structure `{ type: "selection", props: { ... } }`.
-  Reading `param.settings.nameFilter` directly returns `undefined`, which causes the
-  fallback to mark the entire `session.node` as interactive — **this makes the entire
-  model turn grey on hover** because the hover effect applies to all geometry at once.
+- **Always normalize settings with `getInteractionProps()` before use**
+  ([parameter-output-export-api.md](parameter-output-export-api.md)). Reading
+  `param.settings.nameFilter` directly can return `undefined` (wrapped runtime shape), which
+  causes the fallback to mark the entire `session.node` as interactive — **this makes the
+  entire model turn grey on hover** because the hover effect applies to all geometry at once.
 - **Prefer `session.node`** over per-output for `InteractionData` when no `nameFilter`
   is defined. It persists across `customize()` calls. Per-output nodes are replaced
   on every customization — InteractionData is lost unless you use

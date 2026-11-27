@@ -6,15 +6,11 @@ A 3D gizmo that lets users translate, rotate, and scale objects interactively.
 
 ## `param.settings` Reference
 
-When `isGumballTransformParameterApi(param)` is `true`, `param.settings` at runtime has
-the structure `{ type: "gumballTransform", props: { ... } }`. The properties below are
-under `settings.props`. Always extract them first:
-
-```ts
-const settings = param.settings?.props ?? param.settings;
-```
-
-The extracted `settings` object may contain:
+When `isGumballTransformParameterApi(param)` is `true`, normalize the settings first with
+`getInteractionProps<IGumballTransformParameterProps>(param.settings)`
+([parameter-output-export-api.md](parameter-output-export-api.md) § Interaction settings).
+In settings JSON the interaction discriminator is `"gumball"` (`{ type: "gumball", props: ... }`),
+not `"gumballTransform"`. The normalized `settings` object may contain:
 
 | Property                 | Type                          | Default     | Description                                                                  |
 | :----------------------- | :---------------------------- | :---------- | :--------------------------------------------------------------------------- |
@@ -34,10 +30,10 @@ The extracted `settings` object may contain:
 | `enableScalingAxes`      | `object`                      | —           | `{ x?, y?, z?, xy?, yz?, xz? }` — enable/disable individual scale axes       |
 | `scale`                  | `number`                      | `0.005`     | Gizmo size — divides the scene bounding sphere to compute actual size        |
 | `space`                  | `"local" \| "world"`          | `"local"`   | Coordinate space for the gizmo. Scaling not available in `"world"` space     |
-| `objects`                | `array`                       | —           | Object definitions with `nameFilter` and `restrictions`                      |
+| `objects`                | `array`                       | —           | Object definitions with `nameFilter` and `restrictions` (dragging/translation only) |
 | `objects[].nameFilter`   | `string`                      | —           | Name filter targeting specific scene nodes                                   |
-| `objects[].restrictions` | `string[]`                    | —           | IDs of restrictions to apply to this object                                  |
-| `restrictions`           | `array`                       | —           | Restriction definitions (plane, geometry, etc.)                              |
+| `objects[].restrictions` | `string[]`                    | —           | IDs of restrictions to apply to this object (translation only)               |
+| `restrictions`           | `array`                       | —           | Restriction definitions (plane, geometry, etc.), translation only            |
 | `activeMode`             | `string`                      | —           | `"activeOnStart"` to auto-activate on load                                   |
 | `prompt`                 | `object`                      | —           | `{ activeTitle, activeText, inactiveTitle }` — UI text overrides             |
 
@@ -56,6 +52,9 @@ single combined name filter for selection. This ensures all relevant nodes are s
 restriction IDs via `objects[].restrictions`. These IDs map to entries in
 `settings.restrictions`. When creating the gumball for a selected node, the App Builder
 matches the node against each object's `nameFilter` to determine which restrictions apply.
+The SDK documents `objects` and `restrictions` as used only for dragging (translation),
+not rotation or scaling; limit rotation and scaling with `enableRotation`, `enableScaling`
+and the `enable*Axes` settings instead.
 
 ## Setup
 
@@ -77,6 +76,8 @@ import {
   POST_PROCESSING_EFFECT_TYPE,
   BlendFunction,
   KernelSize,
+  type IGumballTransformParameterProps,
+  type IOutlineEffectDefinition,
 } from "@shapediver/viewer";
 ```
 
@@ -90,10 +91,14 @@ is attached to the selected node(s). **The App Builder's gumball internally uses
 same `useSelection` hook** as regular selection parameters — it creates selection
 settings from the gumball's props and delegates to the selection infrastructure.
 
-**Gumball defaults:** `minimumSelection: 0`, `maximumSelection: Infinity`. Because
-`maximumSelection > 1`, the App Builder **always uses `MultiSelectManager`** for gumball
-transforms. This means gumball selection fires `MULTI_SELECT_ON`/`MULTI_SELECT_OFF`
-events (with `e.nodes` array), not `SELECT_ON`/`SELECT_OFF`.
+**Gumball defaults:** `minimumSelection: 0`, `maximumSelection: Infinity`. With these
+defaults `maximumSelection > 1`, so the App Builder uses `MultiSelectManager` (multi-select is
+the default, not an invariant: it passes `minimumSelection ?? 0` and `maximumSelection ??
+Infinity` to the selection hook, and an explicit single-selection setting is preserved).
+Choose the manager and events from the configured min/max values, as in
+[interactions-selection.md](interactions-selection.md): `MultiSelectManager` fires
+`MULTI_SELECT_ON`/`MULTI_SELECT_OFF` (with `e.nodes` array), `SelectManager` fires
+`SELECT_ON`/`SELECT_OFF`.
 
 **All managers and `addInteractionData` calls must use the same `componentId`.**
 Use the parameter ID. See [interactions-selection.md](interactions-selection.md) § Component ID.
@@ -102,7 +107,10 @@ Use the parameter ID. See [interactions-selection.md](interactions-selection.md)
 const gumballParam = Object.values(session.parameters).find(
   isGumballTransformParameterApi,
 );
-const settings = gumballParam?.settings?.props ?? gumballParam?.settings;
+if (!gumballParam) throw new Error("No gumball parameter");
+const settings = getInteractionProps<IGumballTransformParameterProps>(
+  gumballParam.settings,
+);
 const componentId = gumballParam.id;
 
 // Merge nameFilter from top-level AND from each objects[].nameFilter
@@ -115,7 +123,7 @@ const mergedNameFilter = [
 const interactionEngine = new InteractionEngine(viewport);
 
 // App Builder default effects (or use settings values if provided)
-const selectionEffect = {
+const selectionEffect: IOutlineEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
   properties: {
     blendFunction: BlendFunction.ALPHA,
@@ -126,7 +134,7 @@ const selectionEffect = {
     visibleEdgeColor: "#0d44f0",
   },
 };
-const hoverEffect = {
+const hoverEffect: IOutlineEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
   properties: {
     blendFunction: BlendFunction.ALPHA,
@@ -141,7 +149,7 @@ const hoverEffect = {
 const minimumSelection = settings?.minimumSelection ?? 0;
 const maximumSelection = settings?.maximumSelection ?? Infinity;
 
-// Gumball always uses MultiSelectManager (maximumSelection defaults to Infinity)
+// With the gumball defaults (maximumSelection = Infinity) this selects multiple
 const selectMultiple =
   minimumSelection <= maximumSelection && maximumSelection > 1;
 
@@ -228,16 +236,15 @@ setting the parameter value directly.
 ## Gotchas
 
 - Always use `isGumballTransformParameterApi(param)` type guard before accessing `param.settings` (Rule 6).
-  Then extract props: `const settings = param.settings?.props ?? param.settings;`
-  **Reading `param.settings.nameFilter` directly returns `undefined`** at runtime because
-  settings are nested under `props`.
+  Then normalize with `getInteractionProps()`; a direct read of the settings can miss the
+  properties (wrapped runtime shape).
 - **Always pass `componentId`** to `SelectManager`/`MultiSelectManager`, `HoverManager`,
   `addInteractionData`, and `GumballTransform` (4th constructor arg). Without matching
   values, interaction will not work.
-- **Use `MultiSelectManager` for gumball selection.** The gumball defaults to
-  `maximumSelection: Infinity`, which means `maximumSelection > 1` → always use
-  `MultiSelectManager`. Listen for `MULTI_SELECT_ON`/`MULTI_SELECT_OFF` events (with
-  `e.nodes` array), not `SELECT_ON`/`SELECT_OFF`. See
+- **Pick the select manager from the configured min/max.** The gumball defaults to
+  `maximumSelection: Infinity`, so by default use `MultiSelectManager` and listen for
+  `MULTI_SELECT_ON`/`MULTI_SELECT_OFF` (`e.nodes` array); if the settings select at most one
+  node, use `SelectManager` with `SELECT_ON`/`SELECT_OFF`. See
   [interactions-selection.md](interactions-selection.md) § Creating the Managers.
 - The `nodes` array determines which objects get the gizmo. Use `getNodesByName` from
   `@shapediver/viewer.features.interaction` to find nodes matching the `nameFilter`
