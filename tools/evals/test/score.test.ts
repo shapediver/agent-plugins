@@ -20,7 +20,7 @@ function viewerQueries(correct: number, total: number): CaseOutcome[] {
     "shapediver-viewer",
     Array.from({ length: total }, (_, index) => ({ query: `q${index}`, should_trigger: true })),
   );
-  return cases.map((routingCase, index) => outcomeFor(routingCase, { trials: 1, correct: index < correct ? 1 : 0 }));
+  return cases.map((routingCase, index) => outcomeFor(routingCase, { requested: 1, trials: 1, correct: index < correct ? 1 : 0 }));
 }
 
 test("accuracy per skill passes at 90% and fails below", () => {
@@ -34,7 +34,7 @@ test("accuracy per skill passes at 90% and fails below", () => {
 
 test("trials count per run, not per case", () => {
   const routingCase = at(queryCases("shapediver-viewer", [{ query: "q", should_trigger: true }]), 0);
-  const summary = score([outcomeFor(routingCase, { trials: 3, correct: 2 })], { client: "codex", date: "d" });
+  const summary = score([outcomeFor(routingCase, { requested: 3, trials: 3, correct: 2 })], { client: "codex", date: "d" });
   assert.equal(summary.groups[0]?.total, 3);
   assert.equal(summary.groups[0]?.correct, 2);
 });
@@ -43,10 +43,10 @@ test("one wrong act/build routing case fails the run even when accuracy passes",
   const routing = routingCases(readJsonFile(FIXTURE));
   const outcomes = [
     ...viewerQueries(10, 10),
-    outcomeFor(at(routing, 0), { trials: 10, correct: 10 }),
-    outcomeFor(at(routing, 1), { trials: 10, correct: 9 }), // build, 90%: group passes, but misrouted
-    outcomeFor(at(routing, 2), { trials: 10, correct: 10 }),
-    outcomeFor(at(routing, 3), { trials: 10, correct: 9 }), // kind none: not a pair case
+    outcomeFor(at(routing, 0), { requested: 10, trials: 10, correct: 10 }),
+    outcomeFor(at(routing, 1), { requested: 10, trials: 10, correct: 9 }), // build, 90%: group passes, but misrouted
+    outcomeFor(at(routing, 2), { requested: 10, trials: 10, correct: 10 }),
+    outcomeFor(at(routing, 3), { requested: 10, trials: 10, correct: 9 }), // kind none: not a pair case
   ];
   const summary = score(outcomes, { client: "claude", date: "d" });
   assert.ok(summary.groups.every((group) => group.pass));
@@ -56,7 +56,7 @@ test("one wrong act/build routing case fails the run even when accuracy passes",
 
 test("errored and partial runs never pass", () => {
   const routingCase = at(queryCases("shapediver-viewer", [{ query: "q", should_trigger: true }]), 0);
-  const errored = score([outcomeFor(routingCase, { trials: 0, correct: 0, error: "401" })], { client: "codex", date: "d" });
+  const errored = score([outcomeFor(routingCase, { requested: 1, trials: 0, correct: 0, error: "401" })], { client: "codex", date: "d" });
   assert.deepEqual(errored.errored, [routingCase.id]);
   assert.equal(errored.pass, false);
   const partial = score(viewerQueries(10, 10), { client: "claude", date: "d", partial: true, partialReason: "cost_ceiling" });
@@ -64,11 +64,30 @@ test("errored and partial runs never pass", () => {
   assert.equal(score([], { client: "claude", date: "d" }).pass, false);
 });
 
+test("a failed or missing run is never hidden by the finished ones", () => {
+  const routingCase = at(queryCases("shapediver-viewer", [{ query: "q", should_trigger: true }]), 0);
+  // One success plus one timeout: 1 of 2 requested, errored, FAIL.
+  const timeout = score([outcomeFor(routingCase, { requested: 2, trials: 1, correct: 1, error: "timeout" })], { client: "claude", date: "d" });
+  assert.equal(timeout.groups[0]?.total, 2);
+  assert.equal(timeout.groups[0]?.accuracy, 0.5);
+  assert.deepEqual(timeout.errored, [routingCase.id]);
+  assert.equal(timeout.pass, false);
+  // A truncated report: fewer runs than requested and no error message.
+  const truncated = score([outcomeFor(routingCase, { requested: 3, trials: 2, correct: 2 })], { client: "claude", date: "d" });
+  assert.deepEqual(truncated.errored, [routingCase.id]);
+  assert.equal(truncated.pass, false);
+  assert.match(toMarkdown(truncated), /1 run\(s\) errored or missing/);
+  // An error on an otherwise complete case still fails.
+  const noted = score([outcomeFor(routingCase, { requested: 1, trials: 1, correct: 1, error: "grader crashed" })], { client: "claude", date: "d" });
+  assert.equal(noted.pass, false);
+  assert.throws(() => outcomeFor(routingCase, { requested: 1, trials: 2, correct: 2 }), /impossible/);
+});
+
 test("Markdown summary lists groups and wrong cases", () => {
   const routing = routingCases(readJsonFile(FIXTURE));
   const outcomes = [
-    outcomeFor(at(routing, 0), { trials: 1, correct: 1 }),
-    outcomeFor(at(routing, 2), { trials: 1, correct: 0, used: ["shapediver-router", "shapediver-appbuilder"] }),
+    outcomeFor(at(routing, 0), { requested: 1, trials: 1, correct: 1 }),
+    outcomeFor(at(routing, 2), { requested: 1, trials: 1, correct: 0, used: ["shapediver-router", "shapediver-appbuilder"] }),
   ];
   const markdown = toMarkdown(score(outcomes, { client: "codex", date: "2026-11-26", costUsd: 0.1234, costEstimated: true }));
   assert.match(markdown, /## Routing evals: codex, 2026-11-26/);

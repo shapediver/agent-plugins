@@ -9,10 +9,11 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { followsRoute } from "./routing-rules.ts";
 
 /** What a correct run looks like. */
 export type Expectation =
-  | { type: "skill"; skill: string } // this skill was used (others may be used too, e.g. the router first)
+  | { type: "skill"; skill: string } // this skill was used, along its route only (see routing-rules.ts)
   | { type: "none" } // no skill of the plugin was used
   | { type: "not"; skill: string }; // this skill was not used
 
@@ -159,11 +160,11 @@ export function pluginSkills(pluginDir: string): string[] {
     .sort();
 }
 
-/** Whether a run that used `used` (skill names) meets the expectation. */
+/** Whether a run that used `used` (skill names, in load order) meets the expectation. */
 export function isCorrect(expect: Expectation, used: readonly string[], known: readonly string[]): boolean {
   switch (expect.type) {
     case "skill":
-      return used.includes(expect.skill);
+      return followsRoute(expect.skill, used, known);
     case "not":
       return !used.includes(expect.skill);
     case "none":
@@ -174,7 +175,7 @@ export function isCorrect(expect: Expectation, used: readonly string[], known: r
 export function describeExpectation(expect: Expectation): string {
   switch (expect.type) {
     case "skill":
-      return `uses ${expect.skill}`;
+      return `routes to ${expect.skill}`;
     case "not":
       return `does not use ${expect.skill}`;
     case "none":

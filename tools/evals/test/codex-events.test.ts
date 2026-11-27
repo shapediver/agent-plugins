@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { estimateCostUsd, parseCodexEvents, skillsIn } from "../src/codex-events.ts";
+import { estimateCostUsd, parseCodexEvents, skillsIn, skillsReadBy } from "../src/codex-events.ts";
 
 const KNOWN = ["shapediver-router", "shapediver-appbuilder", "shapediver-appbuilder-fork"];
 const SKILLS = "/tmp/home/plugins/cache/shapediver/shapediver/0.0.0/skills";
@@ -27,6 +27,10 @@ test("parseCodexEvents reads commands, usage and ignores log lines and output", 
     line({ type: "item.started", item: { id: "1", type: "command_execution", command: `bash -lc "sed -n '1,120p' ${SKILLS}/shapediver-router/SKILL.md"`, status: "in_progress" } }),
     line({
       type: "item.completed",
+      item: { id: "1", type: "command_execution", command: `bash -lc "sed -n '1,120p' ${SKILLS}/shapediver-router/SKILL.md"`, exit_code: 0, status: "completed" },
+    }),
+    line({
+      type: "item.completed",
       item: {
         id: "2",
         type: "command_execution",
@@ -44,6 +48,25 @@ test("parseCodexEvents reads commands, usage and ignores log lines and output", 
   assert.equal(run.completed, true);
   assert.equal(run.error, undefined);
   assert.deepEqual(run.usage, { inputTokens: 20000, cachedInputTokens: 10000, outputTokens: 1000 });
+});
+
+test("only a successful, completed read of SKILL.md counts as a skill load", () => {
+  const completed = (id: string, command: string | string[], exitCode: number, type = "command_execution") =>
+    line({ type: "item.completed", item: { id, type, command, exit_code: exitCode, status: exitCode === 0 ? "completed" : "failed" } });
+  const stdout = [
+    line({ type: "item.started", item: { id: "0", type: "command_execution", command: `cat ${SKILLS}/shapediver-appbuilder-fork/SKILL.md` } }),
+    completed("1", `ls ${SKILLS}/shapediver-appbuilder-fork/SKILL.md`, 0),
+    completed("2", `cat ${SKILLS}/shapediver-appbuilder-fork/SKILL.md`, 1),
+    completed("3", `echo x > ${SKILLS}/shapediver-appbuilder-fork/SKILL.md`, 0),
+    line({ type: "item.completed", item: { id: "4", type: "file_change", changes: [{ path: `${SKILLS}/shapediver-appbuilder-fork/SKILL.md`, kind: "update" }] } }),
+    completed("5", `grep -l x ${SKILLS}/shapediver-appbuilder-fork/SKILL.md`, 0),
+    completed("6", ["powershell", "-Command", "Get-Content C:\\Users\\me\\.codex\\plugins\\cache\\shapediver\\skills\\shapediver-appbuilder\\SKILL.md"], 0),
+    line({ type: "turn.completed", usage: {} }),
+  ].join("\n");
+  assert.deepEqual(parseCodexEvents(stdout, KNOWN).used, ["shapediver-appbuilder"]);
+  assert.deepEqual(skillsReadBy(`head -n 50 ${SKILLS}/shapediver-router/SKILL.md | tail -n 10`, KNOWN), ["shapediver-router"]);
+  assert.deepEqual(skillsReadBy(`ls -la ${SKILLS}/shapediver-router/SKILL.md`, KNOWN), []);
+  assert.deepEqual(skillsReadBy(`concatenate ${SKILLS}/shapediver-router/SKILL.md`, KNOWN), []);
 });
 
 test("parseCodexEvents reports the last error when the turn never completes", () => {

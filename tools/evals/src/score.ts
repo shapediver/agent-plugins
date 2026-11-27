@@ -1,6 +1,8 @@
 // Scoring and reporting shared by every client runner (M0 plan, WP9 thresholds):
-//   - trigger accuracy per skill and client: correct trials / trials, pass at >= 0.9;
-//   - no misrouted act/build case from evals/routing/cases.json.
+//   - trigger accuracy per skill and client: correct runs / requested runs, pass at >= 0.9;
+//   - no misrouted act/build case from evals/routing/cases.json;
+//   - no errored or missing run: a run that failed or never reported counts as wrong and
+//     makes the whole result FAIL, so instability cannot hide behind the finished runs.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +19,9 @@ export interface CaseOutcome {
   source: RoutingCase["source"];
   kind?: string;
   expect: Expectation;
-  /** Runs of this case that finished (errored runs are not counted). */
+  /** Runs asked for. */
+  requested: number;
+  /** Runs that finished without an error. */
   trials: number;
   /** Finished runs that met the expectation. */
   correct: number;
@@ -46,14 +50,16 @@ export interface Summary {
   costEstimated?: boolean;
   threshold: number;
   groups: GroupScore[];
-  /** Act/build routing cases with at least one wrong or missing trial. */
+  /** Act/build routing cases with at least one wrong, errored or missing run. */
   misrouted: string[];
-  /** Cases that produced no finished trial. */
+  /** Cases with at least one errored or missing run. */
   errored: string[];
   cases: CaseOutcome[];
 }
 
-export function outcomeFor(routingCase: RoutingCase, fields: Pick<CaseOutcome, "trials" | "correct"> & Partial<CaseOutcome>): CaseOutcome {
+export type OutcomeFields = Pick<CaseOutcome, "requested" | "trials" | "correct"> & Partial<CaseOutcome>;
+
+export function outcomeFor(routingCase: RoutingCase, fields: OutcomeFields): CaseOutcome {
   const outcome: CaseOutcome = {
     id: routingCase.id,
     query: routingCase.query,
@@ -64,6 +70,9 @@ export function outcomeFor(routingCase: RoutingCase, fields: Pick<CaseOutcome, "
     ...fields,
   };
   if (routingCase.kind !== undefined) outcome.kind = routingCase.kind;
+  if (outcome.trials > outcome.requested || outcome.correct > outcome.trials) {
+    throw new Error(`${routingCase.id}: ${outcome.correct} correct of ${outcome.trials} finished of ${outcome.requested} requested runs is impossible`);
+  }
   return outcome;
 }
 
@@ -81,7 +90,7 @@ export function score(outcomes: readonly CaseOutcome[], options: ScoreOptions): 
   for (const outcome of outcomes) {
     const entry = byGroup.get(outcome.group) ?? { correct: 0, total: 0 };
     entry.correct += outcome.correct;
-    entry.total += outcome.trials;
+    entry.total += outcome.requested;
     byGroup.set(outcome.group, entry);
   }
   const groups = [...byGroup.entries()]
@@ -92,9 +101,9 @@ export function score(outcomes: readonly CaseOutcome[], options: ScoreOptions): 
     });
   const misrouted = outcomes
     .filter((outcome) => outcome.source === "routing" && outcome.kind !== undefined && PAIR_KINDS.has(outcome.kind))
-    .filter((outcome) => outcome.trials === 0 || outcome.correct < outcome.trials)
+    .filter((outcome) => outcome.correct < outcome.requested)
     .map((outcome) => outcome.id);
-  const errored = outcomes.filter((outcome) => outcome.trials === 0).map((outcome) => outcome.id);
+  const errored = outcomes.filter(isErrored).map((outcome) => outcome.id);
   const partial = options.partial ?? false;
   const summary: Summary = {
     client: options.client,
@@ -113,6 +122,10 @@ export function score(outcomes: readonly CaseOutcome[], options: ScoreOptions): 
   return summary;
 }
 
+export function isErrored(outcome: CaseOutcome): boolean {
+  return outcome.requested === 0 || outcome.trials < outcome.requested || outcome.error !== undefined;
+}
+
 function percent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
@@ -127,28 +140,32 @@ export function toMarkdown(summary: Summary): string {
   lines.push("");
   const verdict = summary.pass ? "PASS" : "FAIL";
   const partial = summary.partial ? ` (partial: ${summary.partialReason ?? "stopped early"})` : "";
-  lines.push(`**${verdict}**${partial}. Threshold: ${percent(summary.threshold)} trigger accuracy per skill; no misrouted act/build case.`);
+  lines.push(
+    `**${verdict}**${partial}. Threshold: ${percent(summary.threshold)} trigger accuracy per skill; no misrouted act/build case; no errored or missing run.`,
+  );
   if (summary.costUsd !== undefined) {
     lines.push("");
     lines.push(`Cost: $${summary.costUsd.toFixed(2)}${summary.costEstimated === true ? " (estimate at assumed list prices)" : ""}`);
   }
   lines.push("");
-  lines.push("| Skill | Correct | Trials | Accuracy | Result |");
+  lines.push("| Skill | Correct | Requested runs | Accuracy | Result |");
   lines.push("| --- | ---: | ---: | ---: | --- |");
   for (const group of summary.groups) {
     lines.push(`| ${cell(group.group)} | ${group.correct} | ${group.total} | ${percent(group.accuracy)} | ${group.pass ? "pass" : "FAIL"} |`);
   }
-  const wrong = summary.cases.filter((outcome) => outcome.trials === 0 || outcome.correct < outcome.trials);
+  const wrong = summary.cases.filter((outcome) => outcome.correct < outcome.requested || isErrored(outcome));
   if (wrong.length > 0) {
     lines.push("");
     lines.push("Wrong or failed cases:");
     lines.push("");
-    lines.push("| Case | Expected | Correct/Trials | Skills used | Note |");
+    lines.push("| Case | Expected | Correct/Finished/Requested | Skills used | Note |");
     lines.push("| --- | --- | ---: | --- | --- |");
     for (const outcome of wrong) {
       const flag = summary.misrouted.includes(outcome.id) ? "misrouted act/build; " : "";
+      const missing = outcome.requested - outcome.trials;
+      const note = flag + (outcome.error ?? (missing > 0 ? `${missing} run(s) errored or missing` : ""));
       lines.push(
-        `| ${cell(outcome.id)} | ${cell(describeExpectation(outcome.expect))} | ${outcome.correct}/${outcome.trials} | ${cell(outcome.used.join(", ") || "-")} | ${cell(flag + (outcome.error ?? ""))} |`,
+        `| ${cell(outcome.id)} | ${cell(describeExpectation(outcome.expect))} | ${outcome.correct}/${outcome.trials}/${outcome.requested} | ${cell(outcome.used.join(", ") || "-")} | ${cell(note)} |`,
       );
     }
   }

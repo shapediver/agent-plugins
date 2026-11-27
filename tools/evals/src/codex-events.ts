@@ -16,10 +16,13 @@
 // "skill loaded" event. The model loads a skill by reading its SKILL.md with a
 // shell command, e.g. `sed -n '1,200p' <CODEX_HOME>/plugins/cache/shapediver/
 // shapediver/<version>/skills/shapediver-appbuilder/SKILL.md`, which appears as
-// a command_execution item. A skill counts as used when the *command* (not its
-// output, which may merely list paths) names `skills/<skill>/SKILL.md`.
+// a command_execution item. A skill counts as used only when a *completed*
+// command_execution item with exit code 0 runs a file-reading command (cat, sed,
+// head, ...) whose command (not its output) names `skills/<skill>/SKILL.md`.
+// Listing a path, a failed read, a write or an item that only started does not count.
 // Not yet observed against a logged-in Codex (no login on the machine that
-// wrote this); recheck with `--keep-temp` and the saved events when it is.
+// wrote this); recheck with `--keep-temp` and the saved events when it is, and
+// add the saved events as a fixture.
 
 export interface CodexUsage {
   inputTokens: number;
@@ -36,24 +39,28 @@ export interface CodexRun {
   completed: boolean;
 }
 
-const SKILL_FILE = /skills\/([a-z0-9][a-z0-9-]*)\/SKILL\.md/gi;
+const SKILL_FILE = /skills[\\/]+([a-z0-9][a-z0-9-]*)[\\/]+SKILL\.md/gi;
+/** Commands that print a file's content. A pipeline or `&&` chain counts when one part reads. */
+const READ_COMMAND = /(?:^|[\s;&|(`'"])(?:cat|sed|head|tail|less|more|awk|nl|bat|type|get-content|gc)(?=[\s'"]|$)/i;
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-/** Strings in an item that describe what the agent did (never tool output). */
-function actionText(item: Record<string, unknown>): string[] {
-  const texts: string[] = [];
-  for (const key of ["command", "path", "arguments", "input"]) {
-    const value = item[key];
-    if (typeof value === "string") texts.push(value);
-    else if (Array.isArray(value)) texts.push(...value.filter((part): part is string => typeof part === "string"));
-    else if (value !== undefined && value !== null) texts.push(JSON.stringify(value));
-  }
-  const changes = item.changes;
-  if (Array.isArray(changes)) for (const change of changes) texts.push(JSON.stringify(change));
-  return texts;
+/** The command of a completed, successful command_execution item; undefined for anything else. */
+export function successfulCommand(item: Record<string, unknown>): string | undefined {
+  if (item.type !== "command_execution") return undefined;
+  if (item.exit_code !== 0) return undefined;
+  if (item.status !== undefined && item.status !== "completed") return undefined;
+  const command = item.command;
+  if (typeof command === "string") return command;
+  if (Array.isArray(command)) return command.filter((part): part is string => typeof part === "string").join(" ");
+  return undefined;
+}
+
+/** Skills whose SKILL.md a successful command read. */
+export function skillsReadBy(command: string, known: readonly string[]): string[] {
+  return READ_COMMAND.test(command) ? skillsIn(command, known) : [];
 }
 
 /** Skill names (limited to `known`) referenced as `skills/<name>/SKILL.md` in `text`. */
@@ -80,14 +87,11 @@ export function parseCodexEvents(stdout: string, known: readonly string[]): Code
     }
     if (event === undefined) continue;
     switch (event.type) {
-      case "item.started":
-      case "item.updated":
       case "item.completed": {
         const item = asRecord(event.item);
-        if (item === undefined) break;
-        for (const text of actionText(item)) {
-          for (const skill of skillsIn(text, known)) if (!run.used.includes(skill)) run.used.push(skill);
-        }
+        const command = item === undefined ? undefined : successfulCommand(item);
+        if (command === undefined) break;
+        for (const skill of skillsReadBy(command, known)) if (!run.used.includes(skill)) run.used.push(skill);
         break;
       }
       case "turn.completed": {

@@ -19,7 +19,7 @@ import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { filterCases, isCorrect, loadCases, pluginSkills } from "./cases.ts";
 import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli } from "./cli-common.ts";
 import { estimateCostUsd, parseCodexEvents } from "./codex-events.ts";
-import { type CaseOutcome, outcomeFor, score, today } from "./score.ts";
+import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
 
 const CLIENT = "codex";
 const PLUGIN_ID = "shapediver@shapediver";
@@ -79,7 +79,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     const outcomes: CaseOutcome[] = [];
     console.error(`codex: ${cases.length} case(s), ${options.runs} run(s) each, cost cap $${options.maxCostUsd} (estimated)`);
     for (const routingCase of cases) {
-      const fields: Pick<CaseOutcome, "trials" | "correct"> & Partial<CaseOutcome> = { trials: 0, correct: 0, used: [] };
+      const fields: OutcomeFields = { requested: options.runs, trials: 0, correct: 0, used: [] };
       const errors: string[] = [];
       for (let run = 1; run <= options.runs && partialReason === undefined; run += 1) {
         if (costUsd >= options.maxCostUsd) {
@@ -95,6 +95,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         writeFileSync(join(eventsDir, `${routingCase.id}-${run}.jsonl`), result.stdout);
         const parsed = parseCodexEvents(result.stdout, known);
         costUsd += estimateCostUsd(parsed.usage);
+        if (parsed.error === undefined && result.status !== 0) parsed.error = `codex exec exited with ${result.status ?? "a signal (timeout?)"}`;
         if (parsed.error !== undefined) {
           errors.push(parsed.error);
           if (/401|unauthori[sz]ed|not logged in/i.test(parsed.error)) partialReason = "auth_failed";

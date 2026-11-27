@@ -6,10 +6,10 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { queryCases, readJsonFile, routingCases } from "../src/cases.ts";
-import { caseYaml, GRADER_NAME, parseClaudeReport, skillInputPattern, writeClaudeCases } from "../src/claude-cases.ts";
+import { ANSWER, caseYaml, GRADER_NAME, gradersFor, NO_OTHER_SKILL, parseClaudeReport, ROUTER_FIRST, skillInputPattern, writeClaudeCases } from "../src/claude-cases.ts";
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/routing-cases.json", import.meta.url));
-const KNOWN = ["shapediver-appbuilder", "shapediver-appbuilder-fork", "shapediver-router"];
+const KNOWN = ["shapediver-appbuilder", "shapediver-appbuilder-fork", "shapediver-platform-backend", "shapediver-router", "shapediver-setup"];
 
 test("skill input pattern matches plain and namespaced names, not longer names", () => {
   const regex = new RegExp(skillInputPattern(["shapediver-appbuilder"]));
@@ -22,7 +22,7 @@ test("skill input pattern matches plain and namespaced names, not longer names",
   assert.ok(!any.test('{"skill": "pdf"}'));
 });
 
-test("an expected-skill case becomes a case.yaml with a tool_used Skill grader", () => {
+test("an expected-skill case becomes a case.yaml with route graders", () => {
   const routingCase = routingCases(readJsonFile(FIXTURE))[0];
   assert.ok(routingCase !== undefined);
   const yaml = parse(caseYaml(routingCase, { knownSkills: KNOWN, runs: 2 })) as Record<string, unknown>;
@@ -35,7 +35,47 @@ test("an expected-skill case becomes a case.yaml with a tool_used Skill grader",
   assert.deepEqual(execution.allowed_tools, ["Skill", "Read", "Glob", "Grep"]);
   assert.deepEqual(yaml.graders, [
     { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern(["shapediver-appbuilder"]), min: 1 },
+    {
+      name: NO_OTHER_SKILL,
+      type: "tool_used",
+      tool: "Skill",
+      input_match: skillInputPattern(["shapediver-appbuilder-fork", "shapediver-platform-backend", "shapediver-setup"]),
+      min: 0,
+      max: 0,
+    },
+    {
+      name: ROUTER_FIRST,
+      type: "tool_order",
+      before: { tool: "Skill", input_match: skillInputPattern(["shapediver-router"]) },
+      after: { tool: "Skill", input_match: skillInputPattern(["shapediver-appbuilder"]) },
+    },
   ]);
+});
+
+test("route graders allow the family router and forbid every other skill", () => {
+  const [fork] = queryCases("shapediver-appbuilder-fork", [{ query: "q", should_trigger: true }]);
+  assert.ok(fork !== undefined);
+  const forbidden = gradersFor(fork, KNOWN).find((grader) => grader.name === NO_OTHER_SKILL);
+  const regex = new RegExp(String(forbidden?.input_match));
+  assert.ok(!regex.test('{"skill":"shapediver-appbuilder"}'));
+  assert.ok(!regex.test('{"skill":"shapediver-router"}'));
+  assert.ok(regex.test('{"skill":"shapediver-platform-backend"}'));
+  const [setup] = queryCases("shapediver-setup", [{ query: "q", should_trigger: true }]);
+  assert.ok(setup !== undefined);
+  assert.equal(gradersFor(setup, KNOWN).some((grader) => grader.name === ROUTER_FIRST), false);
+});
+
+test("account act cases also grade the answer; build cases do not", () => {
+  const [act, build] = routingCases([
+    { query: "List my models", expected_skill: "shapediver-router", kind: "act" },
+    { query: "Write code that lists my models", expected_skill: "shapediver-platform-backend", kind: "build" },
+  ]);
+  assert.ok(act !== undefined && build !== undefined);
+  const actGraders = gradersFor(act, KNOWN);
+  assert.deepEqual(actGraders.map((grader) => grader.name), [GRADER_NAME, NO_OTHER_SKILL, ANSWER]);
+  assert.equal(actGraders.at(-1)?.type, "llm");
+  assert.match(String(actGraders.at(-1)?.criteria), /does not ask the user to paste/);
+  assert.deepEqual(gradersFor(build, KNOWN).map((grader) => grader.name), [GRADER_NAME, NO_OTHER_SKILL, ROUTER_FIRST]);
 });
 
 test("no-skill and not-this-skill cases forbid the Skill call on both arms", () => {
@@ -107,4 +147,24 @@ test("parseClaudeReport counts with-arm runs by the skill-used grader", () => {
   assert.match(parsed.cases.get("d")?.error ?? "", /no skill-used grader/);
   assert.equal(parseClaudeReport({ partial: true, partialReason: "cost_ceiling", cases: [] }).partialReason, "cost_ceiling");
   assert.throws(() => parseClaudeReport([]), /not a JSON object/);
+});
+
+test("parseClaudeReport needs every grader of a case to pass, and keeps errors next to successes", () => {
+  const names = new Map([["e", [GRADER_NAME, NO_OTHER_SKILL, ROUTER_FIRST]]]);
+  const run = (noOther: boolean, routerFirst?: boolean) => ({
+    graders: [
+      { name: GRADER_NAME, passed: true },
+      { name: NO_OTHER_SKILL, passed: noOther },
+      ...(routerFirst === undefined ? [] : [{ name: ROUTER_FIRST, passed: routerFirst }]),
+    ],
+  });
+  const report = { cases: [{ name: "e", arms: { with: [run(true, true), run(false, true), run(true), { error: "timed out after 300s" }] } }] };
+  const parsed = parseClaudeReport(report, names).cases.get("e");
+  // Run 2 loaded a forbidden skill: finished but wrong. Run 3 lacks router-first: errored. Run 4 timed out.
+  assert.equal(parsed?.trials, 2);
+  assert.equal(parsed?.correct, 1);
+  assert.match(parsed?.error ?? "", /no router-first grader result/);
+  assert.match(parsed?.error ?? "", /timed out/);
+  const aborted = parseClaudeReport({ cases: [{ name: "a", arms: { with: [{ aborted: { tool: "x" }, graders: [{ name: GRADER_NAME, passed: true }] }] } }] });
+  assert.equal(aborted.cases.get("a")?.trials, 0);
 });

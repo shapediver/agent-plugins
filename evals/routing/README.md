@@ -23,6 +23,13 @@ What the cases cover:
 - **Setup.** Install, connect and check requests go to `shapediver-setup`.
 - **Negatives.** Requests that must not load any ShapeDiver skill.
 
-Pass criteria (M0 implementation plan, WP9): no misrouted act/build pair, and at least
-90% correct routing per client. When account tools and their act skills ship, change the
+A run is correct only when it follows the route ("Skills and routing" in the main plan,
+`tools/evals/src/routing-rules.ts`): the expected skill loads, `shapediver-router` loads
+before it (except `shapediver-setup`), and no other ShapeDiver skill loads
+(`shapediver-appbuilder` may sit between the router and an App Builder skill). For account
+requests the plugin cannot act on yet, Claude also judges the answer: no invented account
+result, no request for a key or token, no account script unless offered as code to run.
+
+Pass criteria (M0 implementation plan, WP9): no misrouted act/build pair, at least 90%
+correct routing per skill and client, and no errored or missing run. When account tools and their act skills ship, change the
 `expected_skill` of the account cases from `shapediver-router` to that act skill.

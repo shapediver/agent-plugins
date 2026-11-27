@@ -152,6 +152,8 @@ Design choices:
 
 Every ShapeDiver request starts at `shapediver-router`. The router first decides what kind of help the user wants, then hands over to exactly one skill. The deciding question is: should the assistant do it now, or produce something the user will run themselves?
 
+Two exceptions keep this unambiguous. Setup requests (install, connect, check) may open `shapediver-setup` directly, because clients such as Codex open it as the onboarding skill. `shapediver-appbuilder` is a routing-only step inside the App Builder family: it may sit between the router and one `shapediver-appbuilder-*` skill and does no work itself. The routing evals check exactly this route: the expected skill loads, the router loads before it (except setup), and no other ShapeDiver skill loads.
+
 | The user wants | Kind | Goes to | Reaches ShapeDiver through |
 | --- | --- | --- | --- |
 | To install or connect the plugin, the account or Rhino, or to check that connection | Setup | `shapediver-setup`, `shapediver-rhino-setup` | `whoami`, the shell, Rhino MCP |

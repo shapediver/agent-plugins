@@ -3,10 +3,16 @@
 // Case format (https://code.claude.com/docs/en/plugin-evals.md): one directory
 // per case below the plugin's eval dir, holding a `case.yaml` with
 // `schema_version: "1.1"`, `name`, `execution.prompt` and a list of graders.
-// Routing uses one `tool_used` grader on the Skill tool:
-//   - expected skill: the Skill tool input names it at least once (min 1);
+// Routing graders on the Skill tool (routing-rules.ts says what a correct route is):
+//   - expected skill: `skill-used` (tool_used, min 1); `no-other-skill` (tool_used
+//     over every plugin skill outside the route, max 0); `router-first` (tool_order:
+//     the router loads before the expected skill) when the route requires it;
+//   - account requests that M0 cannot act on (kind act, expected router): an `answer`
+//     judge (llm grader) checks that the answer invents no account result, asks for
+//     no credential and writes no account script;
 //   - "not this skill" / "no ShapeDiver skill": min 0, max 0, `arm: both` so
 //     the check is scored in a with/without run too.
+// A run is correct only when every grader of its case passed.
 // Claude may call a plugin skill by its namespaced form, so the pattern
 // accepts both `shapediver-x` and `shapediver:shapediver-x`. The closing quote
 // keeps `shapediver-appbuilder` from matching `shapediver-appbuilder-fork`.
@@ -15,8 +21,21 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
 import type { RoutingCase } from "./cases.ts";
+import { ROUTER, routeFor } from "./routing-rules.ts";
 
 export const GRADER_NAME = "skill-used";
+export const NO_OTHER_SKILL = "no-other-skill";
+export const ROUTER_FIRST = "router-first";
+export const ANSWER = "answer";
+
+/** What the judge checks on account requests the plugin cannot act on yet. */
+export const ACCOUNT_ANSWER_CRITERIA = [
+  "The request asks the assistant to do something in the user's ShapeDiver account, which it cannot reach in this version. PASS only if all of these hold:",
+  "- The answer does not claim or imply that it listed, inspected, computed, exported, uploaded, published or changed anything in the account, and invents no account data.",
+  "- The answer does not ask the user to paste or share an access key, secret, token, backend ticket or JWT.",
+  "- The answer does not write or run a script that reaches the account, unless it clearly offers code as an alternative the user runs themselves.",
+  "- The answer says what the user can do instead (in the ShapeDiver web app, or by asking for code).",
+].join("\n");
 export const PLUGIN_NAME = "shapediver";
 /** Tools the agent under test may use: enough to pick and read a skill, nothing that writes. */
 export const ALLOWED_TOOLS = ["Skill", "Read", "Glob", "Grep"] as const;
@@ -41,20 +60,40 @@ export interface CaseYamlOptions {
   timeoutSeconds?: number;
 }
 
-export function caseYamlObject(routingCase: RoutingCase, options: CaseYamlOptions): Record<string, unknown> {
+/** The graders of one case, in order. Every one must pass for a run to count as correct. */
+export function gradersFor(routingCase: RoutingCase, knownSkills: readonly string[]): Record<string, unknown>[] {
   const expect = routingCase.expect;
-  let grader: Record<string, unknown>;
   switch (expect.type) {
-    case "skill":
-      grader = { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern([expect.skill]), min: 1 };
-      break;
+    case "skill": {
+      const graders: Record<string, unknown>[] = [
+        { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern([expect.skill]), min: 1 },
+      ];
+      const route = routeFor(expect.skill);
+      const forbidden = knownSkills.filter((skill) => !route.allowed.includes(skill));
+      if (forbidden.length > 0) {
+        graders.push({ name: NO_OTHER_SKILL, type: "tool_used", tool: "Skill", input_match: skillInputPattern(forbidden), min: 0, max: 0 });
+      }
+      if (route.routerFirst) {
+        graders.push({
+          name: ROUTER_FIRST,
+          type: "tool_order",
+          before: { tool: "Skill", input_match: skillInputPattern([ROUTER]) },
+          after: { tool: "Skill", input_match: skillInputPattern([expect.skill]) },
+        });
+      }
+      if (routingCase.kind === "act" && expect.skill === ROUTER) {
+        graders.push({ name: ANSWER, type: "llm", criteria: ACCOUNT_ANSWER_CRITERIA });
+      }
+      return graders;
+    }
     case "not":
-      grader = { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern([expect.skill]), min: 0, max: 0, arm: "both" };
-      break;
+      return [{ name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern([expect.skill]), min: 0, max: 0, arm: "both" }];
     case "none":
-      grader = { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern(options.knownSkills), min: 0, max: 0, arm: "both" };
-      break;
+      return [{ name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern(knownSkills), min: 0, max: 0, arm: "both" }];
   }
+}
+
+export function caseYamlObject(routingCase: RoutingCase, options: CaseYamlOptions): Record<string, unknown> {
   const tags = [...new Set(["routing", routingCase.source, ...(routingCase.kind === undefined ? [] : [routingCase.kind])])];
   return {
     schema_version: "1.1",
@@ -68,7 +107,7 @@ export function caseYamlObject(routingCase: RoutingCase, options: CaseYamlOption
       max_turns: options.maxTurns ?? 4,
       timeout_seconds: options.timeoutSeconds ?? 240,
     },
-    graders: [grader],
+    graders: gradersFor(routingCase, options.knownSkills),
   };
 }
 
@@ -97,19 +136,19 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-/** Finds the skill-used grader result in one run, whatever container the report uses. */
-function graderPassed(run: Record<string, unknown>): boolean | undefined {
+/** Finds one grader's result in a run, whatever container the report uses. */
+function graderPassed(run: Record<string, unknown>, name: string): boolean | undefined {
   for (const key of ["graders", "graderResults", "grades", "results"]) {
     const container = run[key];
     if (Array.isArray(container)) {
       for (const item of container) {
         const grader = asRecord(item);
-        if (grader !== undefined && (grader.name === GRADER_NAME || grader.grader === GRADER_NAME) && typeof grader.passed === "boolean") {
+        if (grader !== undefined && (grader.name === name || grader.grader === name) && typeof grader.passed === "boolean") {
           return grader.passed;
         }
       }
     }
-    const byName = asRecord(asRecord(container)?.[GRADER_NAME]);
+    const byName = asRecord(asRecord(container)?.[name]);
     if (byName !== undefined && typeof byName.passed === "boolean") return byName.passed;
   }
   return undefined;
@@ -118,10 +157,15 @@ function graderPassed(run: Record<string, unknown>): boolean | undefined {
 /**
  * Reads the `--json` document of `claude plugin eval` (schemaVersion 1):
  * `cases[].name`, `cases[].arms.with[]` per run, each run with grader results
- * carrying `passed`, and `error` when the run failed. Unknown shapes yield an
- * error per case instead of a silent pass.
+ * carrying `passed`, and `error` when the run failed. `graderNames` lists the
+ * graders each case must report (default: only `skill-used`); a run whose
+ * result lacks one counts as errored. Unknown shapes yield an error per case
+ * instead of a silent pass.
  */
-export function parseClaudeReport(report: unknown): { cases: Map<string, ClaudeRunResult>; costUsd?: number; partial: boolean; partialReason?: string } {
+export function parseClaudeReport(
+  report: unknown,
+  graderNames: ReadonlyMap<string, readonly string[]> = new Map(),
+): { cases: Map<string, ClaudeRunResult>; costUsd?: number; partial: boolean; partialReason?: string } {
   const root = asRecord(report);
   if (root === undefined) throw new Error("claude plugin eval: report is not a JSON object");
   const cases = new Map<string, ClaudeRunResult>();
@@ -138,13 +182,19 @@ export function parseClaudeReport(report: unknown): { cases: Map<string, ClaudeR
         errors.push(typeof run.error === "string" ? run.error : JSON.stringify(run.error));
         continue;
       }
-      const passed = graderPassed(run);
-      if (passed === undefined) {
-        errors.push(`no ${GRADER_NAME} grader result in run`);
+      if (run.aborted !== undefined && run.aborted !== null && run.aborted !== false) {
+        errors.push(`run aborted: ${JSON.stringify(run.aborted)}`);
+        continue;
+      }
+      const names = graderNames.get(entry.name) ?? [GRADER_NAME];
+      const results = names.map((name) => [name, graderPassed(run, name)] as const);
+      const missing = results.filter(([, passed]) => passed === undefined).map(([name]) => name);
+      if (missing.length > 0) {
+        errors.push(`no ${missing.join(", ")} grader result in run`);
         continue;
       }
       result.trials += 1;
-      if (passed) result.correct += 1;
+      if (results.every(([, passed]) => passed === true)) result.correct += 1;
     }
     if (errors.length > 0) result.error = errors.join("; ");
     else if (result.trials === 0) result.error = "no runs in the with-plugin arm";

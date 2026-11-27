@@ -11,9 +11,9 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { filterCases, loadCases, pluginSkills, readJsonFile } from "./cases.ts";
-import { parseClaudeReport, writeClaudeCases } from "./claude-cases.ts";
+import { gradersFor, parseClaudeReport, writeClaudeCases } from "./claude-cases.ts";
 import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli } from "./cli-common.ts";
-import { type CaseOutcome, outcomeFor, score, today } from "./score.ts";
+import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
 
 const CLIENT = "claude";
 /** Eval dir inside the workspace plugin copy, relative as `claude plugin eval` requires. */
@@ -71,16 +71,22 @@ export async function main(argv: readonly string[]): Promise<number> {
       console.error(`claude plugin eval exited with ${child.status} and wrote no report`);
       return 2;
     }
-    const report = parseClaudeReport(readJsonFile(reportFile));
+    const graderNames = new Map(cases.map((routingCase) => [routingCase.id, gradersFor(routingCase, known).map((grader) => String(grader.name))]));
+    const report = parseClaudeReport(readJsonFile(reportFile), graderNames);
     if (report.partialReason === "auth_failed") console.error("claude: not logged in; start `claude` and run /login, then try again");
     const outcomes: CaseOutcome[] = cases.map((routingCase) => {
       const result = report.cases.get(routingCase.id);
-      if (result === undefined) return outcomeFor(routingCase, { trials: 0, correct: 0, error: "not run" });
-      const fields: Pick<CaseOutcome, "trials" | "correct"> & Partial<CaseOutcome> = { trials: result.trials, correct: result.correct };
+      if (result === undefined) return outcomeFor(routingCase, { requested: options.runs, trials: 0, correct: 0, error: "not run" });
+      const fields: OutcomeFields = { requested: options.runs, trials: Math.min(result.trials, options.runs), correct: Math.min(result.correct, options.runs) };
       if (result.error !== undefined) fields.error = result.error;
+      else if (result.trials > options.runs) fields.error = `report has ${result.trials} runs, ${options.runs} requested`;
       return outcomeFor(routingCase, fields);
     });
-    const scoreOptions: Parameters<typeof score>[1] = { client: CLIENT, date: today(), partial: report.partial || child.status === 2 };
+    // Exit 0/1 are normal (1 also covers cases below threshold); 2 is partial; 130 and 143
+    // mean interrupted or terminated; anything else, or a signal, is a broken run.
+    const stopped = child.status === null || ![0, 1].includes(child.status);
+    const scoreOptions: Parameters<typeof score>[1] = { client: CLIENT, date: today(), partial: report.partial || stopped };
+    if (stopped && report.partialReason === undefined) scoreOptions.partialReason = `claude plugin eval exited with ${child.status ?? child.signal}`;
     if (report.partialReason !== undefined) scoreOptions.partialReason = report.partialReason;
     if (report.costUsd !== undefined) scoreOptions.costUsd = report.costUsd;
     return finish(REPO_ROOT, score(outcomes, scoreOptions), options.json);
