@@ -80,6 +80,16 @@
     "kind": "build"
   },
   {
+    "query": "Add a button to the App Builder app in my open Grasshopper file that moves the camera to a front view.",
+    "expected_skill": "shapediver-appbuilder-grasshopper",
+    "kind": "act"
+  },
+  {
+    "query": "In my web page built with the ShapeDiver Viewer 3 API, add a button that animates the camera to a front view.",
+    "expected_skill": "shapediver-viewer",
+    "kind": "build"
+  },
+  {
     "query": "Move the Export button to the top of the App Builder toolbar in my open Grasshopper definition.",
     "expected_skill": "shapediver-appbuilder-grasshopper",
     "kind": "act"
