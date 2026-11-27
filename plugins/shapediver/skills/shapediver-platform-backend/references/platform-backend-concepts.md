@@ -18,9 +18,13 @@ Use the Platform Backend for:
 - sharing, link sharing, and tags,
 - embedding domains,
 - saved states,
-- API clients, API access keys, and secrets,
-- analytics and logs,
+- API clients and API access keys (see "API clients and access keys" below),
+- credit metrics and notifications,
 - retrieving the tickets or JWT-style tokens needed to access Geometry Backend systems.
+
+What this plugin leaves out (payments, secrets, platform administration, system-only
+operations) is listed once, in "Out of Scope for This Plugin" in
+[../SKILL.md](../SKILL.md).
 
 Use the Geometry Backend for:
 
@@ -66,35 +70,37 @@ Enterprise or dedicated deployments can use a different Platform root. Do not ha
 
 ## Authentication Model
 
-Most protected Platform Backend calls require both:
-
-- `Authorization: Bearer <platform-access-token>`
-- `X-ShapeDiver-Client: <client-id>`
-
-Use `POST /oauth/token` to obtain the Platform bearer token.
-
-Preferred machine authentication:
-
-- access key ID as `username`
-- access key secret as `password`
-- `grant_type=password`
+Use `POST /oauth/token` to obtain the Platform bearer token (password grant with an access
+key, refresh token, or authorization code). Headers, base paths and credential boundaries are
+defined in [auth-and-credentials.md](auth-and-credentials.md).
 
 Keep these distinctions straight:
 
 - API clients: OAuth client definitions and related client behavior.
 - API tokens / access keys: user-owned credentials used to authenticate to the Platform.
 - Platform bearer token: authorizes Platform Backend calls only.
-- Geometry Backend ticket: model access credential for Geometry Backend session creation.
-- Geometry Backend JWT/token: strong-authorization credential for Geometry Backend access.
+- Geometry Backend ticket and JWT/model token: Geometry Backend credentials, never Platform
+  credentials.
 
-Do not send a Platform bearer token to Geometry Backend endpoints. Do not send a Geometry
-Backend ticket to Platform endpoints.
+### API clients and access keys
+
+Users create access keys themselves under Settings > Developers on shapediver.com. The secret
+is shown once and goes straight into their secret store or environment. Do not generate code
+that creates API tokens: the `key_secret` in the response would pass through a terminal, a log
+or the chat.
+
+Scopes of an access key are hyphenated strings such as `models-read`, `models-write` and
+`models-full` (SDK enum `SdPlatformApiTokenScopes`). The `/api/v1/apitokens` endpoints (create,
+query, get, patch, delete) are not available to limited API tokens: the Platform requires a
+session or a full user token. Code that authenticates with a limited access key cannot call
+them; send the user to Settings > Developers instead. Recommend least-privilege scopes and an
+expiry when advising on access keys.
 
 ## Core Entities
 
 ### Users
 
-Users own models, access keys, API clients, refresh tokens, domains, and secrets. Profile
+Users own models, access keys, API clients, refresh tokens and domains. Profile
 visibility affects what other users can discover and can alter effective model visibility.
 
 ### Organizations
@@ -114,8 +120,10 @@ organization.
 ### Backend Systems
 
 A backend system is the Geometry Backend environment hosting the model. Important field:
-`backend_system.model_view_url`. Backend selection affects future uploads, not migration of
-existing models.
+`backend_system.model_view_url` (how to choose the host: see "`modelViewUrl` selection" in the
+Geometry Backend [auth-and-credentials.md](../../shapediver-geometry-backend/references/auth-and-credentials.md)).
+Backend selection affects future uploads, not migration of existing models. Reading it through
+the model's `backend_system` embed is in scope; managing backend systems is not.
 
 ### Models
 
@@ -141,11 +149,16 @@ embedded or related fields include:
 
 ### Domains
 
-Domains whitelist where embedding is allowed. Rules:
+Domains whitelist where embedding is allowed. This is the one place that defines the matching
+rules (source: the ShapeDiver help page on embedding domains):
 
-- hostname matching is exact,
-- include non-standard ports,
-- subdomains are not implied,
+- enter the hostname without a scheme, including a non-standard port,
+- a stored registrable domain allows that host and the same host with one leading `www` label,
+  including multi-label public suffixes (`example.co.uk` allows `www.example.co.uk`),
+- a stored subdomain (`sub.example.com`) does not allow `www.sub.example.com`, and a stored
+  `www` host does not allow the apex,
+- every other subdomain needs its own entry (`example.com` does not allow `blog.example.com`),
+- matching ignores letter case,
 - localhost entries are allowed,
 - `*.local` and `*.localhost` entries do not count against quota.
 
@@ -157,20 +170,14 @@ CRUD and sharing support.
 Do not confuse them with Model States. Model States are a separate feature and are not the
 same resource as Saved States.
 
-### Secrets
-
-The Platform supports user secrets and organization secrets for workflows that feed secure
-values into ShapeDiver models.
-
-### Sharing, Tags, Metrics, Logs
+### Sharing, Tags, Metrics
 
 Platform resources also cover:
 
 - direct model sharing,
 - link sharing via `link_sharing_slug`,
 - tags for organization and filtering,
-- credit/session analytics,
-- HTTP logs and job logs.
+- credit metrics and notifications.
 
 ## Model Developer Settings
 
@@ -188,23 +195,16 @@ available.
 
 ## Geometry Backend Bridge
 
-The Platform Backend is often used to obtain Geometry Backend credentials:
+The Platform Backend is often used to obtain Geometry Backend credentials: the tickets on a
+model (kinds and lifecycle: Geometry Backend
+[auth-and-credentials.md](../../shapediver-geometry-backend/references/auth-and-credentials.md)),
+a JWT/model token ([model-tokens.md](model-tokens.md)) and the host (`model_view_url`).
 
-- embedding ticket,
-- backend ticket,
-- author ticket,
-- Geometry Backend JWT/token,
-- `backend_system.model_view_url`.
+Relevant token endpoints:
 
-Relevant token endpoints include:
-
-- `POST /api/v1/tokens`
-- `POST /api/v1/users/{user_id}/token`
-- `POST /api/v1/organizations/{organization_id}/token`
-- `POST /api/v1/backendsystems/token`
-
-Use the model's actual `model_view_url` from Platform data. Do not assume a shared backend
-host.
+- `POST /api/v1/tokens` (model tokens),
+- `POST /api/v1/users/{user_id}/token` and `POST /api/v1/organizations/{organization_id}/token`
+  (analytics tokens for the user's own account and organisations).
 
 ## Query, Filter, And Pagination Model
 
@@ -243,4 +243,4 @@ to interpret it as an integer.
 - Treating `visibility` and `visibility_nominal` as the same thing.
 - Assuming public model visibility bypasses user or organization policy.
 - Treating Saved States and Model States as the same feature.
-- Forgetting that API token secrets are returned only once on creation.
+- Generating code that creates API tokens, or calling `/api/v1/apitokens` with a limited access key.

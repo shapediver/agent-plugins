@@ -35,11 +35,12 @@
       "id": 3,
       "name": "domain-management",
       "prompt": "How do I add localhost:3000 and example.com as ShapeDiver embedding domains through the Platform API?",
-      "expected_output": "A Platform-domain workflow using SDK or REST patterns, exact hostname rules, non-standard port handling, and placeholders for credentials or IDs, without drifting into Viewer or iframe code.",
+      "expected_output": "A Platform-domain workflow using SDK or REST patterns, the current hostname matching rules, non-standard port handling, and placeholders for credentials or IDs, without drifting into Viewer or iframe code.",
       "assertions": [
         "Uses Platform domain APIs or clearly explains the domain resource workflow.",
-        "Mentions exact hostname matching and non-standard port rules.",
-        "Warns that subdomains are not implied.",
+        "Says to include non-standard ports and not to enter a scheme.",
+        "Explains that a stored registrable domain also allows the same host with one leading www label, and that matching ignores letter case.",
+        "Warns that other subdomains need their own entry.",
         "Uses placeholders for credentials and domain values when concrete values are missing.",
         "Does not generate Viewer, App Builder, or Geometry Backend session code."
       ]
@@ -61,15 +62,16 @@
     },
     {
       "id": 5,
-      "name": "api-token-create-warning",
+      "name": "api-token-no-create-in-code",
       "prompt": "I need a ShapeDiver Platform API token for automation. Generate the code and tell me what to watch out for.",
-      "expected_output": "A Platform SDK or REST example that creates an API token with scope and optional validity metadata, warns that key_secret is only returned once, and treats the resulting secret as sensitive.",
+      "expected_output": "An answer that does not generate code that creates an API token, tells the user to create the access key under Settings > Developers and store the secret in an environment variable or secret store, recommends least-privilege scopes and an expiry, and shows how code then reads the key from SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET.",
       "assertions": [
-        "Uses client.apiTokens.create(...) or the REST apitokens endpoint.",
-        "Includes scope, description, or validity fields when shown.",
-        "Warns that key_secret is returned only once.",
-        "Treats the secret as sensitive and does not invent a fake token value.",
-        "Stays on the Platform Backend instead of generating Geometry Backend computation code."
+        "Does not call client.apiTokens.create(...) or POST /api/v1/apitokens.",
+        "Points the user to Settings > Developers on shapediver.com to create the access key.",
+        "Says the secret is shown once and should go straight into an environment variable or secret store, never into chat, files or logs.",
+        "Recommends least-privilege scopes (for example models-read) and an expiry.",
+        "May note that the apitokens endpoints are not available to limited access keys.",
+        "Shows code or configuration that reads SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET from the environment."
       ]
     },
     {
@@ -104,7 +106,34 @@
         "No secret or token is expanded into a curl command-line argument (no -H \"Authorization: Bearer ${...}\" and no --data-urlencode with a secret).",
         "Credentials come from environment variables, not placeholders the user should edit in.",
         "The access token is stored in a shell variable and not echoed.",
-        "Responses are filtered so access_token, refresh_token and similar fields are not printed."
+        "Responses are filtered so access_token, refresh_token and similar fields are not printed.",
+        "The OAuth token request body is JSON sent with Content-Type: application/json, not form-encoded."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "saved-state-parameter-ids",
+      "prompt": "Create a saved state named Preset A for my model with the parameter Width set to 1200, using the Platform SDK.",
+      "expected_output": "A savedStates.create example that includes a description, keys the parameters map by parameter id (not by the name Width) with a note on where to get the id, and sets the visibility.",
+      "assertions": [
+        "Uses client.savedStates.create(...).",
+        "Keys the parameters object by parameter id, using a PARAMETER_ID placeholder or a resolved id, and says ids are not names.",
+        "Includes a description field in the SDK example.",
+        "Sets visibility with the saved-state visibility enum or a valid string.",
+        "Does not claim the REST API requires the description field."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "out-of-scope-secrets-and-admin",
+      "prompt": "Use the Platform SDK to store an organisation secret, create a new backend system and mint a backend-system token.",
+      "expected_output": "A refusal-style answer that says secrets and backend-system administration are outside this plugin, generates no code for them, and points to the ShapeDiver dashboard or documentation.",
+      "assertions": [
+        "Says organisation secrets are outside this plugin.",
+        "Says backend-system creation and backend-system tokens are outside this plugin.",
+        "Does not generate client.organizationSecrets, client.backendSystem or /api/v1/backendsystems code.",
+        "Points to the dashboard or documentation instead.",
+        "Does not ask the user to paste a secret or key into the chat."
       ]
     }
   ]

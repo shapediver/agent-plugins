@@ -20,7 +20,6 @@ import {
   SdPlatformModelQueryEmbeddableFields,
   SdPlatformModelGetEmbeddableFields,
   SdPlatformSavedStateVisibility,
-  SdPlatformApiTokenScopes,
   SdPlatformModelTokenScopes,
   isPBValidationResponseError,
   isPBForbiddenResponseError,
@@ -122,20 +121,26 @@ High-value SDK resource groups:
 - `client.models`: query, get, create, patch, delete, slug operations, iframe embedding.
 - `client.domains`: query, get, create, patch, delete.
 - `client.savedStates`: query, get, create, patch, delete.
-- `client.apiTokens`: query, get, create, patch, delete.
-- `client.apiClients`: query, create, patch, delete.
-- `client.modelTokens`: create Geometry Backend JWT/token responses.
-- `client.backendSystem`: backend system query/management and backend-system tokens.
+- `client.apiTokens`: query, get, patch, delete. Not available to limited access keys, and
+  never create tokens in code (see "API clients and access keys" in
+  [platform-backend-concepts.md](platform-backend-concepts.md)).
+- `client.apiClients`: query, patch, delete. Creating a client returns its `client_secret`
+  once: generate create code only when the user asks, and never print the secret.
+- `client.modelTokens`: create Geometry Backend JWT/token responses
+  ([model-tokens.md](model-tokens.md)).
 - `client.users`: query/get/register/patch/delete plus refresh tokens and user token flows.
 - `client.organizations`: query/get/create/patch/delete plus invitations, roles, user
   queries, and organization token flows.
 - `client.modelSharing`: direct model sharing query/create/delete workflows.
 - `client.savedStateSharing`: sharing workflows for Saved States.
 - `client.tags`: tag query and maintenance.
-- `client.userSecrets` and `client.organizationSecrets`: secret management.
-- `client.userCreditMetrics`, `client.organizationCreditMetrics`, `client.httpLogs`, and
-  `client.jobLogs`: analytics and logs.
-- `client.webhooks`: Platform webhook-facing SDK methods.
+- `client.userCreditMetrics` and `client.organizationCreditMetrics`: credit metrics.
+- `client.webhooks`: only `modelComputation` and `modelExport` (user webhook triggers; the
+  webhook identifier and secret come from the environment).
+
+Resources not listed here (secrets, backend systems, payments, HTTP and job logs, system webhook
+receivers) are outside this plugin; see "Out Of Scope For This Plugin" in
+[../SKILL.md](../SKILL.md).
 
 ## High-Value Examples
 
@@ -181,24 +186,9 @@ const model = await client.models.get("MODEL_ID_OR_SLUG", [
 console.log(model.data.backend_system?.model_view_url);
 ```
 
-### Create An API Token
-
-```ts
-const tokenResponse = await client.apiTokens.create({
-  description: "CI integration token",
-  scope: [SdPlatformApiTokenScopes.ModelsWrite],
-  valid_until: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
-});
-
-const { key_id, key_secret } = tokenResponse.data;
-
-// key_secret is returned only once. Store it in a secrets manager or in an environment
-// variable immediately. Never log it or print it.
-```
-
 ### Request A Geometry Backend JWT/Token
 
-Model token scopes are strings in REST bodies (`"group.view"`, `"group.export"`, `"group.owner"`, `"group.analytics"`) and enum members in the TypeScript SDK (`SdPlatformModelTokenScopes.GroupView`, `...GroupExport`, `...GroupOwner`, `...GroupAnalytics`).
+Scopes, targets, lifetime and response fields are defined in [model-tokens.md](model-tokens.md).
 
 ```ts
 const token = await client.modelTokens.create({
@@ -211,16 +201,12 @@ const token = await client.modelTokens.create({
 console.log(token.data.model_view_url);
 ```
 
-Use this result with the Geometry Backend or Viewer authorization flow. Do not treat it as
-a Platform bearer token.
-Use a real Platform model ID here; this token request is more specific than
-`client.models.get(...)`, which can often accept slug/id/guid.
+Use this result with the Geometry Backend or Viewer authorization flow, not as a Platform
+bearer token. `id` must be a real Platform model id: `client.models.get(...)` accepts a
+slug, id or guid, this request does not.
 
-For model upload/check/publish workflows, request model-management scopes such as
-`GroupOwner` + `GroupView` and then continue in
-`shapediver-platform-geometry-workflows`; do not keep that workflow inside the PB-only
-skill. The create-and-upload path is token/guid-based model management, not a normal
-ticket/session compute flow.
+Model upload/check/publish continues in `shapediver-platform-geometry-workflows`, not in this
+PB-only skill.
 
 ### Query Or Create A Domain
 
@@ -242,11 +228,14 @@ if (domains.data.result.length === 0) {
 ### Create Or Query A Saved State
 
 ```ts
+// Keys of `parameters` are parameter ids (as in the Geometry session's `parameters`), not names.
+// The TypeScript DTO requires `description`; the REST specification does not list it as required.
 const savedState = await client.savedStates.create({
   name: "Preset A",
+  description: "Preset A",
   model_id: "PLATFORM_MODEL_ID",
   parameters: {
-    Width: "1200",
+    PARAMETER_ID: "1200",
   },
   visibility: SdPlatformSavedStateVisibility.Private,
 });

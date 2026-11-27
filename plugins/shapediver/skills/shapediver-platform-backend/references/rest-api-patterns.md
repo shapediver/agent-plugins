@@ -5,22 +5,19 @@ or HTTP-level explanation.
 
 ## Base URL Rules
 
-Use the Platform root exactly once and build the correct surface from it:
-
-- OAuth: `{platformRoot}/oauth/...`
-- Platform resources: `{platformRoot}/api/v1/...`
-- Webhooks: `{platformRoot}/webhook/v1/...`
-
-Do not send `/api/v1` as the Platform root itself.
+Use the Platform root exactly once and build the correct surface from it; the base paths and
+headers are defined in [auth-and-credentials.md](auth-and-credentials.md). Do not send `/api/v1`
+as the Platform root itself.
 
 ## Keep Credentials Out Of Command Lines And Output
 
 Shell expansion happens before `curl` starts, so `-H "Authorization: Bearer ${TOKEN}"` or
-`--data-urlencode "password=${SECRET}"` puts the secret into the process list, where other
+`-d "{\"password\":\"${SECRET}\"}"` puts the secret into the process list, where other
 users and tools can read it. Every example below therefore:
 
-- passes secrets to `curl --config -` on standard input, written by the shell builtin
-  `printf`, so they never become process arguments and never touch a temporary file;
+- passes secrets to curl on standard input (a request body via `--data-binary @-`, a header via
+  `--config -`), written by the shell builtin `printf`, so they never become process arguments
+  and never touch a temporary file;
 - keeps tokens in unexported shell variables, never in a file, a URL or `set -x` output;
 - filters responses through `jq` so credential fields are never printed.
 
@@ -45,23 +42,22 @@ sd_platform() {
 }
 ```
 
-The `printf` format assumes the values contain no `"` or `\`, which holds for ShapeDiver
+The `printf` formats assume the values contain no `"` or `\`, which holds for ShapeDiver
 keys and tokens.
 
 ## OAuth Password Grant With Access Keys
 
-Preferred machine flow. The token goes straight into a shell variable:
+Preferred machine flow. `POST /oauth/token` takes a JSON body (`application/json` is the only
+media type the Platform API specification declares for it). `client_secret` is optional and is
+only sent when set. The token goes straight into a shell variable:
 
 ```bash
 PLATFORM_ACCESS_TOKEN="$(
-  printf 'data-urlencode = "%s"\n' \
-    "grant_type=password" \
-    "username=${SHAPEDIVER_ACCESS_KEY_ID}" \
-    "password=${SHAPEDIVER_ACCESS_KEY_SECRET}" \
-    "client_id=${SHAPEDIVER_CLIENT_ID}" \
-    "client_secret=${SHAPEDIVER_CLIENT_SECRET}" |
-  curl --silent --show-error --fail --config - \
-    -H "Content-Type: application/x-www-form-urlencoded" \
+  printf '{"grant_type":"password","username":"%s","password":"%s","client_id":"%s"%s}' \
+    "$SHAPEDIVER_ACCESS_KEY_ID" "$SHAPEDIVER_ACCESS_KEY_SECRET" "$SHAPEDIVER_CLIENT_ID" \
+    "${SHAPEDIVER_CLIENT_SECRET:+,\"client_secret\":\"${SHAPEDIVER_CLIENT_SECRET}\"}" |
+  curl --silent --show-error --fail --data-binary @- \
+    -H "Content-Type: application/json" \
     "${SD_PLATFORM}/oauth/token" |
   jq -r '.access_token'
 )"
@@ -73,13 +69,11 @@ PLATFORM_ACCESS_TOKEN="$(
 
 ```bash
 SD_RESPONSE="$(
-  printf 'data-urlencode = "%s"\n' \
-    "grant_type=refresh_token" \
-    "refresh_token=${PLATFORM_REFRESH_TOKEN}" \
-    "client_id=${SHAPEDIVER_CLIENT_ID}" \
-    "client_secret=${SHAPEDIVER_CLIENT_SECRET}" |
-  curl --silent --show-error --fail --config - \
-    -H "Content-Type: application/x-www-form-urlencoded" \
+  printf '{"grant_type":"refresh_token","refresh_token":"%s","client_id":"%s"%s}' \
+    "$PLATFORM_REFRESH_TOKEN" "$SHAPEDIVER_CLIENT_ID" \
+    "${SHAPEDIVER_CLIENT_SECRET:+,\"client_secret\":\"${SHAPEDIVER_CLIENT_SECRET}\"}" |
+  curl --silent --show-error --fail --data-binary @- \
+    -H "Content-Type: application/json" \
     "${SD_PLATFORM}/oauth/token"
 )"
 PLATFORM_ACCESS_TOKEN="$(printf '%s' "$SD_RESPONSE" | jq -r '.access_token')"
@@ -116,7 +110,7 @@ sd_platform -X POST "${SD_PLATFORM}/api/v1/models/query" \
     "strict_limit": true,
     "offset": null
   }' |
-  jq \"$SD_REDACT\"
+  jq "$SD_REDACT"
 ```
 
 When paginating:
@@ -163,7 +157,7 @@ sd_platform -X POST "${SD_PLATFORM}/api/v1/domains/query" \
     },
     "limit": 10
   }' |
-  jq \"$SD_REDACT\"
+  jq "$SD_REDACT"
 ```
 
 ```bash
@@ -172,31 +166,25 @@ sd_platform -X POST "${SD_PLATFORM}/api/v1/domains" \
   -d '{
     "name": "DOMAIN_NAME"
   }' |
-  jq \"$SD_REDACT\"
+  jq "$SD_REDACT"
 ```
 
-Remember:
-
-- hostnames are exact,
-- include non-standard ports,
-- subdomains are not implied.
+Domain matching rules (ports, `www`, other subdomains, case) are defined in "Domains" in
+[platform-backend-concepts.md](platform-backend-concepts.md).
 
 ## API Tokens
 
-API token scopes are hyphenated strings such as `"models-read"`, `"models-write"` and `"models-full"`; in the TypeScript SDK they are enum members such as `SdPlatformApiTokenScopes.ModelsWrite`.
-
-Users create access keys themselves under Settings > Developers on shapediver.com, where the
-secret is shown to them once and goes straight into their secret store or environment. Do not
-generate code that creates API tokens: the `key_secret` in its response would pass through a
-terminal, a log or the chat. Listing existing tokens is fine; `jq "$SD_REDACT"` keeps any
-secret field out of the output.
+Do not generate requests that create API tokens, and note that the `/api/v1/apitokens` paths
+are closed to limited access keys. Both rules, and where users create keys, are in "API clients
+and access keys" in [platform-backend-concepts.md](platform-backend-concepts.md).
 
 ## Geometry Backend Token Or JWT Request
 
 Use the Platform Backend to request Geometry Backend authorization tokens when strong
 authorization or scoped backend access is needed.
 
-Model token scopes are strings in REST bodies (`"group.view"`, `"group.export"`, `"group.owner"`, `"group.analytics"`) and enum members in the TypeScript SDK (`SdPlatformModelTokenScopes.GroupView`, `...GroupExport`, `...GroupOwner`, `...GroupAnalytics`).
+REST bodies use the scope strings; the scope, target, lifetime and response definition is in
+[model-tokens.md](model-tokens.md).
 
 ```bash
 SD_RESPONSE="$(sd_platform -X POST "${SD_PLATFORM}/api/v1/tokens" \
@@ -211,15 +199,9 @@ printf '%s' "$SD_RESPONSE" | jq "$SD_REDACT"   # prints model_view_url, never th
 unset SD_RESPONSE
 ```
 
-Expected response data can include:
-
-- `access_token`
-- `model_view_url`
-- model or backend identifiers
-
-This token is for Geometry Backend or Viewer-side authorization, not for Platform API
-calls.
-Use a real Platform model ID here, not a slug guess.
+The response fields (`access_token`, `model_view_url`, `guid`) are described in
+[model-tokens.md](model-tokens.md). The token is for Geometry Backend or Viewer-side
+authorization, not for Platform API calls. Use a real Platform model ID here, not a slug guess.
 
 ## Saved State Query And Create
 
@@ -232,7 +214,7 @@ sd_platform -X POST "${SD_PLATFORM}/api/v1/saved_states/query" \
     },
     "limit": 20
   }' |
-  jq \"$SD_REDACT\"
+  jq "$SD_REDACT"
 ```
 
 ```bash
@@ -242,19 +224,24 @@ sd_platform -X POST "${SD_PLATFORM}/api/v1/saved_states" \
     "name": "Preset A",
     "model_id": "PLATFORM_MODEL_ID",
     "parameters": {
-      "Width": "1200"
+      "PARAMETER_ID": "1200"
     },
     "visibility": "private"
   }' |
-  jq \"$SD_REDACT\"
+  jq "$SD_REDACT"
 ```
 
 ## Webhook Boundary
 
 Platform webhooks live under `{platformRoot}/webhook/v1/...`.
 
-Only generate webhook examples when the user explicitly asks for them. If payload shape or
-signature requirements are uncertain, verify them in the OpenAPI docs instead of guessing.
+Only generate webhook examples when the user explicitly asks for them, and only for the user
+computation and export triggers (`/webhook/v1/{identifier}/{model_slug}/output` and
+`.../export/{exportId}`); the webhook secret comes from the environment and never from a command
+line. The Chargebee, model-message and notification receivers are system endpoints, out of scope
+for this plugin (see "Out Of Scope For This Plugin" in [../SKILL.md](../SKILL.md)). If payload
+shape or signature requirements are uncertain, verify them in the OpenAPI docs instead of
+guessing.
 
 ## Error Handling
 
