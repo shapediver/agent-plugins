@@ -1,4 +1,47 @@
 {
     "skill_name": "shapediver-appbuilder-fork",
-    "evals": []
+    "evals": [
+        {
+            "id": 1,
+            "name": "custom-widget-without-shared-edits",
+            "prompt": "I forked the ShapeDiver App Builder. My Grasshopper model should be able to show a new 'priceSummary' widget in the App Builder layout that lists a price breakdown. How do I add it?",
+            "expected_output": "A widget component in app code registered in the widgets map of src/AppBuilderRoot.tsx, with the existing entries kept, the Grasshopper JSON shape for the new type, and an explanation of VITE_VALIDATE_SETTINGS.",
+            "assertions": [
+                "Registers the widget in the widgets map of src/AppBuilderRoot.tsx with an isComponent predicate and a component.",
+                "Keeps the existing attributeVisualization (and other) entries instead of replacing the map.",
+                "Does not edit files inside src/shared.",
+                "Explains that the shared validator rejects the custom type when VITE_VALIDATE_SETTINGS is true, and leaves the choice to the user.",
+                "Shows the AppBuilder JSON the Grasshopper model emits for the new type.",
+                "Validates the widget's props in the component or says the shared validator does not check them.",
+                "Says that only the fork renders the new type, not the hosted App Builder."
+            ],
+            "files": []
+        },
+        {
+            "id": 2,
+            "name": "shared-change-needs-agreement",
+            "prompt": "In my App Builder fork I want a third page template next to appshell and grid. Just change whatever you need.",
+            "expected_output": "An explanation that page templates live in the shared submodule, the two ways to change it (upstream pull request or a fork of AppBuilderShared with the submodule pointed at it), and a request for the user's choice before editing src/shared.",
+            "assertions": [
+                "Explains that page templates are defined in the shared submodule (src/shared).",
+                "Does not commit or propose committing directly inside the upstream src/shared submodule.",
+                "Offers an upstream pull request to AppBuilderShared or forking AppBuilderShared and pointing the submodule at the fork.",
+                "Asks the user to choose before changing shared code."
+            ],
+            "files": []
+        },
+        {
+            "id": 3,
+            "name": "custom-panel-commit-pattern",
+            "prompt": "Add a custom side panel to my App Builder fork with a slider for the parameter 'Width' that updates the model.",
+            "expected_output": "A panel component in app code mounted from src/AppBuilderBase.tsx or a page, using the shared parameter store, with onChange for display and onChangeEnd for the commit.",
+            "assertions": [
+                "Puts the panel in app code outside src/shared.",
+                "Uses the shared parameter store or hooks instead of writing its own session handling.",
+                "Uses onChange for local display and onChangeEnd to commit the value.",
+                "Does not invent parameter ids; uses the name Width or looks it up from the store."
+            ],
+            "files": []
+        }
+    ]
 }
