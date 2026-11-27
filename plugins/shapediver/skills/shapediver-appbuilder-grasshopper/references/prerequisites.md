@@ -38,6 +38,22 @@ Notes:
   missing.
 - Uploading a definition needs a ShapeDiver account. Uploading is not part of this skill.
 
+### Update the ShapeDiver plugin
+
+Run these only after the user approves, then restart Rhino.
+
+PowerShell on Windows (default Rhino 8 install):
+
+```powershell
+& "C:\Program Files\Rhino 8\System\Yak.exe" install ShapeDiver
+```
+
+Shell on macOS:
+
+```sh
+"/Applications/Rhino 8.app/Contents/Resources/bin/yak" install ShapeDiver
+```
+
 ## 3. Rhino MCP Platform
 
 Install through Rhino's Package Manager:

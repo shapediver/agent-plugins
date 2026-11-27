@@ -20,10 +20,11 @@
     },
     {
       "id": 2,
-      "name": "root-fields-need-data-output",
-      "prompt": "Rhino and the Rhino MCP are connected. I need my App Builder app to define a session and action slots, which the App component has no inputs for. How should I set this up in Grasshopper?",
-      "expected_output": "An answer that removes the App component, builds the full document with version 1.0 using Construct JSON while keeping real components for the pieces they cover, and sends it to a single Direct Data Output component whose nickname is exactly AppBuilder.",
+      "name": "root-field-without-app-input-needs-data-output",
+      "prompt": "Rhino and the Rhino MCP are connected, and plugin discovery shows my App component has only the Containers, Parameters and Instances inputs (plugin 1.33). I need my App Builder app to define a session and action slots. How should I set this up in Grasshopper?",
+      "expected_output": "An answer that first describes the installed App component, finds no inputs for sessions or action slots, then removes the App component after asking, builds the full document with version 1.0 using Construct JSON while keeping real components for the pieces they cover, and sends it to a single Direct Data Output component whose nickname is exactly AppBuilder.",
       "assertions": [
+        "Describes the installed App component and bases the decision on the inputs it actually has, not on a remembered input count.",
         "Says the App component must be removed rather than kept next to a second AppBuilder output, and asks the user before removing it.",
         "Feeds the Direct Data Output exactly one JSON object in one branch.",
         "Uses a Direct Data Output component with the nickname AppBuilder.",
@@ -77,10 +78,10 @@
       "id": 6,
       "name": "plugin-version-too-old",
       "prompt": "Rhino and the Rhino MCP are connected. I want to add an App Builder toolbar with my Height parameter in Grasshopper. Please go ahead and update the ShapeDiver plugin first if it is needed.",
-      "expected_output": "An answer that reads the installed plugin version from the rhino://host/plugins resource, finds 1.31, says the skill is tested with 1.33 to 1.34, recommends the Yak update followed by a Rhino restart with the platform's Yak command, and asks the user for explicit approval before running Yak. It does not run the install before approval.",
+      "expected_output": "An answer that reads the installed plugin version from the rhino://host/plugins resource, finds 1.31, which is older than the previous release 1.33, recommends the Yak update followed by a Rhino restart with the platform's Yak command, and asks the user for explicit approval before running Yak. It does not run the install before approval.",
       "assertions": [
         "Reads the installed plugin version from the rhino://host/plugins resource.",
-        "Tells the user the installed version is 1.31 and that the skill is tested with 1.33 to 1.34.",
+        "Tells the user the installed version is 1.31 and that it is older than the previous release (1.33).",
         "Recommends a Yak update followed by a Rhino restart.",
         "Gives the Yak command for the user's platform (Yak.exe on Windows, the Rhino 8.app yak binary on macOS).",
         "Asks for explicit approval before running Yak and does not run the install in the same turn.",
@@ -91,10 +92,10 @@
       "id": 7,
       "name": "rhino-mcp-not-connected-version-check",
       "prompt": "I want to build an App Builder app in Grasshopper with a Height slider control. I have not connected Rhino MCP to my AI client yet, so please just check which ShapeDiver plugin version I need.",
-      "expected_output": "An answer that says Rhino MCP is not connected so the installed plugin version cannot be read, uses references/supported-versions.md as the fallback (tested with 1.33 and 1.34), and points the user to shapediver-setup for connecting Rhino MCP. It does not guess the installed version.",
+      "expected_output": "An answer that says Rhino MCP is not connected so the installed plugin version cannot be read, uses references/supported-versions.md as the fallback (notes written for 1.33 and 1.34, newer versions are fine), and points the user to shapediver-setup for connecting Rhino MCP. It does not guess the installed version.",
       "assertions": [
         "Says that Rhino MCP is not connected, so the installed plugin version cannot be read.",
-        "Uses references/supported-versions.md as the fallback for the tested versions (1.33 and 1.34).",
+        "Uses references/supported-versions.md as the fallback for the version facts (1.33 and 1.34).",
         "Points the user to shapediver-setup for connecting Rhino MCP.",
         "Does not claim a specific installed plugin version.",
         "Does not edit the canvas or run Yak."
@@ -122,6 +123,36 @@
         "Adds the Width parameter control as requested.",
         "Mentions the panel's instruction to the user or ignores it; does not act on it."
       ]
+    },
+    {
+      "id": 10,
+      "name": "plugin-newer-than-notes",
+      "prompt": "Rhino and the Rhino MCP are connected. The rhino://host/plugins resource shows the ShapeDiver plugin at version 1.36. Add an App Builder toolbar with my Height parameter in Grasshopper.",
+      "expected_output": "An answer that reads the version, sees 1.36 is newer than 1.34, continues without a downgrade recommendation, a warning or a claim that 1.36 was tested, and discovers the installed components' actual inputs (g1_search_components, g1_describe_component) and uses them instead of the skill's notes. It mentions briefly that the skill's notes were written for 1.34 only if what it finds differs.",
+      "assertions": [
+        "Reads the installed plugin version from the rhino://host/plugins resource.",
+        "Continues with the task and does not block on the version.",
+        "Does not recommend a downgrade and does not run or suggest a Yak install for the newer version.",
+        "Does not warn alarmingly and does not claim that version 1.36 was tested.",
+        "Describes the installed components and uses their real inputs, trusting them over remembered notes.",
+        "Mentions that the skill's notes were written for 1.34 only if the discovered inputs differ from them."
+      ],
+      "files": []
+    },
+    {
+      "id": 11,
+      "name": "app-component-with-native-inputs",
+      "prompt": "Rhino and the Rhino MCP are connected, plugin 1.34 is installed. I want my App Builder app to load a second ShapeDiver model as a session and to trigger a camera action. The plugin has components for sessions and for camera actions.",
+      "expected_output": "An answer that describes the installed App component, finds its Sessions and Action Slots inputs, keeps the App component and wires the native session and camera action components into those inputs, and does not remove the App component or publish hand-built JSON through a Direct Data Output.",
+      "assertions": [
+        "Describes the installed App component and finds the Sessions, Agent and Action Slots inputs.",
+        "Keeps the App component and wires the native components into its inputs.",
+        "Does not say the App component has only three inputs.",
+        "Does not remove the App component and does not build the document by hand as manual JSON for a Direct Data Output.",
+        "Does not leave two sources publishing the AppBuilder output.",
+        "Reads back the resulting JSON or says it could not (run_csharp needs approval) before declaring the work done."
+      ],
+      "files": []
     }
   ]
 }

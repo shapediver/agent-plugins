@@ -74,20 +74,21 @@ ShapeDiver App Builder components, and an existing definition is saved.
 
 ### Step 1b: Check the Installed Plugin Version
 
-This skill is tested with the ShapeDiver Grasshopper plugin 1.33 and 1.34
-(`references/supported-versions.md`). Check the version before you pick components.
+The notes in `references/supported-versions.md` were written for plugin 1.33 and 1.34. A
+newer plugin is fine. Read the version, then trust the installed components over the notes.
 
 1. Read the installed plugin version from Rhino MCP's `rhino://host/plugins` resource.
-2. Compare it with the tested versions:
-   - **1.33 or 1.34:** continue.
-   - **Older than 1.33:** tell the user the installed version and that this skill is tested
-     with 1.33 to 1.34. Recommend an update with Yak, then a Rhino restart:
-     - Windows: `C:\Program Files\Rhino 8\System\Yak.exe install ShapeDiver`
-     - macOS: `"/Applications/Rhino 8.app/Contents/Resources/bin/yak" install ShapeDiver`
-
+2. Act on it:
+   - **1.33 or newer (including versions newer than 1.34):** continue. Say nothing about
+     testing and do not warn. Step 3 discovers the real inputs of every component you
+     use, and those override the skill's notes. Only if what you find differs from the
+     notes (for example an extra input or a missing one), mention briefly that the notes
+     were written for 1.34 and that you followed the installed component.
+   - **Older than 1.33:** tell the user the installed version and recommend an update
+     with Yak, then a Rhino restart. The commands are in `references/prerequisites.md`,
+     section "Update the ShapeDiver plugin" (PowerShell on Windows, a shell on macOS).
      Run Yak only after the user explicitly approves it, and only in a client with a shell
      tool. Otherwise give the command for the user to run and wait for them.
-   - **Newer than 1.34:** continue, and tell the user the skill was tested with 1.33 to 1.34.
 3. If Rhino MCP is not connected, say so. Use `references/supported-versions.md` as the
    fallback for the version facts, and point to `shapediver-setup` for connecting Rhino MCP.
 
@@ -124,7 +125,7 @@ component list. The plugin version on the user's machine decides what exists.
 | A component exists and exposes every setting the user needs                 | Use that component. Parameters always come from the Parameter Control component, never from JSON.   |
 | A component exists but a setting is missing                                 | See "Missing setting" below.                                                                        |
 | No component exists for the widget, container, or item                     | Build the JSON for that piece only (Step 4) and wire it into an existing generic input.             |
-| The document needs a root field the App component has no input for         | Switch to the AppBuilder data output (Step 5).                                                      |
+| The document needs a root field the installed App component has no input for | Switch to the AppBuilder data output (Step 5).                                                    |
 
 **Missing setting.** Some typed components drop keys they do not model. This applies to
 the plain props of widgets such as the Text widget. Containers and tabs keep unknown
@@ -186,13 +187,18 @@ existing input without removing other sources.
 ### Step 5: Root Fields and the AppBuilder Output
 
 App Builder reads one model output named `AppBuilder`. The App component publishes it
-for you and has three inputs: Containers, Parameters, Instances.
+for you. Its inputs depend on the installed plugin version: describe the component and
+read the inputs it really has (Containers, Parameters and Instances always; plugin 1.34
+and newer also Sessions, Agent and Action Slots, see `references/supported-versions.md`).
 
-- If everything fits in those inputs, keep the App component. A missing widget built in
-  Step 4 fits.
-- If the document needs a root field the App component has no input for (sessions,
-  agents, action slots, or any other root field in the types), the App component has to
-  go. **Ask the user before removing it**, then publish the whole document yourself:
+- If the installed App component has an input for what you need, keep the App component
+  and the native components that feed it, for example the sessions, agent or action
+  components of the plugin. Do not replace a native component with hand-built JSON when it
+  covers the requested feature. A missing widget built in Step 4 fits the generic inputs.
+- Only if the document needs a root field for which the installed App component has no
+  input (for example sessions on a plugin older than 1.34, or any other root field in
+  the types), the App component has to go. **Ask the user before removing it**, then
+  publish the whole document yourself:
   1. Build the full document with Construct JSON, starting with `"version": "1.0"`.
      Keep using the real components for the pieces they cover, parsed into the JSON.
   2. Wire it into a **Direct Data Output** component and set its nickname to exactly
@@ -245,7 +251,7 @@ placed. Re-solve afterwards and re-check the JSON.
 
 - `references/prerequisites.md`: install and connect steps for Rhino, the ShapeDiver plugin and Rhino MCP.
 - `references/grasshopper-recipes.md`: verified recipes, such as the toolbar with a parameter.
-- `references/supported-versions.md`: tested plugin versions (1.33, 1.34) and the App Builder features new in each.
+- `references/supported-versions.md`: the App Builder features new in plugin 1.33 and 1.34 (the notes were written for those versions).
 
 ---
 
@@ -259,6 +265,7 @@ placed. Re-solve afterwards and re-check the JSON.
 | "ReJson will serialize the component output."                             | It serializes .NET properties, not `type` and `props`. Use Parse JSON.                                                           |
 | "Merge will combine my values for Construct JSON."                        | Merge flattens everything into one branch. Use Entwine to keep one branch per address.                                           |
 | "I can add the missing setting by typing it into the typed component."    | Typed widget props drop unknown keys. Use a custom-properties input or Merge JSON if they exist, otherwise report the gap.       |
+| "The App component has three inputs, so sessions need a data output."      | That was true before 1.34. Describe the installed App component first; use its Sessions, Agent or Action Slots inputs when they exist.   |
 | "I'll keep the App component and add a second AppBuilder data output."    | Two sources publish the same output name. Remove the App component first, after asking.                                          |
 | "g1_connect worked, so the toolbar is wired in."                          | It replaces existing sources by default. Pass `replace: false` and re-read the graph.                                            |
 | "The canvas looks messy, I'll clean everything up."                       | Tidy only what you placed. The user's other objects are theirs.                                                                  |
@@ -282,8 +289,8 @@ placed. Re-solve afterwards and re-check the JSON.
   list. Confirm this at the chosen ref.
 - `appBuilderOverride` in a theme JSON replaces the `AppBuilder` output for local
   testing. It is not a replacement for building the definition.
-- The installed plugin can be older than the plugin source. Describe each component
-  before use and read its real inputs.
+- The installed plugin can be older or newer than the notes in this skill. Describe each
+  component before use and read its real inputs; trust them over the notes.
 - A Merge JSON component and a JSON input on the App component were not in the plugin
   when this skill was written. Search for them. If they exist in the installed plugin,
   prefer them. Otherwise Step 3 ("Missing setting") and Step 5 cover the cases.

@@ -1,13 +1,14 @@
 # Supported Grasshopper Plugin Versions
 
-This skill is tested with the ShapeDiver plugin for Grasshopper versions 1.33 and 1.34.
+These notes were written for the ShapeDiver plugin for Grasshopper versions 1.33 and 1.34.
 Use this file as the fallback when Rhino MCP is not connected, and as the record of which
-App Builder features each version added.
+App Builder features each version added. A newer plugin is fine: read the installed
+components' actual inputs at runtime and trust them over these notes.
 
 **Source of truth for new releases:** https://help.shapediver.com/doc/plugin-release-notes-1
 
-**Support rule:** the skill supports the current and the previous release. When a release
-is added, move the window forward and update this file.
+**Update rule:** versions older than the previous release (1.33) get a recommendation to
+update with Yak. Newer versions need no warning. When a release is added, update this file.
 
 ## 1.34 (released 2026-11-09), current
 
@@ -26,8 +27,9 @@ App Builder features the skill relies on that are new in this version:
 - Custom properties: App Builder objects can carry custom properties.
 - Tabs with empty names are allowed.
 
-## Versions outside the window
+## Other versions
 
-A plugin older than 1.33 is not tested with this skill. Recommend a Yak update (see
-SKILL.md, "Check the Installed Plugin Version"). A plugin newer than 1.34 works, but the
-skill was tested only with 1.33 and 1.34.
+A plugin older than 1.33 gets a recommendation to update with Yak (see SKILL.md, "Check
+the Installed Plugin Version"). A plugin newer than 1.34 is fine: discover its components
+and inputs at runtime. If they differ from these notes, mention it briefly and follow the
+installed components.
