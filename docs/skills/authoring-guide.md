@@ -373,6 +373,14 @@ SDK versions pinned in `tools/examples/package.json` (`npm ci --prefix tools/exa
   `tools/examples/fixtures/preludes.json`; the check adds them.
 - Values an example takes as given (an existing `session`, `viewport`, `client`, `config`) come
   from `tools/examples/fixtures/<skill>.d.ts`. Type each stand-in exactly; never `any`.
+- Anything else an example uses from elsewhere on the page (a helper defined above, a
+  `settings` object) is declared in a comment directly above its fence, never inside the
+  code, so it is compiled with the example but not copied with it:
+
+      <!-- example: given
+      declare const settings: IDraggingParameterProps;
+      declare function getSelectedNames(nodes: ITreeNode[]): string[];
+      -->
 - Type objects with their SDK interface (`const bloom: IBloomEffectDefinition = { ... }`), not
   as bare object literals, so the compiler checks the property names.
 - Narrow listener events to their type (`const event = e as IDragEvent;`).
