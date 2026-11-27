@@ -164,6 +164,8 @@ All run in `npm run check` and in CI; each has tests with a passing and a failin
   - `grok plugin validate` (how to install it in CI is to verify).
   - Without their CLI, the Antigravity and Grok checks are skipped by default; `npm run validate:clients -- --require agy,grok` turns a missing CLI into a failure for release checks.
 
+- **Skill examples** (`npm run check:examples`, own workflow): every TypeScript example in the skills compiles in strict mode against the SDKs pinned in `tools/examples/package.json` (Viewer 3.22.4, Geometry SDK 4.4.0, Platform SDK 3.0.3). The SDKs are a separate package, so `npm ci` and `npm run check` stay light; the workflow runs only when skills or the pins change, and Dependabot groups SDK bumps into one weekly pull request. Real fragments carry `<!-- example: not compiled (reason) -->` (authoring guide, "TypeScript examples"). Added after the API-facts review, where most wrong facts were examples that do not compile.
+
 **Done when:** CI fails on each rule's failing fixture and passes on the repository.
 
 ### WP5 · Import the ten skills
@@ -332,6 +334,7 @@ Reviews:
 - Code and plan review (`M0-preview.md`, not committed): findings F01–F17 fixed on `task/SS-10660`.
 - API-facts review against the Platform and Geometry OpenAPI specs, the published SDKs (Geometry 4.4.0, Platform 3.0.3, Viewer 3.22.4) and AppBuilderShared: findings A01–A66 fixed, except A25 and A56, which were fixed in part (the declaration/runtime disagreement is recorded instead of fixed upstream; one confirm/cancel sample is unchanged). Each API fact now has one home reference; changed TypeScript examples compile against those SDKs.
 - `shapediver-appbuilder-fork` rewritten after reading AppBuilderSdk and AppBuilderShared at `AppBuilderMain@1.12.3`: custom widgets through the app's widget registry, shared changes only by the user's choice.
+- Skill examples check added after the API-facts review (WP4, `npm run check:examples`): all 195 TypeScript examples compile against the pinned SDKs, 3 are marked as fragments. Compiling found errors the review had missed, now fixed: the restriction fields (`line` and `point` use `point1`/`point2`/`radius` and `point`/`radius`, a geometry `nameFilter` is an array, which the resolver also wrapped twice), `SDTF_TYPEHINT` imported from the wrong package, attribute visualization (`overview` instead of a `createSDTFOverview()` that does not exist, the attribute shape), `selectionColor` passed to a material when it can be an effect, `deselectAll()` on a single-select manager, and listener events read without their event type.
 
 Open:
 

@@ -363,6 +363,25 @@ Read `evals/README.md` before changing the eval workflow itself.
 
 When adding a skill, mirror the existing repo structure rather than inventing a new layout.
 
+### TypeScript examples
+
+Every ` ```ts `, ` ```typescript ` and ` ```tsx ` example in a skill must compile against the
+SDK versions pinned in `tools/examples/package.json` (`npm ci --prefix tools/examples`, then
+`npm run check:examples`). Each example compiles on its own, in strict mode:
+
+- Imports may be left out for names listed for that skill in
+  `tools/examples/fixtures/preludes.json`; the check adds them.
+- Values an example takes as given (an existing `session`, `viewport`, `client`, `config`) come
+  from `tools/examples/fixtures/<skill>.d.ts`. Type each stand-in exactly; never `any`.
+- Type objects with their SDK interface (`const bloom: IBloomEffectDefinition = { ... }`), not
+  as bare object literals, so the compiler checks the property names.
+- Narrow listener events to their type (`const event = e as IDragEvent;`).
+- Only a real fragment, such as a sketch with `...` or a few lines that continue the example
+  above, may skip the check, with this line directly above its fence:
+  `<!-- example: not compiled (reason) -->`
+
+JavaScript (CDN) examples and other languages are not compiled.
+
 ## Validation Checklist
 
 Before finishing a change, verify:
@@ -374,7 +393,7 @@ Before finishing a change, verify:
    - `evals/*/*.json`
 3. Credentials: skills and generated code read only the `SHAPEDIVER_*` environment variables; no key appears in text, examples or command lines.
 4. Model-specific values are never invented in new or edited skill text.
-5. New or changed eval JSON parses.
+5. New or changed eval JSON parses, and `npm run check:examples` passes.
 6. `README.md` still matches the public skill surface.
 7. Existing skills were extended surgically rather than rewritten unnecessarily.
 8. If you changed PB/GB routing, `shapediver-router`, `shapediver-platform-backend`,

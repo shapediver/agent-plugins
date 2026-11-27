@@ -29,5 +29,5 @@ M0 is implemented on `task/SS-10660` and in review: see the [M0 implementation p
 
 - Generator run and generated files committed (from M0).
 - All validators pass (from M0).
-- Evals pass for every changed skill.
+- Evals pass for every changed skill, and its TypeScript examples compile (`npm run check:examples`).
 - Plan updated if behavior or a decision changed.

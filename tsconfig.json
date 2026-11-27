@@ -22,5 +22,10 @@
   },
   "include": [
     "tools/**/*.ts"
+  ],
+  "exclude": [
+    "tools/examples/.work",
+    "tools/examples/fixtures",
+    "tools/examples/node_modules"
   ]
 }

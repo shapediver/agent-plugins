@@ -87,6 +87,7 @@ One repository is the marketplace for every client that has marketplaces, and ho
 │   └── client-config/grok/mcp.json      # generated: Grok MCP config
 ├── servers/shapediver-mcp/              # TypeScript MCP server source (plugin, .mcpb, hosted)
 ├── tools/build/                         # generator, overrides/<client>.json, validators
+├── tools/examples/                      # compiles the skills' TypeScript examples against pinned SDKs
 └── evals/                               # skill evals, run per client
 ```
 
@@ -389,7 +390,7 @@ Treat every token as the user's identity, every piece of model data as untrusted
 - **Local actions.** `Yak` installs, `run_csharp`, file writes and Rhino restarts each need explicit approval; the user saves the `.gh` before the first edit.
 - **Remote server (M3).** OAuth 2.1 with PKCE, audience checks, refresh rotation, rate limits per user, audit logs, no tokens in query strings.
 - **Supply chain.** Lockfiles, pinned versions, signed `.mcpb` and tagged releases, Dependabot, no install scripts, bundled server with no runtime download, commit-SHA pins where a marketplace requires them.
-- **Testing.** The validators listed under Repository and package layout, MCP Inspector for the server, a manual matrix per client and OS, and each directory's pre-submission checklist before M4.
+- **Testing.** The validators listed under Repository and package layout, a compile of every TypeScript example in the skills against pinned SDK versions (Dependabot bumps them, so an SDK release that breaks an example fails CI), MCP Inspector for the server, a manual matrix per client and OS, and each directory's pre-submission checklist before M4.
 - **Transparency.** README and `PRIVACY.md` state what data the plugin sends where; the privacy policy URL is ready before any directory submission.
 
 ## Risks, open questions, next steps

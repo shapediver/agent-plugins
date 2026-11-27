@@ -7,6 +7,19 @@ updates:
       interval: weekly
     versioning-strategy: increase
     open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /tools/examples
+    target-branch: development
+    schedule:
+      interval: weekly
+    versioning-strategy: increase
+    open-pull-requests-limit: 2
+    # One pull request per week for all SDK bumps; the Skill examples workflow shows which
+    # examples a new version breaks.
+    groups:
+      sdks:
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: /
     target-branch: development
