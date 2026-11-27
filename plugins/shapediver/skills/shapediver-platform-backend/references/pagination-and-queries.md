@@ -38,10 +38,13 @@ for (const model of response.data.result) {
 ## Pagination Loop Pattern
 
 ```ts
+import type { SdPlatformQueryResponse, SdPlatformResponseModelPublic } from "@shapediver/sdk.platform-api-sdk-v1";
+
 let offset: string | null = null;
 
 do {
-  const page = await client.models.query({
+  // The explicit type breaks the circular inference between `page` and `offset` (TS7022).
+  const page: SdPlatformQueryResponse<SdPlatformResponseModelPublic> = await client.models.query({
     limit: 50,
     offset,
   });
