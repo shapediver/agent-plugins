@@ -51,6 +51,9 @@ CDN: `new SDVInteractions.InteractionEngine(viewport)`,
 The official ShapeDiver documentation (help.shapediver.com) shows a **simpler constructor**
 that omits the `componentId`:
 
+<!-- example: given
+declare const node: ITreeNode;
+-->
 ```ts
 // Simple style — from official docs / single-interaction scenarios
 const selectManager = new SelectManager();
@@ -62,6 +65,10 @@ node.data.push(interactionData);
 This reference file primarily documents the **component-scoped style** with `componentId`,
 `addInteractionData()`, and effect constructor arguments:
 
+<!-- example: given
+declare const node: ITreeNode;
+declare const selectionEffect: IOutlineEffectDefinition;
+-->
 ```ts
 // Component-scoped style — used in the App Builder / multi-interaction scenarios
 const selectManager = new SelectManager(componentId, selectionEffect);
@@ -171,9 +178,13 @@ full effect definitions.
 
 For simple use cases, `MaterialStandardData` still works:
 
+<!-- example: given
+declare const settings: ISelectionParameterProps;
+-->
 ```ts
+// selectionColor may also be an effect definition; only a colour string fits a material.
 const selectionEffect = new MaterialStandardData({
-  color: settings?.selectionColor ?? "#ffff00",
+  color: typeof settings.selectionColor === "string" ? settings.selectionColor : "#ffff00",
 });
 ```
 
@@ -182,6 +193,9 @@ const selectionEffect = new MaterialStandardData({
 **Use `MultiSelectManager` when `maximumSelection > 1`.** The App Builder determines
 which manager to use with this logic:
 
+<!-- example: given
+declare const settings: ISelectionParameterProps;
+-->
 ```ts
 const selectMultiple =
   settings.minimumSelection !== undefined &&
@@ -193,6 +207,10 @@ const selectMultiple =
 When `selectMultiple` is `true`, use `MultiSelectManager` — it takes `minimumSelection`
 and `maximumSelection` as constructor arguments. When `false`, use `SelectManager`.
 
+<!-- example: given
+declare const selectionEffect: IOutlineEffectDefinition;
+declare const hoverEffect: IOutlineEffectDefinition;
+-->
 ```ts
 import {
   InteractionEngine,
@@ -213,6 +231,9 @@ const settings = selectionParam
   ? getInteractionProps<ISelectionParameterProps>(selectionParam.settings)
   : undefined;
 
+if (!selectionParam) {
+  throw new Error("The model has no selection parameter");
+}
 // Use the parameter ID as the componentId for scoping
 const componentId = selectionParam.id;
 
@@ -367,6 +388,9 @@ by `convertUserDefinedNameFilters`, `{ [outputId]: NodeNameFilterPattern[] }`) a
 selected nodes, and returns the matching dot-separated name strings. Call it once with the
 whole map; do not loop over outputs and pass single pattern arrays.
 
+<!-- example: given
+declare const nameFilter: string[];
+-->
 ```ts
 import {
   convertUserDefinedNameFilters,
@@ -416,12 +440,22 @@ provides `e.node` (a single node).
 **Both `SELECT_ON` and `SELECT_OFF` must update the parameter value.** If you only handle
 `SELECT_ON`, deselecting a node leaves stale data on the backend.
 
+<!-- example: given
+declare function getSelectedNames(nodes: ITreeNode[]): string[];
+declare function restoreSelection(
+  session: ISessionApi,
+  componentId: string,
+  selectMgr: SelectManager | MultiSelectManager | null,
+  selectedNames: string[],
+): void;
+-->
 ```ts
 const selectToken = addListener(EVENTTYPE.INTERACTION.SELECT_ON, async (e) => {
+  const event = e as ISelectEvent;
   // Ignore events from other managers
-  if (e.manager.id !== componentId) return;
+  if (event.manager.id !== componentId) return;
   if (selectionParam) {
-    const names = getSelectedNames([e.node]);
+    const names = getSelectedNames([event.node]);
     selectionParam.value = JSON.stringify({ names });
     await session.customize();
     // Restore highlight on new nodes (see "Restoring Selection" below)
@@ -432,7 +466,8 @@ const selectToken = addListener(EVENTTYPE.INTERACTION.SELECT_ON, async (e) => {
 const deselectToken = addListener(
   EVENTTYPE.INTERACTION.SELECT_OFF,
   async (e) => {
-    if (e.manager.id !== componentId) return;
+    const event = e as ISelectEvent;
+    if (event.manager.id !== componentId) return;
     if (selectionParam) {
       selectionParam.value = JSON.stringify({ names: [] });
       await session.customize();
@@ -448,13 +483,23 @@ instead. These events provide `e.nodes` — the **full array of currently select
 nodes** (not just the added/removed node). The `MultiSelectManager` internally tracks
 which nodes are selected and enforces the min/max constraints.
 
+<!-- example: given
+declare function getSelectedNames(nodes: ITreeNode[]): string[];
+declare function restoreSelection(
+  session: ISessionApi,
+  componentId: string,
+  selectMgr: SelectManager | MultiSelectManager | null,
+  selectedNames: string[],
+): void;
+-->
 ```ts
 const multiSelectOnToken = addListener(
   EVENTTYPE.INTERACTION.MULTI_SELECT_ON,
   async (e) => {
-    if (e.manager.id !== componentId) return;
+    const event = e as IMultiSelectEvent;
+    if (event.manager.id !== componentId) return;
     if (selectionParam) {
-      const names = getSelectedNames(e.nodes);
+      const names = getSelectedNames(event.nodes);
       selectionParam.value = JSON.stringify({ names });
       // See "Acceptance Logic" below — you may defer customize()
       await session.customize();
@@ -466,9 +511,10 @@ const multiSelectOnToken = addListener(
 const multiSelectOffToken = addListener(
   EVENTTYPE.INTERACTION.MULTI_SELECT_OFF,
   async (e) => {
-    if (e.manager.id !== componentId) return;
+    const event = e as IMultiSelectEvent;
+    if (event.manager.id !== componentId) return;
     if (selectionParam) {
-      const names = getSelectedNames(e.nodes);
+      const names = getSelectedNames(event.nodes);
       selectionParam.value = JSON.stringify({ names });
       await session.customize();
       restoreSelection(session, componentId, selectManager, names);
@@ -496,7 +542,12 @@ import {
   checkNodeNameMatch,
 } from "@shapediver/viewer.features.interaction";
 
-function restoreSelection(session, componentId, selectMgr, selectedNames) {
+function restoreSelection(
+  session: ISessionApi,
+  componentId: string,
+  selectMgr: SelectManager | MultiSelectManager | null,
+  selectedNames: string[],
+) {
   if (!selectMgr || !session) return;
 
   for (const outputId in session.outputs) {
@@ -554,6 +605,12 @@ It uses an **acceptance pattern** based on `minimumSelection` and `maximumSelect
 (AppBuilderShared `ParameterSelectionComponent`, development state at commit 30ef0780; a
 custom application may deliberately use a different confirmation policy):
 
+<!-- example: given
+declare const selectedNodeNames: string[];
+declare const minimumSelection: number;
+declare const maximumSelection: number;
+declare const hasOtherPendingSelection: boolean;
+-->
 ```ts
 const acceptable =
   selectedNodeNames.length >= minimumSelection &&
@@ -587,15 +644,21 @@ than 5 selected, or while another selection parameter is pending), the user need
 - Do NOT call `customize()` on every `MULTI_SELECT_ON`/`MULTI_SELECT_OFF` — accumulate
   the names locally and only submit when the user clicks Confirm.
 
+<!-- example: given
+declare function getSelectedNames(nodes: ITreeNode[]): string[];
+declare function updateUI(names: string[]): void;
+declare const selectManager: MultiSelectManager;
+-->
 ```ts
 // Example: track selected names locally, submit on confirm
-let selectedNames = [];
+let selectedNames: string[] = [];
 
 const multiSelectOnToken = addListener(
   EVENTTYPE.INTERACTION.MULTI_SELECT_ON,
   (e) => {
-    if (e.manager.id !== componentId) return;
-    selectedNames = getSelectedNames(e.nodes);
+    const event = e as IMultiSelectEvent;
+    if (event.manager.id !== componentId) return;
+    selectedNames = getSelectedNames(event.nodes);
     updateUI(selectedNames); // Update counter / enable confirm button
   },
 );
@@ -603,8 +666,9 @@ const multiSelectOnToken = addListener(
 const multiSelectOffToken = addListener(
   EVENTTYPE.INTERACTION.MULTI_SELECT_OFF,
   (e) => {
-    if (e.manager.id !== componentId) return;
-    selectedNames = getSelectedNames(e.nodes);
+    const event = e as IMultiSelectEvent;
+    if (event.manager.id !== componentId) return;
+    selectedNames = getSelectedNames(event.nodes);
     updateUI(selectedNames);
   },
 );
@@ -635,12 +699,12 @@ a new one.
 
 ```ts
 function teardownSelection(
-  listenerTokens,
-  selectMgr,
-  hoverMgr,
-  selectMgrToken,
-  hoverMgrToken,
-  componentId,
+  listenerTokens: string[],
+  selectMgr: SelectManager | MultiSelectManager | null,
+  hoverMgr: HoverManager | null,
+  selectMgrToken: string | null,
+  hoverMgrToken: string | null,
+  componentId: string | null,
 ) {
   // 1. Remove event listeners
   for (const t of listenerTokens) removeListener(t);
@@ -663,6 +727,7 @@ function teardownSelection(
   for (const data of [...session.node.data]) {
     if (
       data instanceof InteractionData &&
+      componentId !== null &&
       data.restrictedManagers.includes(componentId)
     ) {
       session.node.removeData(data);
@@ -679,6 +744,7 @@ function teardownSelection(
         for (const d of [...n.data]) {
           if (
             d instanceof InteractionData &&
+            componentId !== null &&
             d.restrictedManagers.includes(componentId)
           ) {
             n.removeData(d);
@@ -708,15 +774,33 @@ old `componentId`) is invisible to the new managers (scoped to the new `componen
 This prevents cross-contamination between steps — e.g., ground floor nodes won't
 respond to the first floor's managers.
 
+<!-- example: given
+declare const selectionEffect: IOutlineEffectDefinition;
+declare const hoverEffect: IOutlineEffectDefinition;
+declare function teardownSelection(
+  listenerTokens: string[],
+  selectMgr: SelectManager | MultiSelectManager | null,
+  hoverMgr: HoverManager | null,
+  selectMgrToken: string | null,
+  hoverMgrToken: string | null,
+  componentId: string | null,
+): void;
+declare function restoreSelection(
+  session: ISessionApi,
+  componentId: string,
+  selectMgr: SelectManager | MultiSelectManager | null,
+  selectedNames: string[],
+): void;
+-->
 ```ts
-let activeListenerTokens = [];
-let activeSelectMgr = null;
-let activeHoverMgr = null;
-let activeSelectMgrToken = null;
-let activeHoverMgrToken = null;
-let activeComponentId = null;
+let activeListenerTokens: string[] = [];
+let activeSelectMgr: SelectManager | MultiSelectManager | null = null;
+let activeHoverMgr: HoverManager | null = null;
+let activeSelectMgrToken: string | null = null;
+let activeHoverMgrToken: string | null = null;
+let activeComponentId: string | null = null;
 
-async function activateSelectionParam(selParamId) {
+async function activateSelectionParam(selParamId: string) {
   // Tear down previous
   teardownSelection(
     activeListenerTokens,
@@ -802,15 +886,17 @@ async function activateSelectionParam(selParamId) {
   if (selectMultiple) {
     activeListenerTokens = [
       addListener(EVENTTYPE.INTERACTION.MULTI_SELECT_ON, async (e) => {
-        if (e.manager.id !== componentId) return;
-        const names = getNames(e.nodes);
+        const event = e as IMultiSelectEvent;
+        if (event.manager.id !== componentId) return;
+        const names = getNames(event.nodes);
         selParam.value = JSON.stringify({ names });
         await session.customize();
         restoreSelection(session, componentId, activeSelectMgr, names);
       }),
       addListener(EVENTTYPE.INTERACTION.MULTI_SELECT_OFF, async (e) => {
-        if (e.manager.id !== componentId) return;
-        const names = getNames(e.nodes);
+        const event = e as IMultiSelectEvent;
+        if (event.manager.id !== componentId) return;
+        const names = getNames(event.nodes);
         selParam.value = JSON.stringify({ names });
         await session.customize();
         restoreSelection(session, componentId, activeSelectMgr, names);
@@ -819,14 +905,16 @@ async function activateSelectionParam(selParamId) {
   } else {
     activeListenerTokens = [
       addListener(EVENTTYPE.INTERACTION.SELECT_ON, async (e) => {
-        if (e.manager.id !== componentId) return;
-        const names = getNames([e.node]);
+        const event = e as ISelectEvent;
+        if (event.manager.id !== componentId) return;
+        const names = getNames([event.node]);
         selParam.value = JSON.stringify({ names });
         await session.customize();
         restoreSelection(session, componentId, activeSelectMgr, names);
       }),
       addListener(EVENTTYPE.INTERACTION.SELECT_OFF, async (e) => {
-        if (e.manager.id !== componentId) return;
+        const event = e as ISelectEvent;
+        if (event.manager.id !== componentId) return;
         selParam.value = JSON.stringify({ names: [] });
         await session.customize();
       }),
@@ -840,6 +928,10 @@ async function activateSelectionParam(selParamId) {
 To show which nodes are selectable before the user interacts, use the SelectManager's
 `interactionEffectUtils` to apply an available effect:
 
+<!-- example: given
+declare const matchedNodes: ITreeNode[];
+declare const availableEffect: IOutlineEffectDefinition;
+-->
 ```ts
 // After gathering matched nodes via name filter:
 const availableEffectTokens = new Map();

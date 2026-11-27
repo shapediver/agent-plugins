@@ -125,6 +125,11 @@ For interaction-type parameters, `settings.type` further identifies the interact
 | `"gumball"`            | Gumball 3D gizmo   | [gumball-transform.md](gumball-transform.md)           |
 | `"rectangleTransform"` | Rectangle 2D gizmo | [rectangle-transform.md](rectangle-transform.md)       |
 
+<!-- example: given
+type AppBuilderParam = { id: string; name: string; type: string; value?: unknown; settings?: unknown };
+declare function getAppBuilderData(): { parameters?: AppBuilderParam[] } | null;
+declare function handleDynamicParam(param: AppBuilderParam): void;
+-->
 ```ts
 const abData = getAppBuilderData();
 if (abData?.parameters) {
@@ -147,10 +152,15 @@ change, the output JSON is updated with new dynamic parameter definitions. You m
 2. **Re-process dynamic parameters** with the updated definitions
 3. **Debounce** to avoid processing intermediate states
 
+<!-- example: given
+type AppBuilderParam = { id: string; name: string; type: string; value?: unknown; settings?: unknown };
+declare function getAppBuilderData(): { parameters?: AppBuilderParam[] } | null;
+declare function processDynamicParams(params: AppBuilderParam[] | undefined): void;
+-->
 ```ts
 import { addListener, EVENTTYPE_OUTPUT } from "@shapediver/viewer";
 
-let updateTimer = null;
+let updateTimer: ReturnType<typeof setTimeout> | undefined;
 addListener(EVENTTYPE_OUTPUT.OUTPUT_UPDATED, () => {
   clearTimeout(updateTimer);
   updateTimer = setTimeout(() => {
@@ -206,21 +216,23 @@ and value format.
 ### Implementation
 
 ```ts
-// Find the real AppBuilder input parameter
-const appBuilderParam = Object.values(session.parameters).find(
-  (p) => p.name === "AppBuilder" && p.type === "String",
-);
-if (!appBuilderParam) return;
+async function sendDynamicValues() {
+  // Find the real AppBuilder input parameter
+  const appBuilderParam = Object.values(session.parameters).find(
+    (p) => p.name === "AppBuilder" && p.type === "String",
+  );
+  if (!appBuilderParam) return;
 
-// Build the value object with all dynamic parameter values
-const customValues: Record<string, string> = {};
-customValues["shelf_count"] = String(5);
-customValues["shelf_color"] = "0xff0000ff";
-customValues["material_choice"] = "1"; // index of "Metal" in choices
+  // Build the value object with all dynamic parameter values
+  const customValues: Record<string, string> = {};
+  customValues["shelf_count"] = String(5);
+  customValues["shelf_color"] = "0xff0000ff";
+  customValues["material_choice"] = "1"; // index of "Metal" in choices
 
-// Set and customize
-appBuilderParam.value = JSON.stringify(customValues);
-await session.customize();
+  // Set and customize
+  appBuilderParam.value = JSON.stringify(customValues);
+  await session.customize();
+}
 ```
 
 ---

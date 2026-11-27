@@ -15,23 +15,31 @@ an `id`, a `type`, and type-specific properties:
 
 | `type`          | Description                                                                 | Properties                                                    |
 | :-------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------ |
-| `"plane"`       | Constrain movement to a 2D plane                                            | `origin`, `vector_u`, `vector_v`                              |
-| `"camera_plane"` | Constrain movement to a plane perpendicular to the camera                  | `origin` (optional)                                           |
-| `"line"`        | Constrain movement along a line                                             | `origin`, `vector`                                            |
-| `"point"`       | Lock to a single point (no movement)                                        | `origin`                                                      |
-| `"geometry"`    | Constrain to the surface of scene geometry (requires node resolution)       | `nameFilter` (pattern to find constraint geometry nodes)      |
+| `"plane"`       | Constrain movement to a 2D plane                                            | `origin`, `vector_u`, `vector_v`; optional `gridSnapRestriction` |
+| `"camera_plane"` | Constrain movement to a plane perpendicular to the camera                  | none beyond `id` and `type`                                   |
+| `"line"`        | Constrain movement along a line segment                                     | `point1`, `point2`, `radius`                                  |
+| `"point"`       | Snap to a single point                                                      | `point`, `radius`                                             |
+| `"geometry"`    | Constrain to the surface of scene geometry (requires node resolution)       | `nameFilter` (array of patterns that find the constraint nodes) |
+
+Every type also accepts an optional `rotation` (`{ angle, axis }`). Line, point and
+geometry restrictions can show a `wireframe` (with `wireframeColor`); geometry restrictions
+also have snapping options (`snapToVertices`, `snapToEdges`, `snapToFaces`). The types are
+`IPlaneRestrictionDefinition`, `ICameraPlaneRestrictionDefinition`,
+`ILineRestrictionDefinition`, `IPointRestrictionDefinition` and
+`IGeometryRestrictionDefinition` (union `RestrictionDefinition`), exported from
+`@shapediver/viewer`.
 
 ### Restriction Definition Format
 
 ```ts
 // Plane restriction
-{ id: "r1", type: "plane", origin: [0,0,0], vector_u: [1,0,0], vector_v: [0,1,0] }
+const plane: IPlaneRestrictionDefinition = { id: "r1", type: "plane", origin: [0,0,0], vector_u: [1,0,0], vector_v: [0,1,0] };
 
 // Line restriction
-{ id: "r2", type: "line", origin: [0,0,0], vector: [0,0,1] }
+const line: ILineRestrictionDefinition = { id: "r2", type: "line", point1: [0,0,0], point2: [0,0,100], radius: 5 };
 
 // Geometry restriction — requires node resolution before use
-{ id: "r3", type: "geometry", nameFilter: "constraintSurface*" }
+const geometry: IGeometryRestrictionDefinition = { id: "r3", type: "geometry", nameFilter: ["constraintSurface*"] };
 ```
 
 ### Default Fallback Restriction
@@ -57,6 +65,11 @@ CDN: `SDVInteractions.RESTRICTION_TYPE`.
 `"geometry"` restrictions reference scene nodes by `nameFilter`. Before passing them
 to the transform constructor, resolve the name filter to actual nodes:
 
+<!-- example: given
+import type { RestrictionDefinition } from "@shapediver/viewer";
+declare const outputIdsToNames: Record<string, string>;
+declare const restrictionMap: Record<string, RestrictionDefinition>;
+-->
 ```ts
 import {
   convertUserDefinedNameFilters,
@@ -64,7 +77,7 @@ import {
 } from "@shapediver/viewer.features.interaction";
 import type { ITreeNode } from "@shapediver/viewer";
 
-type GeometryRestriction = { type: string; nameFilter?: string };
+type GeometryRestriction = { type: string; nameFilter?: string[] };
 
 function resolveGeometryRestriction<R extends GeometryRestriction>(
   restriction: R,
@@ -75,7 +88,7 @@ function resolveGeometryRestriction<R extends GeometryRestriction>(
 
   // Convert the nameFilter to patterns keyed by output ID
   const patterns = convertUserDefinedNameFilters(
-    [restriction.nameFilter],
+    restriction.nameFilter,
     outputIdsToNames,
   );
 
@@ -118,6 +131,10 @@ Each object in `settings.objects` may reference restriction IDs via
 
 ### Setup: Build Lookup Structures
 
+<!-- example: given
+import type { IDraggingParameterProps } from "@shapediver/viewer";
+declare const settings: IDraggingParameterProps;
+-->
 ```ts
 import {
   matchNodesWithPatterns,
@@ -154,7 +171,21 @@ CDN: `SDVInteractions.matchNodesWithPatterns(...)`,
 For gumball and rectangle transforms, per-object restrictions are resolved when a
 node is selected. Only applies when **exactly 1 node** is selected.
 
+<!-- example: given
+import type { IGumballTransformParameterProps } from "@shapediver/viewer";
+import type {
+  OutputNodeNameFilterPatterns,
+} from "@shapediver/viewer.features.interaction";
+declare const settings: IGumballTransformParameterProps;
+declare const convertedObjects: {
+  patterns: OutputNodeNameFilterPatterns;
+  restrictions: string[];
+}[];
+declare const restrictionMap: Record<string, RestrictionDefinition>;
+-->
 ```ts
+import type { RestrictionDefinition } from "@shapediver/viewer";
+
 function resolvePerObjectRestrictions(nodes: { node: ITreeNode; name: string }[]) {
   if (nodes.length !== 1 || !settings?.restrictions?.length) return undefined;
 
@@ -184,6 +215,17 @@ For dragging, restrictions are applied **dynamically on DRAG_START**, not at set
 5. If NO restrictions match, add the default plane restriction (see above)
 6. On `DRAG_END`: call `dragManager.removeRestrictions()` to clear all
 
+<!-- example: given
+import type { RestrictionDefinition } from "@shapediver/viewer";
+import type {
+  OutputNodeNameFilterPatterns,
+} from "@shapediver/viewer.features.interaction";
+declare const convertedObjects: {
+  patterns: OutputNodeNameFilterPatterns;
+  restrictions: string[];
+}[];
+declare const restrictionMap: Record<string, RestrictionDefinition>;
+-->
 ```ts
 import {
   addListener,
@@ -192,12 +234,16 @@ import {
 } from "@shapediver/viewer";
 import {
   RESTRICTION_TYPE,
+  type DragManager,
+  type IDragEvent,
   type RestrictionProperties,
 } from "@shapediver/viewer.features.interaction";
 
 const tokenDragStart = addListener(EVENTTYPE_INTERACTION.DRAG_START, (e) => {
-  if (e.manager.id !== componentId) return;
-  const dragged = [e.node];
+  const event = e as IDragEvent;
+  if (event.manager.id !== componentId) return;
+  const manager = event.manager as DragManager;
+  const dragged = [event.node];
 
   let addedRestrictions = false;
   for (const obj of convertedObjects) {
@@ -209,7 +255,7 @@ const tokenDragStart = addListener(EVENTTYPE_INTERACTION.DRAG_START, (e) => {
         if (restriction) {
           // Settings definitions use string `type` values, the manager parameter type uses
           // the RESTRICTION_TYPE enum (same values at runtime): cast.
-          e.manager.addRestriction(
+          manager.addRestriction(
             restriction as unknown as RestrictionProperties,
           );
           addedRestrictions = true;
@@ -220,7 +266,7 @@ const tokenDragStart = addListener(EVENTTYPE_INTERACTION.DRAG_START, (e) => {
 
   // Fallback: default XY plane if no object-specific restrictions matched
   if (!addedRestrictions) {
-    e.manager.addRestriction({
+    manager.addRestriction({
       type: RESTRICTION_TYPE.PLANE,
       id: "default",
       origin: [0, 0, 0],
@@ -230,12 +276,13 @@ const tokenDragStart = addListener(EVENTTYPE_INTERACTION.DRAG_START, (e) => {
   }
 
   // Trigger initial move so restrictions take effect
-  e.manager.onMove(e.event, e.ray, []);
+  if (event.event && event.ray) manager.onMove(event.event, event.ray, []);
 });
 
 const tokenDragEnd = addListener(EVENTTYPE_INTERACTION.DRAG_END, (e) => {
-  if (e.manager.id !== componentId) return;
-  e.manager.removeRestrictions();
+  const event = e as IDragEvent;
+  if (event.manager.id !== componentId) return;
+  (event.manager as DragManager).removeRestrictions();
 });
 
 // Cleanup: removeListener(tokenDragStart); removeListener(tokenDragEnd);
@@ -245,6 +292,10 @@ const tokenDragEnd = addListener(EVENTTYPE_INTERACTION.DRAG_END, (e) => {
 
 When no per-object restrictions are defined, add a fallback constraint at setup time:
 
+<!-- example: given
+import type { DragManager } from "@shapediver/viewer.features.interaction";
+declare const dragManager: DragManager;
+-->
 ```ts
 // Camera-plane constraint (object follows mouse on screen plane)
 dragManager.addDragConstraint(new CameraPlaneConstraint());

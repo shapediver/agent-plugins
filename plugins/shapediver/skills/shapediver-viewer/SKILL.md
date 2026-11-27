@@ -359,6 +359,9 @@ For SSR (Next.js, Shopify Hydrogen), dynamic-import inside `useEffect`.
 
 Create viewport first, then session. Always `await` both.
 
+<!-- example: given
+declare const canvasRef: { current: HTMLCanvasElement };
+-->
 ```ts
 const viewport = await SDV.createViewport({
   id: "vp",

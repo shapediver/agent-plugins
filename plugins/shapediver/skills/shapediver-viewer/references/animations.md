@@ -61,6 +61,10 @@ will be animated. However, store it in the corresponding session node so that
 
 Combine translation, rotation, and scale on different nodes:
 
+<!-- example: given
+declare const doorNode: ITreeNode;
+declare const boardNode: ITreeNode;
+-->
 ```ts
 // Translation track — move a node, hold, then return
 const translateTrack: IAnimationTrack = {

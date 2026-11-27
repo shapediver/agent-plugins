@@ -23,6 +23,10 @@ const token = viewport.postProcessing.addEffect({
 
 ### Update an effect
 
+<!-- example: given
+declare const definition: Required<IBloomEffectDefinition>;
+declare const token: string;
+-->
 ```ts
 definition.properties.intensity = 3.0;
 viewport.postProcessing.updateEffect(token, definition);
@@ -30,6 +34,9 @@ viewport.postProcessing.updateEffect(token, definition);
 
 ### Remove an effect
 
+<!-- example: given
+declare const token: string;
+-->
 ```ts
 viewport.postProcessing.removeEffect(token);
 ```
@@ -83,7 +90,7 @@ All definition interfaces and the `POST_PROCESSING_EFFECT_TYPE` enum are exporte
 ### Bloom (`IBloomEffectDefinition`)
 
 ```ts
-{
+const bloom: IBloomEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.BLOOM,
   properties: {
     blendFunction: BlendFunction.ADD,     // default: BlendFunction.ADD
@@ -93,7 +100,7 @@ All definition interfaces and the `POST_PROCESSING_EFFECT_TYPE` enum are exporte
     luminanceThreshold: 0.9,              // raise to mask darker elements [0,1] (default: 0.9)
     mipmapBlur: false,                    // enable mipmap blur (default: false)
   }
-}
+};
 ```
 
 ### Selective Bloom (`ISelectiveBloomEffectDefinition`)
@@ -108,7 +115,7 @@ to specify which scene nodes should bloom.
 ### SSAO (`ISSAOEffectDefinition`)
 
 ```ts
-{
+const ssao: ISSAOEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.SSAO,
   properties: {
     resolutionScale: 1,      // AO resolution scale (default: 1)
@@ -125,24 +132,24 @@ to specify which scene nodes should bloom.
     normalPhi: 3.25,         // normal influence in denoising (default: 3.25)
     samples: 16,             // poisson disk samples (default: 16)
   }
-}
+};
 ```
 
 ### HBAO (`IHBAOEffectDefinition`)
 
 ```ts
-{
+const hbao: IHBAOEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.HBAO,
   properties: {
     intensity: 7,            // AO intensity (default: 7)
   }
-}
+};
 ```
 
 ### Depth of Field (`IDepthOfFieldEffectDefinition`)
 
 ```ts
-{
+const depthOfField: IDepthOfFieldEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.DEPTH_OF_FIELD,
   properties: {
     blendFunction: BlendFunction.NORMAL,  // default: BlendFunction.NORMAL
@@ -150,13 +157,13 @@ to specify which scene nodes should bloom.
     focusDistance: 0.0,                    // normalized focus distance [0,1] (default: 0.0)
     focusRange: 0.01,                     // focus range [0,1] (default: 0.01)
   }
-}
+};
 ```
 
 ### Outline (`IOutlineEffectDefinition`)
 
 ```ts
-{
+const outline: IOutlineEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.OUTLINE,
   properties: {
     blendFunction: BlendFunction.SCREEN,  // default: BlendFunction.SCREEN
@@ -169,7 +176,7 @@ to specify which scene nodes should bloom.
     visibleEdgeColor: "#ffffff",          // color of visible edges (default: "#ffffff")
     xRay: true,                           // show occluded parts (default: true)
   }
-}
+};
 ```
 
 After adding, use `viewport.postProcessing.outlineEffects[token]` to manage selection:
@@ -180,21 +187,21 @@ After adding, use `viewport.postProcessing.outlineEffects[token]` to manage sele
 ### Vignette (`IVignetteEffectDefinition`)
 
 ```ts
-{
+const vignette: IVignetteEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.VIGNETTE,
   // properties are optional — defaults produce a standard vignette
-}
+};
 ```
 
 ### Hue/Saturation (`IHueSaturationEffectDefinition`)
 
 ```ts
-{
+const hueSaturation: IHueSaturationEffectDefinition = {
   type: POST_PROCESSING_EFFECT_TYPE.HUE_SATURATION,
   properties: {
     saturation: -1,   // saturation adjustment (default: 0)
   }
-}
+};
 ```
 
 ---
@@ -333,6 +340,9 @@ fail type-checking (distinct `Pass` classes) and can break at runtime. Align you
 with the Viewer's for this integration; do not mix arbitrary newer instances into the
 Viewer's composer.
 
+<!-- example: given
+declare const myCustomEffect: import("postprocessing").Effect;
+-->
 ```ts
 import { EffectPass, RenderPass } from "postprocessing";
 

@@ -13,6 +13,9 @@ The `HoverManager` constructor takes a `componentId` string (for scoping — see
 [interactions-selection.md](interactions-selection.md) § Component ID) and an optional
 interaction effect as the second argument. Use the parameter ID as the `componentId`.
 
+<!-- example: given
+declare const hoverParam: import("@shapediver/viewer").IParameterApi<string>;
+-->
 ```ts
 import {
   InteractionData,

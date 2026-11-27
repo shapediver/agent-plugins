@@ -46,6 +46,15 @@
 Helpers used below: `toSDValue` ([parameter-formatting.md](parameter-formatting.md)),
 `getSDErrorMessage` ([core-patterns.md](core-patterns.md)) and `ParamControl` (Pattern I).
 
+<!-- example: given
+declare function toSDValue(
+  param: IParameterApi<unknown>,
+  rawValue: unknown,
+): unknown;
+declare function getSDErrorMessage(e: unknown): string;
+type ControlProps = { param: IParameterApi<unknown>; onCommit: (id: string, value: unknown) => void };
+declare function ParamControl(props: ControlProps): React.JSX.Element | null;
+-->
 ```tsx
 import React, { useEffect, useRef, useState } from "react";
 import type {
@@ -186,6 +195,11 @@ Step: Float → `interval ?? 1/10^dp`, Int → `interval ?? 1`, Even/Odd → `in
 **Uses `useRef` to avoid stale closure. Rounds to `decimalplaces` for Float.**
 
 ```tsx
+type ControlProps = {
+  param: IParameterApi<unknown>;
+  onCommit: (id: string, value: unknown) => void;
+};
+
 function SliderControl({ param: p, onCommit }: ControlProps) {
   const dp = p.type === "Float" ? (p.decimalplaces ?? 2) : 0;
   const step =
@@ -238,6 +252,7 @@ For a live 3D preview while dragging, use Pattern L in
 
 Not type-checked here (needs `@mantine/core`).
 
+<!-- example: not compiled (imports @mantine/core, not installed) -->
 ```tsx
 import { ColorInput } from "@mantine/core";
 
@@ -257,6 +272,11 @@ function ColorControl({ param: p, onCommit }: ControlProps) {
 ### Pattern E2: Native `<input type="color">` (CDN / vanilla JS / React)
 
 ```tsx
+type ControlProps = {
+  param: IParameterApi<unknown>;
+  onCommit: (id: string, value: unknown) => void;
+};
+
 function nativeToPickerColor(v: string): string {
   if (v && (v.startsWith("0x") || v.startsWith("0X")))
     return "#" + v.slice(2, 8).toLowerCase(); // RRGGBB, NOT slice(-6)
@@ -293,6 +313,11 @@ for the commit.
 ## Pattern F: Bool Toggle
 
 ```tsx
+type ControlProps = {
+  param: IParameterApi<unknown>;
+  onCommit: (id: string, value: unknown) => void;
+};
+
 function ToggleControl({ param: p, onCommit }: ControlProps) {
   const checked = p.value === true || p.value === "true";
   return (
@@ -416,7 +441,18 @@ SDV.addListener(SDV.EVENTTYPE_OUTPUT.OUTPUT_UPDATED, (e) => {
 
 ## Pattern I: Dynamic ParamControl Router
 
+<!-- example: given
+declare function ToggleControl(props: ControlProps): React.JSX.Element;
+declare function SliderControl(props: ControlProps): React.JSX.Element;
+declare function DropdownControl(props: ControlProps): React.JSX.Element;
+declare function ColorControl(props: ControlProps): React.JSX.Element;
+-->
 ```tsx
+type ControlProps = {
+  param: IParameterApi<unknown>;
+  onCommit: (id: string, value: unknown) => void;
+};
+
 function ParamControl({ param, onCommit }: ControlProps) {
   const label = param.displayname || param.name;
   switch (param.type) {

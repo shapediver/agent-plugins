@@ -61,6 +61,10 @@ its geometry to the scene. Common pitfalls:
 
 Always validate before committing:
 
+<!-- example: given
+declare const param: import("@shapediver/viewer").IParameterApi<string>;
+declare const candidateValue: string;
+-->
 ```ts
 const result = param.isValid(candidateValue, true); // throws descriptive error if invalid
 ```
@@ -103,6 +107,9 @@ Shorthand, or set `param.value` on the object returned by `getParameterByName(na
 
 **Fix for React Strict Mode:**
 
+<!-- example: given
+declare const sessionRef: { current: boolean };
+-->
 ```ts
 useEffect(() => {
   if (sessionRef.current) return; // Prevent double init

@@ -20,6 +20,10 @@ See [dynamic-parameters.md](dynamic-parameters.md).
 The Grasshopper model author configures mode, points, close behavior, and restrictions.
 Hardcoding overwrites their configuration and breaks the model.
 
+<!-- example: given
+import type { IDrawingParameterApi } from "@shapediver/viewer";
+declare const param: IDrawingParameterApi;
+-->
 ```ts
 // ✅ CORRECT — spread param.settings as base, provide fallbacks only
 const preConfigured = isDrawingParameterApi(param) ? param.settings : {};
@@ -76,11 +80,20 @@ In LLM coding environments (Bolt, Replit, CodeSandbox), keyboard events are inte
 Always render visible Apply/Cancel/Undo/Redo buttons.
 
 ```ts
-function createDrawingToolbar(container, api, settings) {
+import type {
+  IDrawingToolsApi,
+  Settings,
+} from "@shapediver/viewer.features.drawing-tools";
+
+function createDrawingToolbar(
+  container: HTMLElement,
+  api: IDrawingToolsApi,
+  settings: Settings,
+) {
   const toolbar = document.createElement("div");
   toolbar.style.cssText =
     "position:absolute;top:10px;right:10px;z-index:100;display:flex;gap:6px;";
-  const makeBtn = (label, onClick) => {
+  const makeBtn = (label: string, onClick: () => void) => {
     const btn = document.createElement("button");
     btn.textContent = label;
     btn.onclick = onClick;
@@ -115,6 +128,17 @@ Every implementation MUST:
 4. Render clickable UI buttons (Rule 12)
 5. Add "Done" button for `mode: 'points'`
 
+<!-- example: given
+import type {
+  IDrawingToolsApi,
+  Settings,
+} from "@shapediver/viewer.features.drawing-tools";
+declare function createDrawingToolbar(
+  container: HTMLElement,
+  api: IDrawingToolsApi,
+  settings: Settings,
+): HTMLDivElement;
+-->
 ```ts
 import { createDrawingTools } from "@shapediver/viewer.features.drawing-tools";
 import { isDrawingParameterApi } from "@shapediver/viewer";
@@ -140,7 +164,7 @@ const drawingApi = createDrawingTools(
 );
 
 createDrawingToolbar(
-  document.getElementById("canvas-container"),
+  document.getElementById("canvas-container") as HTMLElement,
   drawingApi,
   settings,
 );
@@ -189,6 +213,11 @@ createDrawingToolbar(
 The `onUpdate` callback receives `pointsData` — an array of `[x, y, z]` coordinate arrays.
 Always set the value as:
 
+<!-- example: given
+import type { IDrawingParameterApi } from "@shapediver/viewer";
+declare const param: IDrawingParameterApi;
+declare const pointsData: number[][];
+-->
 ```ts
 param.value = JSON.stringify({ points: pointsData });
 ```
@@ -290,6 +319,10 @@ With `autoUpdate: true`, fires on every geometry change.
 
 ### Common Patterns
 
+<!-- example: given
+import type { Callbacks } from "@shapediver/viewer.features.drawing-tools";
+declare const callbacks: Callbacks;
+-->
 ```ts
 // Auto-update (RECOMMENDED): immediate feedback on every change
 const settings = { general: { autoUpdate: true, closeOnUpdate: false } };

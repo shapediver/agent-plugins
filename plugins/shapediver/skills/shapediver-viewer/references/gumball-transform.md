@@ -195,6 +195,14 @@ node resolution, and per-object restriction matching patterns.
 When creating the gumball for a selected node, resolve per-object restrictions
 and pass them to the constructor:
 
+<!-- example: given
+import type {
+  RestrictionProperties,
+} from "@shapediver/viewer.rendering-engine.intersection-restriction-engine";
+declare const settings: IGumballTransformParameterProps;
+declare const nodes: ITreeNode[];
+declare const restrictionsToUse: Partial<{ [key: string]: RestrictionProperties }>;
+-->
 ```ts
 const gumball = new GumballTransform(
   viewport,
@@ -213,10 +221,11 @@ CDN: `new SDVTransformationTools.GumballTransform(viewport, nodes, settings, com
 
 ```ts
 addListener(EVENTTYPE_TRANSFORMATION_TOOLS.MATRIX_CHANGED, async (e) => {
+  const event = e as IGumballTransformEvent;
   if (gumballParam) {
     gumballParam.value = JSON.stringify({
-      names: e.nodes.map((n) => n.name),
-      transformations: e.transformations,
+      names: event.nodes.map((n) => n.name),
+      transformations: event.transformations,
     });
     await session.customize();
   }

@@ -182,11 +182,14 @@ full `MultiSelectManager` vs `SelectManager` decision logic.
 The App Builder deactivates selection once `maximumSelection` is reached. This prevents
 the user from clicking additional nodes when the limit has been hit:
 
+<!-- example: given
+declare const maximumSelection: number;
+-->
 ```ts
 // Track whether max selections reached
 let maxReached = false;
 
-function onSelectionChanged(selectedNames) {
+function onSelectionChanged(selectedNames: string[]) {
   if (maximumSelection !== Infinity) {
     maxReached = selectedNames.length >= maximumSelection;
   }
@@ -204,6 +207,9 @@ rectangle transform gizmo takes over.
 The `settings.plane` defines the 2D surface. The App Builder converts it to the
 format expected by `RectangleTransform`, with defaults for missing values:
 
+<!-- example: given
+declare const settings: IRectangleTransformParameterProps;
+-->
 ```ts
 import { RESTRICTION_TYPE } from "@shapediver/viewer.features.interaction";
 
@@ -225,6 +231,18 @@ node resolution, and per-object restriction matching patterns.
 When creating the rectangle transform for a selected node, resolve per-object
 restrictions and pass them along with the plane:
 
+<!-- example: given
+import type {
+  RESTRICTION_TYPE,
+} from "@shapediver/viewer.rendering-engine.intersection-restriction-engine";
+import type {
+  RestrictionProperties,
+} from "@shapediver/viewer.rendering-engine.intersection-restriction-engine";
+declare const settings: IRectangleTransformParameterProps;
+declare const nodes: ITreeNode[];
+declare const plane: { type: RESTRICTION_TYPE.PLANE; origin: number[]; vector_u: number[]; vector_v: number[] };
+declare const restrictionsToUse: Partial<{ [key: string]: RestrictionProperties }>;
+-->
 ```ts
 const rectangleTransform = new RectangleTransform(
   viewport,

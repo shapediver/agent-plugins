@@ -16,7 +16,7 @@
 
 ```ts
 import { addListener, removeListener, EVENTTYPE } from "@shapediver/viewer";
-const token = addListener(EVENTTYPE.SESSION.SESSION_CUSTOMIZED, (e) => { ... });
+const token = addListener(EVENTTYPE.SESSION.SESSION_CUSTOMIZED, (e) => { /* ... */ });
 removeListener(token);
 ```
 
@@ -26,8 +26,10 @@ Key categories: `EVENTTYPE.SESSION`, `EVENTTYPE.VIEWPORT`, `EVENTTYPE.CAMERA`,
 For output-specific events, use `EVENTTYPE_OUTPUT.OUTPUT_UPDATED` with `addListener`:
 
 ```ts
+import type { IOutputEvent } from "@shapediver/viewer";
+
 SDV.addListener(SDV.EVENTTYPE_OUTPUT.OUTPUT_UPDATED, (e) => {
-  const outputEvent = e as SDV.IOutputEvent;
+  const outputEvent = e as IOutputEvent;
   // outputEvent.outputId, outputEvent.newNode, outputEvent.oldNode
 });
 ```
@@ -101,6 +103,16 @@ if (output.node) {
 
 To persist the override across `customize()` calls, use `output.updateCallback`:
 
+<!-- example: given
+import type { IOutputApi, MaterialStandardData } from "@shapediver/viewer";
+declare const output: IOutputApi;
+declare const replaceMaterial: (
+  node: ITreeNode,
+  materialName: string,
+  material: MaterialStandardData,
+) => void;
+declare const myMaterial: MaterialStandardData;
+-->
 ```ts
 output.updateCallback = (newNode) => {
   if (newNode) replaceMaterial(newNode, "PrimaryMaterial", myMaterial);
@@ -147,6 +159,8 @@ const overrideOutputMaterial = async (
 
 ```ts
 // Using updateCallback
+import type { IOutputEvent } from "@shapediver/viewer";
+
 const doorOutput = session
   .getOutputByName("Door")
   .find((o) => !o.format.includes("material"))!;
@@ -162,7 +176,7 @@ doorOutput.updateCallback = async (newNode) => {
 
 // Using EVENTTYPE_OUTPUT.OUTPUT_UPDATED
 SDV.addListener(SDV.EVENTTYPE_OUTPUT.OUTPUT_UPDATED, (e) => {
-  const outputEvent = e as SDV.IOutputEvent;
+  const outputEvent = e as IOutputEvent;
   const outputApi = session.getOutputById(outputEvent.outputId)!;
   if (outputApi.name === "HorizontalTop" && outputEvent.newNode) {
     outputEvent.newNode.traverseData((d) => {
@@ -194,8 +208,12 @@ Replace materials by traversing node data. Use `output.freeze = true` to persist
 
 ### Animations
 
+<!-- example: given
+import type { IAnimationTrack } from "@shapediver/viewer";
+declare const tracks: IAnimationTrack[];
+-->
 ```ts
-import { AnimationData, IAnimationTrack } from "@shapediver/viewer";
+import { AnimationData } from "@shapediver/viewer";
 const animation = new AnimationData("myAnim", tracks, 0, 5);
 session.node.data.push(animation);
 animation.repeat = true;

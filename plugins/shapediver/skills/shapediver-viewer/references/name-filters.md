@@ -137,6 +137,9 @@ Use `convertUserDefinedNameFilters` to convert the user-defined `nameFilter` str
 into patterns keyed by output ID. This maps the output name (first segment) to the
 correct output ID.
 
+<!-- example: given
+declare const nameFilter: string[];
+-->
 ```ts
 import {
   convertUserDefinedNameFilters,
@@ -166,6 +169,12 @@ CDN: `SDVInteractions.convertUserDefinedNameFilters(...)`.
 Use `gatherNodesForPattern` to traverse an output node's children and collect all
 matching nodes:
 
+<!-- example: given
+import type {
+  OutputNodeNameFilterPatterns,
+} from "@shapediver/viewer.features.interaction";
+declare const patterns: OutputNodeNameFilterPatterns;
+-->
 ```ts
 for (const [outputId, outputPatterns] of Object.entries(patterns)) {
   const outputNode = session.outputs[outputId]?.node;
@@ -205,6 +214,10 @@ for (const [outputId, outputPatterns] of Object.entries(patterns)) {
 **Re-applying after `customize()`:** Output nodes are replaced on every `customize()`
 call. Use `output.updateCallback` to clean up old nodes and mark new ones:
 
+<!-- example: given
+import type { IOutputApi } from "@shapediver/viewer";
+declare const output: IOutputApi;
+-->
 ```ts
 output.updateCallback = (newNode, oldNode) => {
   // Clean up InteractionData from old node (scoped to this componentId)
@@ -235,6 +248,10 @@ CDN: `SDVInteractions.gatherNodesForPattern(...)`, `SDVInteractions.addInteracti
 Use `getNodesByName` to find nodes across sessions by their dot-separated names
 (e.g., when restoring selection state or creating a gumball on selected nodes):
 
+<!-- example: given
+declare const sessionApis: ISessionApi[];
+declare const selectedNodeNames: string[];
+-->
 ```ts
 import { getNodesByName } from "@shapediver/viewer.features.interaction";
 

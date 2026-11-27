@@ -67,6 +67,12 @@ this, the session loads with model defaults, and you'd need a second `customize(
 Load two or more models into the same 3D scene. Each session manages its own parameters,
 outputs, and exports independently. All sessions share the same viewport and camera.
 
+<!-- example: given
+declare const TICKET_A: string;
+declare const MODEL_VIEW_URL_A: string;
+declare const TICKET_B: string;
+declare const MODEL_VIEW_URL_B: string;
+-->
 ```ts
 const canvas = document.getElementById("canvas");
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error("canvas not found");
@@ -136,6 +142,11 @@ const session = await SDV.createSession({
 
 Track loading and customization progress for loading indicators and progress bars.
 
+<!-- example: given
+declare function hideLoadingSpinner(): void;
+declare function showBusyIndicator(): void;
+declare function hideBusyIndicator(): void;
+-->
 ```ts
 import { addListener, EVENTTYPE } from "@shapediver/viewer";
 

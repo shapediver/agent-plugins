@@ -12,6 +12,9 @@ see [dynamic-parameters.md](dynamic-parameters.md).
 
 ### Bool
 
+<!-- example: given
+declare const param: IParameterApi<unknown>;
+-->
 ```ts
 param.value = true; // JS boolean
 param.value = "true"; // string — both work
@@ -19,6 +22,10 @@ param.value = "true"; // string — both work
 
 ### Int / Float / Even / Odd
 
+<!-- example: given
+declare const param: IParameterApi<unknown>;
+declare const rawValue: string;
+-->
 ```ts
 // Int
 param.value = String(parseInt(rawValue, 10));
@@ -34,6 +41,10 @@ param.value =
 Value is the **numeric index** as a string (not the label). For `CHECKLIST` visualization
 (`param.visualization === "checklist"`), comma-separated indices: `"0,2"`.
 
+<!-- example: given
+declare const param: IParameterApi<unknown>;
+declare const selectedIndex: number;
+-->
 ```ts
 param.value = String(selectedIndex); // e.g. "2"
 ```
@@ -49,6 +60,10 @@ Option elements must use index as value:
 
 Native format is `0xRRGGBBAA` (10 chars). Browser `<input type="color">` only accepts `#RRGGBB`.
 
+<!-- example: given
+declare const param: IParameterApi<unknown>;
+declare const e: React.ChangeEvent<HTMLInputElement>;
+-->
 ```ts
 function nativeToPickerColor(v: string): string {
   if (v && (v.startsWith("0x") || v.startsWith("0X")))

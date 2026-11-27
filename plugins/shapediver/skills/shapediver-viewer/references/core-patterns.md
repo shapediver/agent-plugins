@@ -4,6 +4,9 @@
 
 ## Commit Function
 
+<!-- example: given
+declare function toSDValue(param: IParameterApi<unknown>, rawValue: unknown): unknown;
+-->
 ```ts
 import type { ISessionApi } from "@shapediver/viewer";
 

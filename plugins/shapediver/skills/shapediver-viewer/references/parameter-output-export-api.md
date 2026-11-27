@@ -53,6 +53,9 @@ model-author definition, whose shape is the wrapper `{ type: "selection", props:
 not read `settings.nameFilter` directly and do not assert only one shape. Normalize once with
 this helper (the only place this rule lives; other references call it):
 
+<!-- example: given
+declare const param: import("@shapediver/viewer").ISelectionParameterApi;
+-->
 ```ts
 import type { ISelectionParameterProps } from "@shapediver/viewer";
 
@@ -227,7 +230,7 @@ output.updateCallback = (newNode, oldNode) => {
 
 ```ts
 SDV.addListener(SDV.EVENTTYPE_OUTPUT.OUTPUT_UPDATED, (e) => {
-  const outputEvent = e as SDV.IOutputEvent;
+  const outputEvent = e as IOutputEvent;
   const outputApi = session.getOutputById(outputEvent.outputId);
   if (outputApi && outputApi.name === "MyOutput" && outputEvent.newNode) {
     // React to the update — newNode is the new scene tree node

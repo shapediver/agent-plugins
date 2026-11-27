@@ -65,6 +65,7 @@ The runtime comes from the CDN; the `import type` lines only supply TypeScript t
 (install `@shapediver/viewer` as a dev dependency for them, or type the values as you prefer).
 `ParamControl` is Pattern I in [ui-patterns.md](ui-patterns.md).
 
+<!-- example: not compiled (imports local ./loadShapeDiverCDN) -->
 ```tsx
 import React, { useEffect, useRef, useState } from "react";
 import type {
@@ -287,6 +288,14 @@ async function commitStagedToServer() {
 
 ### NPM / React — same pattern, refs instead of module-level vars
 
+<!-- example: given
+declare function registerMaterialUpdateCallbacks(session: ISessionApi, viewport: IViewportApi, liveColorHexRef: { current: string | null }): void;
+declare function applyLiveColorToOutputs(session: ISessionApi, viewport: IViewportApi, liveColorHex: string | null): void;
+declare function setStagedColor(color: string): void;
+declare function setStagedPreset(index: string): void;
+declare const PARAM_MATERIAL_COLOR: string;
+declare const stagedColor: string;
+-->
 ```tsx
 const liveColorHexRef = useRef<string | null>(null);
 
@@ -322,11 +331,20 @@ to the backend as part of `customize()`. Use `param.format` to check accepted MI
 
 ### React
 
+<!-- example: given
+declare function getSDErrorMessage(e: unknown): string;
+-->
 ```tsx
-function FileUpload({ param, session }) {
+function FileUpload({
+  param,
+  session,
+}: {
+  param: IParameterApi<unknown>;
+  session: ISessionApi;
+}) {
   const [uploading, setUploading] = useState(false);
 
-  async function handleFileChange(e) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);

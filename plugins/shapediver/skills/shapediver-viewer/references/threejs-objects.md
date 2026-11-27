@@ -37,6 +37,7 @@ three 0.184.0; a newer `three`/`@types/three` such as 0.187 fails type-checking 
 
 ```ts
 import { sceneTree } from "@shapediver/viewer";
+import * as THREE from "three";
 
 // create a node that contains our data
 const threejsNode = new TreeNode();
@@ -75,6 +76,10 @@ them, but customization requests will overwrite your changes.
 
 ### Example — Access Geometry Meshes
 
+<!-- example: given
+import type { IOutputApi } from "@shapediver/viewer";
+declare const output: IOutputApi;
+-->
 ```ts
 import { GeometryData, type ITreeNode } from "@shapediver/viewer";
 

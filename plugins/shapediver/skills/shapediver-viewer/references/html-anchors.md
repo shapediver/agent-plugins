@@ -216,7 +216,15 @@ updateCallback(shelfOutput.node);
 You can anchor a complete parameter UI panel to a scene object. Create your controls
 inside the `create` callback, then position the container in `update`.
 
+<!-- example: given
+import type { IHTMLElementAnchorUpdateProperties, ISessionApi } from "@shapediver/viewer";
+declare function createUi(session: ISessionApi, parent: HTMLDivElement): void;
+declare const htmlNode: ITreeNode;
+declare const update: (properties: IHTMLElementAnchorUpdateProperties) => void;
+-->
 ```ts
+import type { HTMLElementAnchorData, ITreeNode } from "@shapediver/viewer";
+
 const create = (properties: {
   anchor: HTMLElementAnchorData;
   parent: HTMLDivElement;

@@ -121,7 +121,9 @@ const stateId = await session.createModelState(
   async () => await viewport.convertToGlTF(), // optional AR scene
 );
 // stateId can be stored in a database or passed via URL
+```
 
+```ts
 // Load a model state at session creation time (avoids a round-trip)
 const session = await SDV.createSession({
   id: "session",

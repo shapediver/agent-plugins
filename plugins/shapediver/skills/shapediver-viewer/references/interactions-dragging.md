@@ -126,6 +126,10 @@ When `settings.objects` is defined, each object has:
 Iterate over each object to find matching nodes and pass per-object properties
 (`dragOrigin`, `dragAnchors`) to `addInteractionData`:
 
+<!-- example: given
+import type { IDraggingParameterProps } from "@shapediver/viewer";
+declare const settings: IDraggingParameterProps;
+-->
 ```ts
 import {
   convertUserDefinedNameFilters,
@@ -184,6 +188,9 @@ for (const obj of settings.objects ?? []) {
 
 When `settings.objects` is **not defined** (or empty), make all geometry draggable:
 
+<!-- example: given
+declare const settings: IDraggingParameterProps;
+-->
 ```ts
 addInteractionData(
   session.node,
@@ -208,14 +215,15 @@ Build the parameter value from this:
 
 ```ts
 addListener(EVENTTYPE_INTERACTION.DRAG_END, async (e) => {
-  if (e.manager.id !== componentId) return;
+  const event = e as IDragEvent;
+  if (event.manager.id !== componentId) return;
   dragParam.value = JSON.stringify({
     objects: [
       {
-        name: e.node.name,
-        transformation: Array.from(e.matrix), // 16-element flat matrix
-        restrictionId: e.restriction?.id,
-        dragAnchorId: e.dragAnchor?.id,
+        name: event.node.name,
+        transformation: Array.from(event.matrix), // 16-element flat matrix
+        restrictionId: event.restriction?.id,
+        dragAnchorId: event.dragAnchor?.id,
       },
     ],
   });
@@ -233,11 +241,15 @@ The App Builder uses `output.updateCallback` (called with `(newNode, oldNode)`) 
 clean up old InteractionData and re-apply it to new nodes. For CDN / plain HTML usage,
 listen for `EVENTTYPE_OUTPUT.OUTPUT_UPDATED` events instead:
 
+<!-- example: given
+declare function markDraggableNodes(): void;
+-->
 ```ts
 import { addListener, EVENTTYPE_OUTPUT } from "@shapediver/viewer";
 
 // Debounce to avoid marking stale nodes during rapid output updates
-let markTimer = null;
+
+let markTimer: ReturnType<typeof setTimeout> | undefined;
 addListener(EVENTTYPE_OUTPUT.OUTPUT_UPDATED, () => {
   clearTimeout(markTimer);
   markTimer = setTimeout(() => markDraggableNodes(), 150);
@@ -253,34 +265,45 @@ states where some output nodes are already replaced but others are stale.
 Each `DRAG_END` event provides a single transformation. When the user drags multiple
 objects before confirming, **accumulate** the transforms:
 
+<!-- example: given
+declare function commitDragToBackend(): Promise<void>;
+-->
 ```ts
-let accumulatedDraggedObjects = [];
+import type { DragManager } from "@shapediver/viewer.features.interaction";
+
+let accumulatedDraggedObjects: {
+  name: string;
+  transformation: number[];
+  restrictionId?: string;
+  dragAnchorId?: string;
+}[] = [];
 
 addListener(EVENTTYPE_INTERACTION.DRAG_END, async (e) => {
-  if (e.manager.id !== componentId) return;
-  e.manager.removeRestrictions();
+  const event = e as IDragEvent;
+  if (event.manager.id !== componentId) return;
+  (event.manager as DragManager).removeRestrictions();
 
   // Apply the drag matrix to the node's local transforms
-  e.node.transformations.push({
+  event.node.transformations.push({
     id: "SD_drag_matrix",
-    matrix: e.matrix,
+    matrix: event.matrix,
   });
-  e.node.updateVersion();
+  event.node.updateVersion();
 
   // Accumulate for later commit
   const existing = accumulatedDraggedObjects.find(
-    (o) => o.name === e.node.name,
+    (o) => o.name === event.node.name,
   );
   if (existing) {
-    existing.transformation = Array.from(e.matrix);
-    existing.restrictionId = e.restriction?.id;
-    existing.dragAnchorId = e.dragAnchor?.id;
+    existing.transformation = Array.from(event.matrix);
+    existing.restrictionId = event.restriction?.id;
+    existing.dragAnchorId = event.dragAnchor?.id;
   } else {
     accumulatedDraggedObjects.push({
-      name: e.node.name,
-      transformation: Array.from(e.matrix),
-      restrictionId: e.restriction?.id,
-      dragAnchorId: e.dragAnchor?.id,
+      name: event.node.name,
+      transformation: Array.from(event.matrix),
+      restrictionId: event.restriction?.id,
+      dragAnchorId: event.dragAnchor?.id,
     });
   }
 
@@ -294,6 +317,14 @@ addListener(EVENTTYPE_INTERACTION.DRAG_END, async (e) => {
 When using accept/reject mode, send accumulated objects on "Accept" and clear local
 transforms on "Reject":
 
+<!-- example: given
+declare let accumulatedDraggedObjects: {
+  name: string;
+  transformation: number[];
+  restrictionId?: string;
+  dragAnchorId?: string;
+}[];
+-->
 ```ts
 function clearDragState() {
   // Remove local transform overrides from all nodes

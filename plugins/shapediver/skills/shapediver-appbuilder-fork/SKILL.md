@@ -123,6 +123,7 @@ reinventing them.
 **Strategy B: registered widget.** The widget registry in `src/AppBuilderRoot.tsx` is checked
 before the built-in widgets, so a fork adds widget types without editing `src/shared`:
 
+<!-- example: not compiled (sketch of two files with elided entries) -->
 ```tsx
 // src/widgets/MyWidget.tsx
 export default function MyWidget({namespace, ...props}: {namespace: string; [key: string]: unknown}) {

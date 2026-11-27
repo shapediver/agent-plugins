@@ -4,6 +4,9 @@ Create the viewport before the session so geometry renders immediately.
 
 ### Creation & Lifecycle
 
+<!-- example: given
+declare const canvasRef: { current: HTMLCanvasElement };
+-->
 ```ts
 const viewport = await SDV.createViewport({
   id: "vp",
