@@ -52,7 +52,9 @@ The App component kept the extra fields `groups`, `side`, and `align` in its out
 
 ## Reading Back the JSON
 
-`run_csharp` runs inside Rhino. Rules that were hit:
+`run_csharp` runs arbitrary code inside Rhino. Every use needs the user's approval first:
+show the script, say what it reads or changes, and wait for a yes. Read-only scripts are no
+exception. Rules that were hit:
 
 - The script body returns `void`. A `return value;` fails with CS0127. Print with
   `Rhino.RhinoApp.WriteLine(...)`.
@@ -61,7 +63,8 @@ The App component kept the extra fields `groups`, `side`, and `align` in its out
 - A CS1701 warning about `System.Windows.Forms` versions can be ignored.
 - To read the App component's output, find it by instance guid in the document and call
   `GetJsonData`. Print the resulting JSON.
-- To set a Panel's text, use `GH_Panel.UserText` through `run_csharp`. No MCP tool does it.
+- To set a Panel's text, use `GH_Panel.UserText` through `run_csharp`, after the user
+  approves the script. No MCP tool does it.
 - `GH_Group` has no `ExpireLayout`. Use `group.Attributes.ExpireLayout()`.
 
 ## Searching and Placing Components

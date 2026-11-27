@@ -43,17 +43,18 @@ each one.
    for the account. Go to the [Settings page](https://www.shapediver.com/app/settings/domains) on
    shapediver.com to manage embedding domains.
    [Read more about embedding domains.](https://help.shapediver.com/doc/setup-domains-for-embedding)
-   If the user provided an API token pair that grants read access on the user, you can check
-   the existing domain settings programmatically via the Platform API.
 
 2. **Allow iframe embedding for the model:** In the model's "Edit" page, find the "Iframe"
    section and check "Allow iframe embedding". Save changes.
    [Read more about iframe settings.](https://help.shapediver.com/doc/iframe-settings)
-   If API tokens are available, you can check this setting using a script via the Platform API.
 
-**Checkpoint:** The user has confirmed (or you have verified via API) that both domain
-whitelisting and iframe embedding are enabled. Do not proceed without this — the iframe
-will show a blank page or error.
+**Checkpoint:** The user has confirmed that both domain whitelisting and iframe embedding
+are enabled. Do not proceed without this — the iframe will show a blank page or error.
+
+This skill writes code and never reaches the account itself: do not run a script or API call
+to check these settings, and do not ask for access keys or tokens. If the user wants an
+automated check, that is separate code they run themselves; offer it through
+`shapediver-platform-backend`.
 
 ### Step 2: Build the Iframe Snippet
 

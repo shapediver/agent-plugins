@@ -123,11 +123,10 @@ Build and test the result.
 
 ### Step 5: Verify Domain Whitelisting
 
-The dev server runs at `http://127.0.0.1:3000`. If model metadata was retrieved via the
-API script, check the `allowedDomains` array in the script output for a matching localhost
-entry (e.g., `localhost:3000`, `127.0.0.1:3000`).
+The dev server runs at `http://127.0.0.1:3000`. Ask the user whether `localhost:3000` or
+`127.0.0.1:3000` is among the embedding domains; do not check it through the API yourself.
 
-If no matching entry exists, inform the user that they need to add `localhost:3000` (or
+If it is not, inform the user that they need to add `localhost:3000` (or
 `127.0.0.1:3000`) to the model's embedding domains at
 https://www.shapediver.com/app/settings/domains before the app will work locally —
 otherwise session creation will fail with HTTP 403.
