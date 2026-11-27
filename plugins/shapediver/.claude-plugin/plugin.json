@@ -2,7 +2,7 @@
   "name": "shapediver",
   "displayName": "ShapeDiver",
   "version": "0.0.0",
-  "description": "Work with ShapeDiver from your AI assistant: build App Builder apps in Grasshopper, and manage, compute and publish ShapeDiver models.",
+  "description": "Build with ShapeDiver from your AI assistant: App Builder apps in Grasshopper, embedded viewers, and code for the ShapeDiver Platform and Geometry Backend APIs.",
   "author": {
     "name": "ShapeDiver",
     "url": "https://www.shapediver.com"

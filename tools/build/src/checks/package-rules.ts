@@ -2,11 +2,13 @@
 // - no default-discovery paths at the plugin root, no top-level bin/;
 // - every configured path starts with ./ or a plugin-root variable and stays inside the plugin;
 // - no symlink inside the plugin resolves outside it;
-// - one version across the source manifest, every generated manifest and every marketplace entry.
+// - only the entries this milestone ships at the plugin root;
+// - one semantic version across the source manifest, every generated manifest and every
+//   marketplace entry whose format has a version field.
 
-import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { FORBIDDEN_PLUGIN_PATHS, GENERATED_PATHS } from "../generate.ts";
+import { FORBIDDEN_PLUGIN_PATHS, GENERATED_PATHS, SEMVER } from "../generate.ts";
 import { isInside, walkFiles } from "../files.ts";
 import { isJsonObject } from "../json.ts";
 import type { JsonValue } from "../json.ts";
@@ -35,8 +37,33 @@ const PATH_KEYS = new Set([
 const ROOT_VARIABLES = ["${PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}"];
 
 /** Generated files that must carry the source version. */
-const VERSIONED_MANIFESTS = [`${PLUGIN_DIR}/.claude-plugin/plugin.json`, `${PLUGIN_DIR}/.grok-plugin/plugin.json`];
-const MARKETPLACES_WITH_VERSION = [".claude-plugin/marketplace.json"];
+const VERSIONED_MANIFESTS = [
+  `${PLUGIN_DIR}/.claude-plugin/plugin.json`,
+  `${PLUGIN_DIR}/.antigravity-plugin/plugin.json`,
+  `${PLUGIN_DIR}/.grok-plugin/plugin.json`,
+];
+/**
+ * Marketplaces whose entry must carry the source version. Codex's marketplace entry has no
+ * version field (Codex delta, section 2): Codex reads the version from the plugin itself.
+ */
+const MARKETPLACES_WITH_VERSION = [".claude-plugin/marketplace.json", ".grok-plugin/marketplace.json"];
+
+/**
+ * Everything allowed at the plugin root in this milestone. Anything else (a server bundle,
+ * an MCP file, hooks, a later skill's files) fails the check until the plan adds it.
+ * M1 adds the server, the MCP files and Claude's hook folder here.
+ */
+export const PLUGIN_ROOT_ENTRIES: ReadonlySet<string> = new Set([
+  "plugin.json",
+  "README.md",
+  "PRIVACY.md",
+  "LICENSE",
+  "skills",
+  "assets",
+  ".claude-plugin",
+  ".antigravity-plugin",
+  ".grok-plugin",
+]);
 
 export async function checkPackageRules(context: CheckContext): Promise<CheckResult> {
   const out = result("package rules");
@@ -50,6 +77,11 @@ export async function checkPackageRules(context: CheckContext): Promise<CheckRes
   for (const forbidden of FORBIDDEN_PLUGIN_PATHS) {
     const path = join(pluginRoot, forbidden.replace(/\/$/, ""));
     if (exists(path)) out.errors.push(`${PLUGIN_DIR}/${forbidden}: must not exist (clients load it automatically)`);
+  }
+
+  // Only the entries this milestone ships, so nothing unplanned is packaged by accident.
+  for (const entry of readdirSync(pluginRoot).sort()) {
+    if (!PLUGIN_ROOT_ENTRIES.has(entry)) out.errors.push(`${PLUGIN_DIR}/${entry}: not part of the package in this milestone (see PLUGIN_ROOT_ENTRIES)`);
   }
 
   // Symlinks must stay inside the plugin.
@@ -95,6 +127,7 @@ export async function checkPackageRules(context: CheckContext): Promise<CheckRes
     out.errors.push(`${SOURCE_MANIFEST}: "version" missing`);
     return out;
   }
+  if (!SEMVER.test(version)) out.errors.push(`${SOURCE_MANIFEST}: version ${JSON.stringify(version)} is not a semantic version`);
   for (const [manifest, value] of parsed) {
     if (manifest === SOURCE_MANIFEST || !isJsonObject(value)) continue;
     if (manifest.startsWith(`${PLUGIN_DIR}/`)) {

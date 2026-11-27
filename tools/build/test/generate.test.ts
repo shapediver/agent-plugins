@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import {
@@ -32,6 +33,7 @@ describe("outputs", () => {
     assert.deepEqual([...GENERATED_PATHS].sort(), [
       ".agents/plugins/marketplace.json",
       ".claude-plugin/marketplace.json",
+      ".grok-plugin/marketplace.json",
       "plugins/shapediver/.antigravity-plugin/plugin.json",
       "plugins/shapediver/.claude-plugin/plugin.json",
       "plugins/shapediver/.grok-plugin/plugin.json",
@@ -95,8 +97,35 @@ describe("outputs", () => {
     assert.deepEqual(output("plugins/shapediver/.antigravity-plugin/plugin.json"), {
       name: "shapediver",
       displayName: "ShapeDiver",
+      version: "1.2.3",
+      description: "Fixture description.",
+      author: { name: "ShapeDiver", url: "https://www.shapediver.com" },
+      homepage: "https://help.shapediver.com",
+      repository: "https://github.com/shapediver/agent-plugins",
+      license: "MIT",
+      keywords: ["shapediver"],
       logo: "./assets/logo.svg",
       suggestedPrompts: ["First prompt", "Second prompt"],
+    });
+  });
+
+  test("Grok marketplace", () => {
+    assert.deepEqual(output(".grok-plugin/marketplace.json"), {
+      name: "shapediver",
+      description: "ShapeDiver's plugin for AI assistants: skills for building with ShapeDiver.",
+      owner: { name: "ShapeDiver" },
+      plugins: [
+        {
+          name: "shapediver",
+          version: "1.2.3",
+          description: "Fixture description.",
+          category: "design",
+          author: { name: "ShapeDiver" },
+          source: { type: "local", path: "./plugins/shapediver" },
+          homepage: "https://help.shapediver.com",
+          keywords: ["shapediver"],
+        },
+      ],
     });
   });
 
@@ -131,7 +160,16 @@ describe("version", () => {
   test("a missing source version is an error", () => {
     const source = fixtureSource();
     delete source.version;
-    assert.throws(() => generate({ source, overrides: {} }), /"version" must be a non-empty string/);
+    assert.throws(() => generate({ source, overrides: {} }), /"version" must be a semantic version/);
+  });
+
+  test("a version that is not semantic is an error", () => {
+    for (const version of ["not-semver", "1.2", "v1.2.3", "01.2.3"]) {
+      assert.throws(() => generate({ source: fixtureSource(version), overrides: {} }), /semantic version/, version);
+    }
+    for (const version of ["0.0.0", "1.2.3-beta.1", "1.2.3+build.5"]) {
+      assert.doesNotThrow(() => generate({ source: fixtureSource(version), overrides: {} }), version);
+    }
   });
 });
 
@@ -198,6 +236,23 @@ describe("path guard", () => {
     outputs.set("plugins/shapediver/hooks/hooks.json", "{}\n");
     assert.throws(() => writeOutputs(root, outputs), /forbidden plugin path/);
     assert.throws(() => statSync(join(root, GENERATED_PATHS[0] ?? "")), /ENOENT/);
+  });
+
+  test("writeOutputs refuses to write through a symlinked folder or file", () => {
+    const outside = mkdtempSync(join(tmpdir(), "sd-outside-"));
+    const root = makeFixtureRepo();
+    symlinkSync(outside, join(root, "plugins/shapediver/.claude-plugin"));
+    assert.throws(() => writeOutputs(root, generate(inputs())), /\.claude-plugin is a symbolic link/);
+    assert.deepEqual(readdirSync(outside), []);
+    assert.throws(() => statSync(join(root, ".claude-plugin/marketplace.json")), /ENOENT/);
+
+    const fileRoot = makeFixtureRepo();
+    const target = join(outside, "target.json");
+    writeFileSync(target, "{}\n");
+    mkdirSync(join(fileRoot, ".claude-plugin"), { recursive: true });
+    symlinkSync(target, join(fileRoot, ".claude-plugin/marketplace.json"));
+    assert.throws(() => writeOutputs(fileRoot, generate(inputs())), /marketplace\.json is a symbolic link/);
+    assert.equal(readFileSync(target, "utf8"), "{}\n");
   });
 });
 

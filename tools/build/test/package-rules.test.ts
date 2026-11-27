@@ -17,10 +17,26 @@ for (const path of ["hooks/hooks.json", "agents/reviewer.md", "commands/run.md",
     const root = await makeBuiltRepo();
     writeFile(plugin(root), path, "x\n");
     const out = await checkPackageRules({ root });
-    assert.equal(out.errors.length, 1);
-    assert.match(out.errors[0] ?? "", /must not exist/);
+    assert.ok(out.errors.some((error) => /must not exist/.test(error)), out.errors.join("\n"));
   });
 }
+
+test("fails on anything at the plugin root this milestone does not ship", async () => {
+  const root = await makeBuiltRepo();
+  writeFile(plugin(root), "server/index.mjs", "export {};\n");
+  writeJson(plugin(root), "mcp.json", { mcpServers: {} });
+  writeJson(plugin(root), ".mcp.json", { mcpServers: {} });
+  const errors = (await checkPackageRules({ root })).errors.join("\n");
+  for (const entry of ["server", "mcp.json", ".mcp.json"]) {
+    assert.match(errors, new RegExp(`plugins/shapediver/${entry.replace(".", "\\.")}: not part of the package`));
+  }
+});
+
+test("fails on a version that is not semantic", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "plugins/shapediver/plugin.json", { ...fixtureSource(), version: "not-semver" });
+  assert.match((await checkPackageRules({ root })).errors.join("\n"), /is not a semantic version/);
+});
 
 test("a nested bin/ folder is allowed", async () => {
   const root = await makeBuiltRepo();

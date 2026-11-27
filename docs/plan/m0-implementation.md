@@ -116,12 +116,15 @@ Inputs: `plugins/shapediver/plugin.json` and `tools/build/overrides/<client>.jso
 | `plugins/shapediver/.claude-plugin/plugin.json` | `name`, `displayName`, `version`, `description`, `author`, `homepage`, `repository`, `license`. No `userConfig`, `hooks` or `dependencies` before M1–M2. |
 | `.claude-plugin/marketplace.json` | Marketplace `shapediver`, one entry pointing at `./plugins/shapediver` |
 | `.agents/plugins/marketplace.json` | Marketplace `shapediver`, `interface.displayName` "ShapeDiver", entry with `source.path: "./plugins/shapediver"`, `policy.installation: "AVAILABLE"`, `policy.authentication`, `category` |
-| `plugins/shapediver/.antigravity-plugin/plugin.json` | `displayName`, `logo`, `suggestedPrompts` |
+| `plugins/shapediver/.antigravity-plugin/plugin.json` | `name`, `displayName`, `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `logo`, `suggestedPrompts` |
 | `plugins/shapediver/.grok-plugin/plugin.json` | Name, version, description. The MCP path override comes in M1 with the Grok MCP file. |
+| `.grok-plugin/marketplace.json` | Marketplace `shapediver` for self-hosted Grok Build installs: one entry with version, description, lower-case category, author, `source: { type: "local", path: "./plugins/shapediver" }`, homepage, keywords |
 
 Rules:
 
-- The version comes only from the source `plugin.json`. An override that sets `name` or `version` is an error.
+- The version comes only from the source `plugin.json` and must be a semantic version. An override that sets `name` or `version` is an error.
+- The writer checks every output path before writing anything: only known generated paths, no forbidden plugin path, and no symbolic link anywhere on the path.
+- The package check allows only the entries M0 ships at the plugin root (`plugin.json`, `README.md`, `PRIVACY.md`, `LICENSE`, `skills/`, `assets/` and the three client folders); M1 extends the list.
 - Overrides are merged over the fields derived from the source; arrays replace, objects merge.
 - Output is deterministic: two-space JSON, fixed key order, trailing newline.
 - The generator writes only the paths in its output list and refuses the forbidden ones (`hooks/hooks.json`, `agents/`, `commands/`, `rules/`, a top-level `bin/`).
@@ -146,7 +149,8 @@ All run in `npm run check` and in CI; each has tests with a passing and a failin
 - **Package rules:**
   - no `hooks/hooks.json`, `agents/`, `commands/` or `rules/` at the plugin root, and no top-level `bin/`;
   - every configured path starts with `./` or a plugin-root variable and resolves inside the plugin; no symlink leaves the package;
-  - one version in every manifest and marketplace entry.
+  - one semantic version in every manifest and in every marketplace entry whose format has a version field (not Codex's);
+  - only the entries M0 ships at the plugin root; anything else, such as a server bundle or an MCP file, fails.
 - **Secrets:** a pinned secret scanner over the whole repository.
 - **Skills lint:**
   - frontmatter: `name` equals the folder name, `description` present and within the Agent Skills length limit, `license`;
@@ -156,8 +160,9 @@ All run in `npm run check` and in CI; each has tests with a passing and a failin
   - no file named like a client instruction file.
 - **Client validators:**
   - `claude plugin validate --strict` on the plugin and on the marketplace, with a pinned Claude Code version;
-  - `agy plugin validate --strict --json`, failing on any multi-tool-repository warning not explicitly allowed (how to install `agy` in CI is to verify);
+  - `agy plugin validate --strict --json`, failing on any warning in its JSON report (how to install `agy` in CI is to verify; the report shape is to verify against a real `agy`);
   - `grok plugin validate` (how to install it in CI is to verify).
+  - Without their CLI, the Antigravity and Grok checks are skipped by default; `npm run validate:clients -- --require agy,grok` turns a missing CLI into a failure for release checks.
 
 **Done when:** CI fails on each rule's failing fixture and passes on the repository.
 
@@ -254,7 +259,8 @@ Each fact gets a test or a scripted check first; the result goes into the named 
 
 - **Automated in CI (Linux):**
   - Claude Code adds the marketplace from the checkout, installs the plugin, and `claude plugin details` lists the skills;
-  - Codex CLI adds the marketplace, and `codex plugin list` shows one ShapeDiver entry;
+  - Codex CLI (pinned in CI) adds the marketplace, `codex plugin list` shows one ShapeDiver entry, `codex plugin add` installs it, and the installed folder holds every skill and the onboarding skill;
+  - `npm run install:smoke -- --require claude,codex` in CI, so a missing client fails instead of being skipped;
   - `agy` and `grok` checks where they can be installed.
 - **Manual matrix on Windows and Apple Silicon macOS:**
   - clients: Claude Code; claude.ai Customize > Plugins; the ChatGPT desktop app and Codex CLI; Antigravity App and CLI;
@@ -281,6 +287,7 @@ Each fact gets a test or a scripted check first; the result goes into the named 
 ### WP14 · Release v0.1.0
 
 - Set `version` to `0.1.0` in the source `plugin.json`, run the generator, and pass all checks. The release check also fails on placeholder assets and a missing licence.
+- Release gate, all recorded with dates in the release pull request: `npm run release-check`; `npm run validate:clients -- --require agy,grok` and `npm run install:smoke -- --require claude,codex` on a developer machine; routing evals for Claude and Codex and task evals for Claude at or above the thresholds in WP9; the manual matrix in `docs/testing/m0-install-matrix.md`. A skipped check is not a pass.
 - Release pull request from `development` into `main`; tag `v0.1.0` on `main`.
 - Make the repository public, then rerun the install checks against GitHub instead of a local checkout.
 - Act on the `agent-skills` decision: a pointer in its README at minimum.

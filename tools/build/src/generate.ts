@@ -2,7 +2,7 @@
 // source manifest `plugins/shapediver/plugin.json` plus
 // `tools/build/overrides/<client>.json`. See docs/plan/m0-implementation.md (WP2).
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, posix } from "node:path";
 import { deepMerge, getPath, isJsonObject, orderKeys, readJsonObject, toJsonText } from "./json.ts";
 import type { JsonObject, JsonValue } from "./json.ts";
@@ -47,6 +47,7 @@ const OUTPUTS: readonly OutputSpec[] = [
   { path: ".agents/plugins/marketplace.json", render: renderCodexMarketplace },
   { path: `${PLUGIN_DIR}/.antigravity-plugin/plugin.json`, render: renderAntigravityPlugin },
   { path: `${PLUGIN_DIR}/.grok-plugin/plugin.json`, render: renderGrokPlugin },
+  { path: ".grok-plugin/marketplace.json", render: renderGrokMarketplace },
 ];
 
 /** Every path the generator writes, repository-relative. Used by the drift check. */
@@ -105,8 +106,25 @@ function renderCodexMarketplace(inputs: GeneratorInputs): JsonObject {
 
 function renderAntigravityPlugin(inputs: GeneratorInputs): JsonObject {
   const source = identity(inputs.source);
-  const merged = applyOverride({ name: source.name }, inputs.overrides.antigravity, "antigravity");
-  return orderKeys(merged, ["name", "displayName", "logo", "suggestedPrompts"]);
+  const derived: JsonObject = {
+    name: source.name,
+    version: source.version,
+    ...pick(inputs.source, ["description", "author", "homepage", "repository", "license", "keywords"]),
+  };
+  const merged = applyOverride(derived, inputs.overrides.antigravity, "antigravity");
+  return orderKeys(merged, [
+    "name",
+    "displayName",
+    "version",
+    "description",
+    "author",
+    "homepage",
+    "repository",
+    "license",
+    "keywords",
+    "logo",
+    "suggestedPrompts",
+  ]);
 }
 
 function renderGrokPlugin(inputs: GeneratorInputs): JsonObject {
@@ -115,14 +133,38 @@ function renderGrokPlugin(inputs: GeneratorInputs): JsonObject {
   return orderKeys(applyOverride(derived, inputs.overrides.grok, "grok"), ["name", "version", "description"]);
 }
 
+/** Grok Build marketplace for self-hosted installs (Grok Build delta, section 2). */
+function renderGrokMarketplace(inputs: GeneratorInputs): JsonObject {
+  const source = identity(inputs.source);
+  const owner = marketplaceOwner(inputs.source);
+  const entry: JsonObject = { name: source.name, version: source.version };
+  if (typeof inputs.source.description === "string") entry.description = inputs.source.description;
+  const category = getPath(inputs.source, ["extensions", "com.openai", "interface", "category"]);
+  if (typeof category === "string" && category !== "") entry.category = category.toLowerCase();
+  entry.author = pick(owner, ["name"]);
+  entry.source = { type: "local", path: `./${PLUGIN_DIR}` };
+  if (typeof inputs.source.homepage === "string") entry.homepage = inputs.source.homepage;
+  if (Array.isArray(inputs.source.keywords)) entry.keywords = structuredClone(inputs.source.keywords);
+  return {
+    name: MARKETPLACE.name,
+    description: MARKETPLACE.description,
+    owner: pick(owner, ["name", "email"]),
+    plugins: [entry],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
+
+/** Semantic Versioning 2.0.0 (semver.org), without a leading "v". */
+export const SEMVER =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 
 function identity(source: JsonObject): { name: string; version: string } {
   const { name, version } = source;
   if (typeof name !== "string" || name === "") throw new Error(`${SOURCE_MANIFEST}: "name" must be a non-empty string`);
-  if (typeof version !== "string" || version === "") {
-    throw new Error(`${SOURCE_MANIFEST}: "version" must be a non-empty string`);
+  if (typeof version !== "string" || !SEMVER.test(version)) {
+    throw new Error(`${SOURCE_MANIFEST}: "version" must be a semantic version such as 1.2.3, got ${JSON.stringify(version)}`);
   }
   return { name, version };
 }
@@ -208,9 +250,30 @@ export function assertAllowedOutputPath(path: string): void {
   }
 }
 
-/** Writes `outputs` under `root`; unchanged files are left untouched. Returns the paths written. */
+/**
+ * Throws when any existing part of `path` below `root` is a symbolic link, so a write
+ * cannot be redirected outside the repository. Checks the file itself and every folder.
+ */
+export function assertNoSymlinkOnPath(root: string, path: string): void {
+  const parts = posix.normalize(path).split("/");
+  for (let index = 1; index <= parts.length; index += 1) {
+    const partial = parts.slice(0, index).join("/");
+    let isLink: boolean;
+    try {
+      isLink = lstatSync(join(root, partial)).isSymbolicLink();
+    } catch {
+      return; // does not exist yet: nothing below it exists either
+    }
+    if (isLink) throw new Error(`refusing to write ${path}: ${partial} is a symbolic link`);
+  }
+}
+
+/** Writes `outputs` under `root`; unchanged files are left untouched. Returns the paths written. All paths are checked before any write. */
 export function writeOutputs(root: string, outputs: ReadonlyMap<string, string>): string[] {
-  for (const path of outputs.keys()) assertAllowedOutputPath(path);
+  for (const path of outputs.keys()) {
+    assertAllowedOutputPath(path);
+    assertNoSymlinkOnPath(root, path);
+  }
   const written: string[] = [];
   for (const [path, content] of outputs) {
     const file = join(root, path);

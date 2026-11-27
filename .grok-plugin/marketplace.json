@@ -1,0 +1,31 @@
+{
+  "name": "shapediver",
+  "description": "ShapeDiver's plugin for AI assistants: skills for building with ShapeDiver.",
+  "owner": {
+    "name": "ShapeDiver"
+  },
+  "plugins": [
+    {
+      "name": "shapediver",
+      "version": "0.0.0",
+      "description": "Build with ShapeDiver from your AI assistant: App Builder apps in Grasshopper, embedded viewers, and code for the ShapeDiver Platform and Geometry Backend APIs.",
+      "category": "design",
+      "author": {
+        "name": "ShapeDiver"
+      },
+      "source": {
+        "type": "local",
+        "path": "./plugins/shapediver"
+      },
+      "homepage": "https://help.shapediver.com",
+      "keywords": [
+        "shapediver",
+        "grasshopper",
+        "rhino",
+        "parametric",
+        "configurator",
+        "3d"
+      ]
+    }
+  ]
+}
