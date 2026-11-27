@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { claudeDetailsProblems, codexListProblems, componentCount } from "../src/install-smoke.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { claudeDetailsProblems, codexInstalledRoot, codexInstallProblems, codexListProblems, componentCount, runInstallSmoke } from "../src/install-smoke.ts";
 
 // Copied from `claude plugin details shapediver@shapediver` (Claude Code 2.1.285).
 const CLAUDE_DETAILS = `ShapeDiver (shapediver) 0.0.0
@@ -67,4 +70,27 @@ test("codex list fails when the plugin is absent", () => {
 test("codex list fails when the plugin is listed twice", () => {
   const twice = `${CODEX_LIST}shapediver@shapediver  not installed  <repo>/plugins/shapediver\n`;
   assert.deepEqual(codexListProblems(twice), ["2 lines name shapediver@shapediver, expected 1"]);
+});
+
+test("codex list after install must show the plugin installed, enabled, at the source version", () => {
+  const line = "shapediver@shapediver  installed, enabled  0.0.0    /repo/plugins/shapediver";
+  assert.deepEqual(codexListProblems(line, { version: "0.0.0" }), []);
+  assert.match(codexListProblems("shapediver@shapediver  available  0.0.0  /repo", { version: "0.0.0" }).join(), /not "installed, enabled"/);
+  assert.match(codexListProblems(line, { version: "1.0.0" }).join(), /does not show version 1\.0\.0/);
+});
+
+test("the installed Codex plugin must hold every skill and the onboarding skill", () => {
+  const root = mkdtempSync(join(tmpdir(), "codex-installed-"));
+  for (const skill of ["shapediver-router", "shapediver-setup"]) {
+    mkdirSync(join(root, "skills", skill), { recursive: true });
+    writeFileSync(join(root, "skills", skill, "SKILL.md"), "---\nname: x\n---\n");
+  }
+  assert.deepEqual(codexInstallProblems(root, 2, "./skills/shapediver-setup/SKILL.md"), []);
+  assert.match(codexInstallProblems(root, 3, "./skills/shapediver-setup/SKILL.md").join(), /2 installed skills, expected 3/);
+  assert.match(codexInstallProblems(root, 2, "./skills/missing/SKILL.md").join(), /onboarding skill/);
+  assert.equal(codexInstalledRoot("Added plugin.\nInstalled plugin root: /tmp/x/plugins/cache/shapediver/0.0.0\n"), "/tmp/x/plugins/cache/shapediver/0.0.0");
+});
+
+test("a required client that is not installed fails instead of being skipped", () => {
+  assert.throws(() => runInstallSmoke("/nowhere", ["vibe"]), /unknown client/);
 });

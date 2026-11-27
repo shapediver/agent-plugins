@@ -2,13 +2,16 @@
 // fresh client home for each client on PATH and checks what the client reports.
 // Every run uses its own temp directory (CLAUDE_CONFIG_DIR or CODEX_HOME), which
 // is removed at the end, so the user's real client configuration is never read
-// or written. Missing clients are reported as skipped.
+// or written. Missing clients are reported as skipped, unless named with
+// `--require claude,codex`: then a missing client fails the run, so a release
+// check cannot pass on skips alone.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PLUGIN_DIR, REPO_ROOT } from "./paths.ts";
+import { parseArgs } from "node:util";
+import { PLUGIN_DIR, REPO_ROOT, SOURCE_MANIFEST } from "./paths.ts";
 
 const PLUGIN_ID = "shapediver@shapediver";
 const TIMEOUT_MS = 180_000;
@@ -32,9 +35,44 @@ export function claudeDetailsProblems(details: string, expectedSkills: number): 
 }
 
 /** Problems in `codex plugin list` output; an empty list means the check passes. */
-export function codexListProblems(list: string): string[] {
-  const matches = list.split("\n").filter((line) => line.includes(PLUGIN_ID)).length;
-  return matches === 1 ? [] : [`${matches} lines name ${PLUGIN_ID}, expected 1`];
+export function codexListProblems(list: string, expectInstalled?: { version: string }): string[] {
+  const lines = list.split("\n").filter((line) => line.includes(PLUGIN_ID));
+  if (lines.length !== 1) return [`${lines.length} lines name ${PLUGIN_ID}, expected 1`];
+  if (expectInstalled === undefined) return [];
+  const line = lines[0] ?? "";
+  const problems: string[] = [];
+  if (!/\binstalled, enabled\b/.test(line)) problems.push(`${PLUGIN_ID} is not "installed, enabled": ${line.trim()}`);
+  if (!line.includes(` ${expectInstalled.version} `) && !line.trim().endsWith(expectInstalled.version)) {
+    problems.push(`${PLUGIN_ID} does not show version ${expectInstalled.version}: ${line.trim()}`);
+  }
+  return problems;
+}
+
+/** The installed plugin root from `codex plugin add` output. */
+export function codexInstalledRoot(output: string): string | undefined {
+  return /Installed plugin root:\s*(\S.*)$/m.exec(output)?.[1]?.trim();
+}
+
+/** Problems in an installed Codex plugin folder: every skill and the onboarding skill must be there. */
+export function codexInstallProblems(installedRoot: string, expectedSkills: number, onboardingSkill: string | undefined): string[] {
+  const problems: string[] = [];
+  const skillsDir = join(installedRoot, "skills");
+  const skills = existsSync(skillsDir)
+    ? readdirSync(skillsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(join(skillsDir, entry.name, "SKILL.md"))).length
+    : 0;
+  if (skills !== expectedSkills) problems.push(`${skills} installed skills, expected ${expectedSkills}`);
+  if (onboardingSkill === undefined) problems.push("no onboardingSkill in the source manifest");
+  else if (!existsSync(join(installedRoot, onboardingSkill))) problems.push(`onboarding skill ${onboardingSkill} missing in the installed plugin`);
+  return problems;
+}
+
+function sourceManifest(root: string): { version: string; onboardingSkill?: string } {
+  const manifest = JSON.parse(readFileSync(join(root, SOURCE_MANIFEST), "utf8")) as {
+    version: string;
+    extensions?: { "com.openai"?: { onboardingSkill?: string } };
+  };
+  const onboarding = manifest.extensions?.["com.openai"]?.onboardingSkill;
+  return onboarding === undefined ? { version: manifest.version } : { version: manifest.version, onboardingSkill: onboarding };
 }
 
 /** Number of skill folders in the plugin, the expected Claude skill count. */
@@ -72,15 +110,29 @@ function smokeClaude(root: string, home: string): number {
 
 function smokeCodex(root: string, home: string): number {
   const env = { ...process.env, CODEX_HOME: home };
+  const manifest = sourceManifest(root);
   if (!runStep("codex: marketplace add", "codex", ["plugin", "marketplace", "add", root], env).ok) return 1;
-  const list = runStep("codex: plugin list", "codex", ["plugin", "list"], env);
-  if (!list.ok) return 1;
-  const problems = codexListProblems(list.output);
+  const before = runStep("codex: plugin list", "codex", ["plugin", "list"], env);
+  if (!before.ok) return 1;
+  const listed = codexListProblems(before.output);
+  if (listed.length > 0) {
+    console.log(`FAIL codex: ${listed.join("; ")}`);
+    return 1;
+  }
+  const add = runStep("codex: install", "codex", ["plugin", "add", PLUGIN_ID], env);
+  if (!add.ok) return 1;
+  const after = runStep("codex: plugin list", "codex", ["plugin", "list"], env);
+  if (!after.ok) return 1;
+  const installedRoot = codexInstalledRoot(add.output);
+  const problems = [
+    ...codexListProblems(after.output, { version: manifest.version }),
+    ...(installedRoot === undefined ? ["codex plugin add printed no installed plugin root"] : codexInstallProblems(installedRoot, countSkillFolders(root), manifest.onboardingSkill)),
+  ];
   if (problems.length > 0) {
     console.log(`FAIL codex: ${problems.join("; ")}`);
     return 1;
   }
-  console.log(`ok   codex: ${PLUGIN_ID} listed once`);
+  console.log(`ok   codex: ${PLUGIN_ID} listed once, installed ${manifest.version} with ${countSkillFolders(root)} skills and the onboarding skill`);
   return 0;
 }
 
@@ -89,11 +141,18 @@ const CLIENTS = [
   { label: "codex", bin: "codex", smoke: smokeCodex },
 ] as const;
 
-export function runInstallSmoke(root: string): number {
+export function runInstallSmoke(root: string, required: readonly string[] = []): number {
+  const unknown = required.filter((name) => !CLIENTS.some((client) => client.label === name));
+  if (unknown.length > 0) throw new Error(`--require: unknown client(s) ${unknown.join(", ")}; known: ${CLIENTS.map((client) => client.label).join(", ")}`);
   let failures = 0;
   for (const client of CLIENTS) {
     if (!installed(client.bin)) {
-      console.log(`skip ${client.label}: not installed`);
+      if (required.includes(client.label)) {
+        console.log(`FAIL ${client.label}: not installed, but required`);
+        failures += 1;
+      } else {
+        console.log(`skip ${client.label}: not installed`);
+      }
       continue;
     }
     const home = mkdtempSync(join(tmpdir(), "sd-smoke-"));
@@ -107,5 +166,7 @@ export function runInstallSmoke(root: string): number {
 }
 
 if (import.meta.main) {
-  process.exitCode = runInstallSmoke(REPO_ROOT);
+  const { values } = parseArgs({ options: { require: { type: "string" } }, strict: true });
+  const required = (values.require ?? "").split(",").map((name) => name.trim()).filter((name) => name !== "");
+  process.exitCode = runInstallSmoke(REPO_ROOT, required);
 }

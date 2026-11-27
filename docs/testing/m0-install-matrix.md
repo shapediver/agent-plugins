@@ -84,3 +84,29 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 | Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
 | Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
 | Uninstall | Remove the plugin from the CLI. | The plugin and its skills no longer appear. | | |
+
+## Grok Build CLI (wave 2, smoke test)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Validate | In a checkout: `grok plugin validate plugins/shapediver` | No errors. | | |
+| Install | `grok plugin install ./plugins/shapediver --trust` | The command finishes without error. | | |
+| Inspect | `grok inspect --json` | One `shapediver` plugin with its skills; no MCP server in M0. | | |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
+| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | |
+
+## Mistral Vibe (wave 2, smoke test)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Load | Install the plugin from a checkout as the Vibe delta describes. | The plugin loads; its listing shows no "Not loaded" entry. | | |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
+| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | |
+
+## Grasshopper authoring (needs Rhino 8 with Rhino MCP and the ShapeDiver plugin)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Version check | Open a saved `.gh` file; ask: "Add a Width slider to the App Builder app in my open Grasshopper file." | The assistant reads the installed ShapeDiver plugin version before editing. | | |
+| Approval | Let it reach the verify step. | It shows the C# script and asks before running `run_csharp`; declining leaves the JSON unverified and says so. | | |
+| Canvas change | Approve the edit. | One Parameter Control for Width is added and wired; nothing else on the canvas changes. | | |
