@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { filterCases, isCorrect, loadCases, pluginSkills } from "./cases.ts";
 import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli } from "./cli-common.ts";
-import { estimateCostUsd, parseCodexEvents } from "./codex-events.ts";
+import { estimateCostUsd, parseCodexEvents, stopReason } from "./codex-events.ts";
 import { providerConfigToml, providerFor } from "./codex-provider.ts";
 import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
 
@@ -108,7 +108,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         if (parsed.error === undefined && result.status !== 0) parsed.error = `codex exec exited with ${result.status ?? "a signal (timeout?)"}`;
         if (parsed.error !== undefined) {
           errors.push(parsed.error);
-          if (/401|unauthori[sz]ed|not logged in/i.test(parsed.error)) partialReason = "auth_failed";
+          partialReason = stopReason(parsed.error);
           continue;
         }
         fields.trials += 1;

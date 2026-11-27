@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { estimateCostUsd, parseCodexEvents, skillsIn, skillsReadBy } from "../src/codex-events.ts";
+import { estimateCostUsd, parseCodexEvents, skillsIn, skillsReadBy, stopReason } from "../src/codex-events.ts";
 
 const KNOWN = ["shapediver-router", "shapediver-appbuilder", "shapediver-appbuilder-fork"];
 const SKILLS = "/tmp/home/plugins/cache/shapediver/shapediver/0.0.0/skills";
@@ -94,4 +94,14 @@ test("a recorded Codex 0.169 run (OpenRouter, routing-001) reads the router, the
   assert.equal(run.completed, true);
   assert.equal(run.error, undefined);
   assert.deepEqual(run.usage, { inputTokens: 74248, cachedInputTokens: 52213, outputTokens: 443 });
+});
+
+test("stopReason ends the run on login and provider limits, not on other errors", () => {
+  assert.equal(stopReason("Reconnecting... 5/5 (unexpected status 401 Unauthorized)"), "auth_failed");
+  assert.equal(
+    stopReason("unexpected status 402 Payment Required: This request requires more credits, or fewer max_tokens."),
+    "provider_limit",
+  );
+  assert.equal(stopReason("unexpected status 429 Too Many Requests: rate limit exceeded"), "provider_limit");
+  assert.equal(stopReason("codex exec exited with 1"), undefined);
 });

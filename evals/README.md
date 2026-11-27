@@ -55,7 +55,7 @@ Per client:
 
 - At least 90% correct triggering per skill and client (correct runs / runs).
 - No misrouted `act` or `build` case from `routing/cases.json`.
-- A run that hits the cost cap or fails to log in is partial and does not pass.
+- A run that hits the cost cap, fails to log in or is refused by the model provider for credits or rate (HTTP 402 or 429) is partial and does not pass; the Codex runner stops at the first such refusal and lists the remaining cases as not run.
 
 Each run prints a Markdown summary and writes `evals/results/<client>-<date>.json` (ignored by git). Exit code 0 is pass, 1 is fail, 2 is a partial run or usage error.
 

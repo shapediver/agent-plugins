@@ -120,6 +120,17 @@ export function parseCodexEvents(stdout: string, known: readonly string[]): Code
   return run;
 }
 
+/**
+ * Why a failed run should stop the whole eval, or undefined when the next case may still work:
+ * no valid login (`auth_failed`), or the provider refuses for credits or rate (`provider_limit`).
+ * Later cases would fail the same way, so they are reported as not run instead of failed.
+ */
+export function stopReason(error: string): "auth_failed" | "provider_limit" | undefined {
+  if (/\b401\b|unauthori[sz]ed|not logged in/i.test(error)) return "auth_failed";
+  if (/\b402\b|\b429\b|payment required|insufficient credits|more credits|quota|rate limit/i.test(error)) return "provider_limit";
+  return undefined;
+}
+
 /** List prices assumed for the cost estimate, USD per million tokens. */
 export interface Prices {
   input: number;
