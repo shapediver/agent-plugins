@@ -92,13 +92,13 @@ In this version of the plugin there is exactly one act skill:
 
 **Account requests** (list or find my models, inspect a model, compute or export, analyse
 performance, failures, usage or credits, upload or publish, saved states, embed links)
-need ShapeDiver account tools. This version of the plugin has none. Answer like
-`shapediver-setup` does, in plain words, without milestone codes or dates:
+need ShapeDiver account tools. This version of the plugin has none. Answer here, without
+reading another skill, in plain words and without milestone codes or dates:
 
 1. Say that you cannot reach their ShapeDiver account from this client yet.
 2. Say when it comes: Claude Code and Claude Desktop get account access in a coming plugin
    update, with a key entered only in the client's own secure prompt; other clients get it
-   later through a browser sign-in. For the exact client, follow `shapediver-setup`.
+   later through a browser sign-in.
 3. Say what works now: the build skills, Grasshopper authoring through Rhino MCP, and
    general guidance that needs no account data (mark it as general).
 4. Offer the build route: _"If you'd like, I can write a script you run yourself with your

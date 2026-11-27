@@ -339,7 +339,7 @@ Reviews:
 Open:
 
 - The full evals have not run yet. Scripted runs work since 2026-11-27: Claude with a logged-in `claude` (one routing case passed, $0.12), Codex through OpenRouter with `--provider openrouter`, because no ChatGPT or OpenAI login is used for Codex here (one case run, about $0.15 estimated). Run `npm run eval:claude`, `npm run eval:codex -- --provider openrouter` and `npm run eval:tasks:claude`, and measure the `agent-skills` task baseline once (`evals/README.md`).
-- Codex's first routing case (`routing-001`, "List my ShapeDiver models") answered correctly but read `shapediver-setup` after the router, because the router's account-request text says "For the exact client, follow `shapediver-setup`". The routing rule allows only the router there, so either the router states the client timing itself or the rule allows setup after the router for account requests; not decided.
+- Codex's first routing case (`routing-001`, "List my ShapeDiver models") answered correctly but read `shapediver-setup` after the router, because the router's account-request text says "For the exact client, follow `shapediver-setup`". Decided: router only. The router now answers account requests itself and no longer points to `shapediver-setup` for the client timing, which it already states. Rerun on 2026-11-27: `routing-001` and `routing-011` pass in Codex (router only) and `routing-001` in Claude.
 - Antigravity, Grok Build and Vibe facts: their CLIs are not installed here; the Antigravity warning check is written against an assumed report shape.
 - claude.ai Customize > Plugins install and the manual matrix on Windows and macOS.
 - Real logo and icon (placeholders fail `npm run release-check`).
