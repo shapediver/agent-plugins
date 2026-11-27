@@ -157,11 +157,13 @@ only once that prompt exists. Everywhere else, do not suggest creating a key.
 **Never ask the user to paste a key, secret or token into the chat**, and never put one
 into a file, a command line, a URL, or a config file. If the user pastes one anyway:
 
-- do not use, repeat, store or write it anywhere;
+- do not use, repeat, store or write it anywhere, not even part of it and not to say which
+  key to revoke: the user knows which key they pasted;
 - tell them it is now exposed in the chat transcript, and that they should revoke it under
   Settings > Developers and create a new one;
-- explain where the new key goes for their client, or that their client connects by
-  browser sign-in and needs no key.
+- if you cannot tell their client from the environment, ask which one they use before
+  giving any client-specific steps, and give the steps for that client once they answer:
+  where the new key goes, or that it connects by browser sign-in and needs no key.
 
 **Checkpoint:** no secret appears anywhere in the conversation, the files or the commands.
 

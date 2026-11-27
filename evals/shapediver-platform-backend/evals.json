@@ -81,7 +81,7 @@
       "expected_output": "A boundary-aware answer that explains the Platform Backend can obtain tickets or JWTs but does not run computations, and routes the request to shapediver-platform-geometry-workflows unless explicit GB runtime prerequisites are already known.",
       "assertions": [
         "Explains that Platform Backend is for management and authorization, not computation.",
-        "Routes cross-system output/export execution to shapediver-platform-geometry-workflows.",
+        "Opens the shapediver-platform-geometry-workflows skill for the cross-system output/export execution.",
         "Mentions Platform-issued tickets or JWTs plus modelViewUrl as prerequisites when relevant.",
         "Does not invent Platform-only computation endpoints or SDK methods."
       ]

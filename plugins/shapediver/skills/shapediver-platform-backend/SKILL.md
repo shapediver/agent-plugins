@@ -47,6 +47,13 @@ Stay on the PB side:
 Do not use this skill for GB session creation, output/export computation, GB file uploads,
 browser Viewer/App Builder code, or Grasshopper authoring.
 
+If the user asks the Platform Backend to compute, export or run a model, say so first, in
+plain words: the Platform API manages models and accounts and issues tickets and JWTs, but it
+does not compute; computation runs on the Geometry Backend. Then hand over to
+`shapediver-platform-geometry-workflows`, or to `shapediver-geometry-backend` when
+`modelViewUrl` and a backend ticket or JWT are already known. Never invent a Platform endpoint
+or SDK method that computes.
+
 ### Out Of Scope For This Plugin
 
 This is the one list of Platform areas the plugin does not offer. Do not present any of them as

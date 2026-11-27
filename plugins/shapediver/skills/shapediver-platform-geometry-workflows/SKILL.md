@@ -7,8 +7,9 @@ description: >
   variables, resolving tickets, JWT scopes and `modelViewUrl` on the Platform,
   and ending in parameter lookup, computation, exports, file uploads, sdTF,
   Geometry Backend analytics through a Platform-issued token, or uploading a
-  model and publishing it once its check passes. It orchestrates the two backend
-  skills. Do NOT use this skill for Platform-only work such as models, domains,
+  model and publishing it once its check passes, or a browser embed with strong
+  authorization (embedding ticket plus model token, then the Viewer). It
+  orchestrates the two backend skills. Do NOT use this skill for Platform-only work such as models, domains,
   saved states or API tokens; use `shapediver-platform-backend`. Do NOT use this
   skill when `modelViewUrl` and a backend ticket are already known; use
   `shapediver-geometry-backend`. Do NOT use this skill when the user wants the
@@ -48,7 +49,10 @@ Do not use this skill as:
 
 Always follow this order:
 
-1. Classify the task: PB-only, GB-only, or PB+GB combined.
+1. Classify the task: PB-only, GB-only, or PB+GB combined. If the user asked the Platform API
+   to compute, say first, in one sentence, that the Platform manages models and issues tickets
+   and JWTs but does not compute; computation runs on the Geometry Backend, which this
+   workflow reaches through the Platform.
 2. If PB-only, route to `shapediver-platform-backend`.
 3. If GB-only and the user already has `modelViewUrl` plus backend ticket/JWT, route to
    `shapediver-geometry-backend`.

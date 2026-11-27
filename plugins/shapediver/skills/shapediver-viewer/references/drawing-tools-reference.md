@@ -68,10 +68,11 @@ const settings = {
 };
 ```
 
-### Rule 11: `autoClose` MUST default to `false`
+### Rule 11: `autoClose` defaults to `false`; the model's setting wins
 
-`autoClose: true` locks the polygon closed permanently. Only set `true` if the user
-explicitly requests it. Never set `minPoints`/`maxPoints` to `undefined` — use conditional
+Use the model's `autoClose` from `param.settings` when it sets one (Rule 10). Only when it
+sets none, default to `false`: `autoClose: true` locks the polygon closed permanently. Set
+`true` yourself only if the user explicitly requests it. Never set `minPoints`/`maxPoints` to `undefined` — use conditional
 spread or omit entirely.
 
 ### Rule 12: ALWAYS provide clickable UI buttons

@@ -184,7 +184,9 @@ Surface ShapeDiver-specific failure details. Do not replace them with a generic
   ([references/auth-and-credentials.md](references/auth-and-credentials.md)).
 - Do not send Platform bearer tokens to GB endpoints.
 - Do not offer operations restricted to ShapeDiver's own systems (listing models or model
-  states, system credit metrics, creating tickets); no token unlocks them.
+  states, system credit metrics, creating tickets); no token or scope unlocks them. When asked,
+  say so. For model states: getting, creating and applying a state by id work; listing them
+  does not. Model states are Geometry Backend objects, not the Platform's saved states.
 - Do not write `.data` after a Geometry SDK call.
 - Do not assume `outputs`, `exports`, `content`, or upload asset sections always exist.
 - Do not open one GB session per tiny operation.

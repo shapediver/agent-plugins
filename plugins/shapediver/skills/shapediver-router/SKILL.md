@@ -151,8 +151,9 @@ ticket or a JWT in the chat, and never put one on a command line, in a URL or in
 Generated code reads `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and
 `SHAPEDIVER_PLATFORM_URL` from the environment; server-side code obtains backend tickets
 or JWTs at runtime or reads them from the environment. If the user pastes a key anyway:
-do not use or repeat it, tell them it is exposed in the transcript and that they should
-revoke it under Settings > Developers and create a new one, then continue without it.
+do not use or repeat it, not even part of it to say which key to revoke; tell them it is
+exposed in the transcript and that they should revoke it under Settings > Developers and
+create a new one, then continue without it.
 
 **Public identifiers:** the model slug, the model view URL and the embedding ticket ship in
 browser code by design. The user may give them in chat and code may hardcode them. Backend

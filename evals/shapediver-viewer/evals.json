@@ -55,7 +55,7 @@
             "assertions": [
                 "The dropdown (StringList) uses onchange to commit — this is safe for dropdowns",
                 "The checkbox (Bool) uses onchange or onclick to commit — this is safe for checkboxes",
-                "The slider (Float) does NOT call session.customize() directly inside oninput or onchange — it commits once on release (mouseup/pointerup/touchend/keyup) or via an apply button",
+                "The slider (Float) commits once on release — the range input's native change event, mouseup/pointerup/touchend/keyup, or an apply button — and does NOT call session.customize() from input events while dragging (oninput or a React onChange)",
                 "The color picker does NOT call session.customize() from oninput/onChange — it updates display on input and commits once on the native DOM change event (Pattern E2) or via an apply button",
                 "Calls session.customize() after setting parameter values",
                 "Renders all four control types with appropriate HTML elements"
@@ -82,7 +82,7 @@
                 "Uses SDVDrawingTools global from the CDN bundle",
                 "Reads the drawing parameter's settings from param.settings rather than hardcoding maxCount, pointRestrictions, etc.",
                 "Uses a type guard or type check (isDrawingParameterApi or equivalent) before accessing param.settings",
-                "Does NOT hardcode drawing tool configuration values like maxCount, pointRestrictions, or geometryRestrictions",
+                "Does NOT override the geometry or restriction settings the model defines in param.settings (such as maxPoints or restrictions); fixed values appear only as fallbacks where the model sets none. When to commit (for example autoUpdate: false with an Apply button) is the page's choice",
                 "Does NOT add extra script tags for drawing tools — the bundle.js includes everything"
             ]
         },

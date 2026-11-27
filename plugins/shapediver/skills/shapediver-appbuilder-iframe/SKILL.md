@@ -10,8 +10,10 @@ description: >
   components in the App Builder; use `shapediver-appbuilder-fork`. If the App
   Builder option is not decided yet, use `shapediver-appbuilder`. Do NOT use
   this skill for custom Viewer code; use `shapediver-viewer`. Do NOT use this
-  skill when the user wants the assistant to look up or change their account
-  now; use `shapediver-router`.
+  skill when the model needs strong authorization (a model token or JWT); use
+  `shapediver-platform-geometry-workflows`. Do NOT use this skill when the user
+  wants the assistant to look up or change their account now; use
+  `shapediver-router`.
 license: MIT
 ---
 
@@ -28,6 +30,11 @@ Follow every rule in this file exactly. Do not improvise or work around any cons
 **Scope discipline:** Deliver only the iframe snippet and prerequisite instructions. Do not
 add JavaScript, custom styling beyond width/height, or suggest alternative strategies
 unless the user's requirements cannot be met by an iframe.
+
+**Strong authorization:** this skill covers the plain embed only. If the user mentions strong
+authorization, a model token or a JWT, use `shapediver-platform-geometry-workflows` instead: it
+resolves the embedding ticket, the model token and `modelViewUrl` on the Platform, then hands
+the page to `shapediver-viewer`.
 
 ---
 
