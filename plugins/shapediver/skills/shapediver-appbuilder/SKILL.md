@@ -59,8 +59,12 @@ confirm it directly. If ambiguous, ask.
   controls) inside Grasshopper, with Rhino open" → **Grasshopper**. This authors the
   app inside the model. If the user also needs iframe embedding or a theme, finish the
   Grasshopper work first, then return here for the delivery strategy.
-- Need programmatic control over viewport, camera, or custom materials? → The App Builder
-  is not the right path. Use the `shapediver-viewer` skill instead.
+- Need arbitrary programmatic control of the viewport, custom materials, or a custom layout
+  and interaction model? → The App Builder is not the right path. Use the
+  `shapediver-viewer` skill instead. Camera movements alone do not need the Viewer: the App
+  Builder has camera actions (animate, assign, set, reset, zoom to), and
+  the Grasshopper plugin has a Camera Action component (1.34 and newer). A fork can also
+  use the Viewer infrastructure for what those do not cover.
 
 **Checkpoint:** You have identified exactly one sub-strategy and confirmed it with the user.
 
@@ -120,9 +124,10 @@ Read the corresponding skill before writing any code:
 
 ## Gotchas
 
-- The App Builder is NOT the Viewer API. If the user asks for programmatic viewport control,
-  camera manipulation, or custom materials, they need the `shapediver-viewer` skill instead.
-  Selection and drawing tools ARE supported via App Builder components.
+- The App Builder is NOT the Viewer API. If the user asks for arbitrary programmatic viewport
+  control, custom materials, or a custom layout, they need the `shapediver-viewer` skill
+  instead. Camera actions, selection and drawing tools ARE supported via App
+  Builder components and actions; do not redirect a camera-only requirement to the Viewer.
 - The slug is the simplest way to reference a model, but `ticket` + `modelViewUrl` URL
   parameters or a theme JSON `sessions` property also work. The slug is NOT the same as
   the ticket or modelViewUrl used by the Viewer API.
