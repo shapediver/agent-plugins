@@ -81,6 +81,7 @@ ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketpl
 - [ ] Does ChatGPT render the same MCP App as Claude for `show_model`?
 - [ ] Does `codex plugin marketplace add mcneel/RhinoAI` work?
 - [ ] Which `category` value fits ShapeDiver?
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 

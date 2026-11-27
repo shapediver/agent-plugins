@@ -19,6 +19,7 @@ Guidance for AI coding agents working in this repository (Claude Code, Codex, An
 - One version for plugin, server and every manifest, taken from `plugins/shapediver/plugin.json`.
 - No secrets anywhere: not in files, examples, tests, logs or commit messages. Never ask a user to paste a key into a chat.
 - Skills refer to tools by function, never by a client-specific tool prefix.
+- Code that a skill runs inside Rhino through Rhino MCP follows "Code in Rhino" in the main plan's security section; the rule lives there, not here.
 - Every skill except the router is one kind (setup, act or build) and follows "Skills and routing" in the main plan: act skills use tools and never write code to reach the account; build skills write code and never act on the account; each API fact lives in one reference file.
 
 ## Current state
