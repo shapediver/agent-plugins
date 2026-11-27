@@ -90,41 +90,23 @@ Populate it with:
 
 Rules:
 
-- Prefer the real `model_view_url` from the PB token response.
-- Fall back to `backend_system.model_view_url` only when that is the actual source you have.
+- Take `model_view_url` as the Geometry Backend
+  [auth-and-credentials.md](../shapediver-geometry-backend/references/auth-and-credentials.md)
+  says ("`modelViewUrl` Selection").
 - Keep PB bearer tokens out of this object. They are not GB runtime credentials.
 - Do not mix values from different models.
+- The object holds credentials (`access_token`, tickets): never print or log it.
 
 ## Credential And Scope Selection
 
-Ticket choice:
+Pick the credential for the runtime step from the Geometry Backend
+[auth-and-credentials.md](../shapediver-geometry-backend/references/auth-and-credentials.md):
+ticket kinds (embedding for the browser, backend for server, CLI and headless work, author only
+when explicitly needed), the ticket lifecycle, and when a JWT is also needed.
 
-- embedding ticket: browser embedding only,
-- backend ticket: backend runtime, CLI, automation, file upload, compute/export flows,
-- author ticket: avoid by default; use it only when the workflow explicitly requires
-  elevated authoring access.
-
-Ticket lifecycle rule:
-
-- new GB sessions normally start from a PB-generated ticket,
-- that ticket is only usable after the Platform-side model exists and the Grasshopper file
-  upload/check lifecycle has completed successfully.
-
-Scope choice (the names below are SDK enum members; REST bodies use the strings `"group.view"`, `"group.export"`, `"group.owner"`, `"group.analytics"`):
-
-- `GroupView`: metadata inspection and output computation,
-- `GroupExport`: export computation,
-- `GroupOwner`: GB model upload or owner-level GB management,
-- `GroupAnalytics`: GB runtime analytics.
-
-Request the smallest scope set that satisfies the task. Do not default to broader scopes.
-
-Token usage rules:
-
-- Use a GB token/JWT when the workflow needs authorization before any session exists, for
-  example model creation, upload, or other pre-session model-management flows.
-- Use a GB token/JWT together with the session flow when the model's `require_token`
-  property is enabled.
+Pick the scopes from
+[model-tokens.md](../shapediver-platform-backend/references/model-tokens.md) and request the
+smallest set that satisfies the task. Do not default to broader scopes.
 
 ## Canonical Combined Patterns
 
@@ -151,7 +133,8 @@ Upload / check / publish:
    `model_view_url` and `guid`.
 3. GB fetch the model upload target by `guid`, upload the `.gh` or `.ghx`, and poll GB
    model status.
-4. PB patch/sync the PB model status, then publish only if the GB result is confirmed.
+4. PB publish (`PATCH` with `status: "done"`) only if the GB status is `confirmed`. Do not rely
+   on an empty `PATCH` to synchronize status; no public contract documents that.
 
 Analytics:
 
@@ -218,8 +201,8 @@ Stay in this skill when the task crosses the PB/GB boundary, especially:
 ## Cross-System Anti-Patterns
 
 - Do not send PB bearer tokens to GB endpoints.
-- Do not use embedding tickets for backend automation.
-- Do not use backend tickets for browser embedding flows.
+- Do not use embedding tickets for backend automation or backend tickets for browser embedding
+  (ticket rules: Geometry Backend `auth-and-credentials.md`).
 - Do not guess `modelViewUrl`; take it from PB data.
 - Do not confuse PB model `id` with GB `guid`.
 - Do not request broader scopes than needed.

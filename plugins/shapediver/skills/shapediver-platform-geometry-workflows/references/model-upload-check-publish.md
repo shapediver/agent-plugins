@@ -2,7 +2,7 @@
 
 Read this reference for the PB+GB workflow that creates a Platform model, uploads the
 `.gh` or `.ghx` definition to Geometry Backend, waits for model checking to finish, and
-publishes only after the GB result is confirmed.
+publishes only after the GB check result is `confirmed`.
 
 This is the canonical cross-system model-management flow. Do not treat it as PB-only.
 
@@ -14,7 +14,7 @@ This workflow is different from ordinary runtime compute/export flows:
 - the GB token needs model-management scope, not export scope,
 - GB polling is done through `ModelApi.getModel(...)`, not through output/export polling,
 - the create-and-upload path starts from token + guid, not from ticket + session,
-- PB publishes only after the GB-side checking result is synchronized back.
+- PB publishes (`status: "done"`) only after the GB-side check result is `confirmed`.
 
 ## Canonical Order
 
@@ -28,15 +28,13 @@ This workflow is different from ordinary runtime compute/export flows:
 5. GB uploads the `.gh` or `.ghx` bytes to the returned upload target.
 6. GB polls `ModelApi.getModel(modelId)` until the status is `confirmed`, `denied`, or
    `pending`.
-7. PB synchronizes the PB model status from GB.
-8. PB publishes only if the synchronized PB status is confirmed.
+7. PB publishes (`PATCH` with `status: "done"`) only if the GB status is `confirmed`.
 
 ## Required Scopes
 
-For model upload/check/publish, request the SDK enum members `SdPlatformModelTokenScopes.GroupOwner` and `SdPlatformModelTokenScopes.GroupView`, which are the REST strings `"group.owner"` and `"group.view"`.
-
-Do not reuse an export-oriented token helper that only requests `GroupView` or
-`GroupView + GroupExport`.
+Request `GroupOwner` + `GroupView` (definitions:
+[model-tokens.md](../../shapediver-platform-backend/references/model-tokens.md)). Do not reuse an
+export-oriented token helper that only requests `GroupView` or `GroupView + GroupExport`.
 
 ## Improved TypeScript Pattern
 
@@ -56,7 +54,6 @@ import path from "node:path";
 import {
   SdPlatformModelFileType,
   SdPlatformModelTokenScopes,
-  SdPlatformModelStatus,
   SdPlatformModelVisibility,
   SdPlatformRequestModelStatus,
   type SdPlatformRequestModelCreate,
@@ -121,6 +118,9 @@ async function createPlatformModel(
     throw new Error('File ending must be ".gh" or ".ghx".');
   }
 
+  // The SDK enum serializes as "private". The OpenAPI create/patch schemas spell the values
+  // "Private"/"Public" while the SDK and the spec's query examples use lower case; the
+  // specification disagrees with itself here. Follow the SDK enum and report a rejection.
   const body: SdPlatformRequestModelCreate = {
     filename,
     ftype: filenameLower.endsWith(".ghx")
@@ -140,12 +140,18 @@ async function createPlatformModel(
     await sdk.modelTokens.create({ id: model.id, scope: scopes })
   ).data;
 
+  // Both guids are optional in the types: resolve one and check it before building the handoff.
+  const guid = tokenData.guid ?? model.guid;
+  if (typeof guid !== "string" || guid.length === 0) {
+    throw new Error("The Platform returned no Geometry Backend guid for the new model.");
+  }
+
   return {
     model,
     access_data: {
       access_token: tokenData.access_token,
       model_view_url: tokenData.model_view_url,
-      guid: tokenData.guid ?? model.guid,
+      guid,
       scopes,
     },
   };
@@ -159,7 +165,7 @@ async function uploadModelDefinition(
     basePath: accessData.model_view_url,
     accessToken: accessData.access_token,
   });
-  const dto = (await new ModelApi(config).getModel(accessData.guid)).data;
+  const dto = await new ModelApi(config).getModel(accessData.guid);
   const uploadTarget = dto.file?.upload;
 
   if (!uploadTarget) {
@@ -183,7 +189,7 @@ async function waitForModelCheck(
   config: Configuration,
   modelId: string,
 ): Promise<ResGetModel> {
-  let dto = (await new ModelApi(config).getModel(modelId)).data;
+  let dto = await new ModelApi(config).getModel(modelId);
 
   if (
     ![
@@ -201,7 +207,7 @@ async function waitForModelCheck(
       throw new Error("Model checking did not start within 60 seconds.");
     }
     await sleep(2_500);
-    dto = (await new ModelApi(config).getModel(dto.model.id)).data;
+    dto = await new ModelApi(config).getModel(dto.model.id);
   }
 
   const maxCompTime = dto.setting.compute?.max_comp_time ?? 60_000;
@@ -218,7 +224,7 @@ async function waitForModelCheck(
       return dto;
     }
     await sleep(2_500);
-    dto = (await new ModelApi(config).getModel(dto.model.id)).data;
+    dto = await new ModelApi(config).getModel(dto.model.id);
   }
 
   return dto;
@@ -233,33 +239,29 @@ async function publishCheckedModel(
     throw new Error(`Model was denied: ${checkedModel.model.msg}`);
   }
 
-  // Keep this as a dedicated helper in real code. The official example repo uses a
-  // repo-local patch helper here to synchronize PB status from GB, then publish if confirmed.
-  let model = await patchModelStatus(sdk, platformData.model.id);
-
-  if (model.status === SdPlatformModelStatus.Confirmed) {
-    model = await patchModelStatus(
-      sdk,
-      platformData.model.id,
-      SdPlatformRequestModelStatus.Done,
+  if (checkedModel.model.stat !== ResModelStatus.CONFIRMED) {
+    throw new Error(
+      `Model check has not confirmed (GB status: ${checkedModel.model.stat}); not publishing.`,
     );
   }
 
-  return model;
-}
-
-async function patchModelStatus(
-  sdk: SdPlatformSdk,
-  modelId: string,
-  status?: SdPlatformRequestModelStatus,
-) {
-  // Replace this wrapper with your existing repo helper when available. The important rule
-  // is: synchronize PB model status from GB first, then publish only if the synchronized
-  // PB status is confirmed.
-  const response = await sdk.models.patch(modelId, status ? { status } : {});
+  // Publishing is a PATCH with status "done", which the Platform documents as the step after a
+  // successful upload and model check. The GB check result above is the gate.
+  const response = await sdk.models.patch(platformData.model.id, {
+    status: SdPlatformRequestModelStatus.Done,
+  });
   return response.data;
 }
 ```
+
+Notes on publishing:
+
+- The Platform API documents `PATCH` status values `done` and `error_upload` only. Do not use an
+  empty `PATCH` to "synchronize" a Platform status from the Geometry Backend: no public contract
+  says it does that.
+- Whether the Platform requires its own `status` (`confirmed`) before it accepts `done` is not
+  documented. If the `PATCH` is rejected, read the model with `sdk.models.get(...)`, surface its
+  `status`, and stop instead of retrying blindly.
 
 ## Hard Rules
 
@@ -269,8 +271,10 @@ async function patchModelStatus(
 - Do not force ticket/session-based entry for this create-and-upload path; the official
   flow starts from PB `models.create(...)`, `modelTokens.create(...)`, and
   `ModelApi.getModel(guid)`.
-- Do not treat `model_view_url` as guessable; use the PB token response.
-- Do not publish after a GB `denied` result.
+- Do not guess `model_view_url`; take it from the PB token response
+  (selection rules: the Geometry Backend
+  [auth-and-credentials.md](../../shapediver-geometry-backend/references/auth-and-credentials.md)).
+- Do not publish after a GB `denied` or `pending` result; only `confirmed` publishes.
 - Do not conflate file-parameter upload flow with model-definition upload flow.
   The former uses `FileApi.uploadFile(...)`; this model-management flow uses the model
   upload target from `ModelApi.getModel(...)`.
@@ -281,5 +285,4 @@ If the PB model already exists and the file was already uploaded, the publish-on
 
 1. Resolve the model-management token, `model_view_url`, and `guid`.
 2. Poll `waitForModelCheck(...)`.
-3. Synchronize PB status.
-4. Publish only if the synchronized PB status is confirmed.
+3. Publish (`status: "done"`) only if the GB status is `confirmed`.

@@ -28,7 +28,10 @@
         "Mentions GroupOwner plus GroupView token scope requirements for the upload side.",
         "Uses model-management token data plus model_view_url and guid for the upload/check path rather than treating it as a normal ticket/session compute flow.",
         "Mentions that GB ModelApi.getModel(...) provides the model upload target and that polling waits for confirmed, denied, or pending.",
-        "Keeps the PB and GB responsibilities distinct."
+        "Keeps the PB and GB responsibilities distinct.",
+        "Publishes with a PATCH of status done only when the Geometry Backend status is confirmed, and does not rely on an empty PATCH to synchronize status.",
+        "Checks that the resolved GB guid is a non-empty string before using it, rather than asserting it exists.",
+        "Reads Geometry Backend SDK 4.x responses without a .data suffix while still using .data for Platform SDK responses."
       ]
     },
     {

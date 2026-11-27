@@ -42,8 +42,8 @@ These are the critical PB -> GB handoff values:
 | Value | Source | Use |
 | --- | --- | --- |
 | Platform bearer token | PB OAuth/auth flow | PB API calls only |
-| `ticket` | PB model data | Browser-facing embedding flows |
-| `backend_ticket` | PB model data | Server/CLI/headless GB flows |
+| `ticket` | PB model data | Embedding ticket (kinds: see Credential Selection) |
+| `backend_ticket` | PB model data | Backend ticket (kinds: see Credential Selection) |
 | GB JWT / model token `access_token` | PB token flow | GB strong authorization |
 | `model_view_url` | PB token response | Preferred GB base URL |
 | `backend_system.model_view_url` | PB model embed | GB base URL fallback |
@@ -84,37 +84,20 @@ Robust pattern:
 
 ## Credential Selection
 
-Choose the runtime credential by context:
+Ticket kinds, the ticket lifecycle and when a JWT is needed are defined once, in the Geometry
+Backend
+[auth-and-credentials.md](../../shapediver-geometry-backend/references/auth-and-credentials.md).
+With strong authorization PB must also provide a GB JWT, the GB SDK is configured with it, and
+the session is then created with `createSessionByTicket(ticket)` or, when the JWT and workflow
+support it, `createSessionByModel(guid)`.
 
-- embedding ticket: browser embedding or Viewer/direct embedding flows,
-- backend ticket: server scripts, CLI tools, automation, and headless runtime,
-- author ticket: only when explicitly needed for elevated authoring-style access.
-
-If strong authorization is required:
-
-- a ticket alone is not enough,
-- PB must also provide a GB JWT/token,
-- the GB SDK must be configured with that token,
-- then the session is created using either:
-  - `createSessionByTicket(ticket)` with the JWT in configuration, or
-  - `createSessionByModel(guid)` when the JWT and workflow support it.
-
-Default server-side rule:
-
-- prefer backend ticket + PB-issued JWT + PB-provided `modelViewUrl`.
+Default server-side rule: backend ticket + PB-issued JWT + PB-provided `modelViewUrl`.
 
 ## Scope Selection
 
-The names below are SDK enum members (`SdPlatformModelTokenScopes.GroupView` and so on). REST bodies use the strings `"group.view"`, `"group.export"`, `"group.owner"` and `"group.analytics"`.
-
-Request the minimum GB JWT scopes needed:
-
-- `GroupView`: inspect metadata or compute outputs,
-- `GroupExport`: export permission,
-- `GroupOwner`: GB model upload or owner-level management,
-- `GroupAnalytics`: GB runtime/session statistics.
-
-Do not request broader scopes without a reason.
+Scopes are defined once, in
+[model-tokens.md](../../shapediver-platform-backend/references/model-tokens.md). Request the
+minimum set the task needs and do not request broader scopes without a reason.
 
 ## Routing Decision Tree
 
@@ -207,7 +190,8 @@ Fallback order when uncertain:
 5. GB `ModelApi.getModel(modelId)` is polled until status becomes `confirmed`, `denied`, or
    `pending`.
 6. GB session creation is not the primary entrypoint for this create-and-upload flow.
-7. PB syncs status and publishes if confirmed.
+7. PB publishes (`PATCH` with `status: "done"`) if the GB status is `confirmed`; there is no
+   documented "sync" step.
 
 This is not PB-only. PB and GB are explicitly chained.
 
@@ -225,13 +209,9 @@ Use PB first when model/runtime statistics depend on model discovery or scope is
 
 ## `modelViewUrl` Rule
 
-Always use the real GB host from PB data:
-
-- `model_view_url` from a PB token response, or
-- `backend_system.model_view_url` from a PB model embed.
-
-Do not guess a shared backend host.
-Do not assume the PB host is also the GB host.
+Use the real GB host from PB data, chosen as defined in "`modelViewUrl` Selection" in the
+Geometry Backend
+[auth-and-credentials.md](../../shapediver-geometry-backend/references/auth-and-credentials.md).
 
 ## Lifecycle Rules
 
@@ -249,7 +229,8 @@ Operational rules:
 - download needed session-bound assets before closing the session,
 - close the session explicitly,
 - if the session is gone, recreate it,
-- if the JWT is expired or lacks scope, go back to PB for a fresh or broader token.
+- if the JWT is expired or lacks scope, go back to PB for a fresh token with the needed scope
+  (an operation restricted to ShapeDiver's own systems cannot be unlocked this way).
 
 ## Common Cross-System Mistakes
 
