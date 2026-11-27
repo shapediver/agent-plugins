@@ -94,13 +94,10 @@ sort by `param.order`, group by `param.group`.
 
 **Checkpoint — verify ALL of these before proceeding:**
 
-- Sliders (`Int`, `Float`, `Even`, `Odd`): commit on `onMouseUp` / `onChangeEnd`, NOT
-  `onChange` (Rule 1). React sliders use `useRef` to avoid stale closures (Rule 3).
-- Color pickers: commit at end of interaction, not on every movement (Rule 2). Format is
-  `0xRRGGBBAA` (Rule 4).
-- Dropdowns (`StringList`) and checkboxes (`Bool`): these are the ONLY controls where
-  `onChange` is safe.
-- Text inputs (`String`): commit on `onBlur`, NOT `onChange` (Rule 1).
+- Every control follows the commit rules in
+  [core-patterns.md](references/core-patterns.md) § Commit Rules (Rule 1): display while
+  interacting, commit once at the end. Sliders use `useRef` to avoid stale closures (Rule 3).
+- Color format is `0xRRGGBBAA` (Rule 4).
 - `session.customize()` is called explicitly after setting `param.value` (Rules 9–10).
 - Values are formatted correctly per type — see "Parameter Formatting" reference.
 - **When multiple parameter types are requested, ALL must appear in the delivered file.**
@@ -113,7 +110,7 @@ Only if the user asked for interactions (selection, drag, drawing tools, gumball
 Load the specific reference file listed in "Interaction Features" below.
 
 **Checkpoint:** Type guards are used before accessing `param.settings` (Rule 6). Settings
-are extracted with `param.settings?.props ?? param.settings` — never read directly from
+are normalized with `getInteractionProps()` (Rule 6) — never read directly from
 `param.settings`. The correct reference file has been read and its rules followed.
 
 ### Step 7: Add Exports and Outputs (if requested)
@@ -211,30 +208,20 @@ belongs to.
 These are the most commonly violated patterns. Read all before writing code.
 For code examples of each rule, see [references/core-patterns.md](references/core-patterns.md).
 
-### Rule 1: NEVER use `onChange` to commit parameters
+### Rule 1: Commit once, at the end of the interaction
 
-Every `session.customize()` call is a network request. `onChange` on sliders, color pickers,
-and text inputs fires continuously, causing HTTP 429 rate-limit errors.
-**Dropdown and checkbox are the ONLY controls where `onChange` is safe.**
-Use `onMouseUp`/`onChangeEnd`/`onBlur` for all others. See [core-patterns.md](references/core-patterns.md) § Commit Function.
+Update local display state while the user interacts; set `param.value` and call
+`session.customize()` once when the interaction ends (slider release, colour picker closed,
+blur, dropdown/checkbox selection). Changing values and requesting customization can send
+backend requests and trigger HTTP 429 rate limiting if done per movement. The per-control
+events, the colour rule and the UI-library variants live in one place:
+[core-patterns.md](references/core-patterns.md) § Commit Rules. Colour pickers:
+[ui-patterns.md](references/ui-patterns.md) Pattern E.
 
-### Rule 2: Color picker — use debounced `input` + immediate `change`, not `onChange` or `onMouseUp`
+### Rule 2: Colour picker — display on `input`, commit on the DOM `change` event
 
-`onChange` on `<input type="color">` fires on every mouse movement — causes 429 errors.
-This applies to **both React (`onChange`) and vanilla JS** — in both environments the event
-fires continuously while the user drags. Do NOT use `onChange` (React) or `oninput` (DOM)
-for color pickers, **even indirectly through a wrapper function** — if `onChange` triggers
-any path that calls `session.customize()`, it violates this rule.
-`onMouseUp` fires when _opening_ the picker, not when selecting a color — wrong event.
-
-For CDN / vanilla JS, use **Pattern E2**: add an `input` listener with a ~300 ms debounce
-for live preview while dragging, **plus** a DOM `change` listener that clears the timer and
-commits immediately when the picker closes. Both listeners are required — `change`-only
-(Pattern E3) gives no live preview and feels unresponsive.
-For React, `onChange` on `<input type="color">` maps to the DOM `change` event (fires only
-when the picker closes, not on every movement) — so `onChange` can be used for the final
-commit. Pair it with a debounced `onInput` for live preview (Pattern E2).
-See [ui-patterns.md](references/ui-patterns.md) Pattern E for all implementations.
+See Rule 1 and Pattern E. Never commit from React `onChange` or `oninput` on a colour input
+(including through a wrapper function); for a live 3D preview use Rule 12.
 
 ### Rule 3: Slider — use `useRef` to avoid stale closures
 
@@ -257,13 +244,11 @@ comes from the user's server through `refreshJwtToken`.
 ### Rule 6: Check `param.type` before using type-specific APIs
 
 Use type guards (`isDrawingParameterApi`, `isSelectionParameterApi`, etc.) before accessing
-`param.settings`. Do not assume a type from the user's description.
-
-**Warning — Interaction `param.settings` is nested at runtime:** The structure is
-`{ type: "selection", props: { nameFilter, maximumSelection, ... } }`. The actual
-properties are under `settings.props`, NOT directly on `settings`. Always extract:
-`const settings = param.settings?.props ?? param.settings;`
-Reading `param.settings.nameFilter` directly returns `undefined`.
+`param.settings`. Do not assume a type from the user's description. For interaction
+parameters, read settings through `getInteractionProps()`, never directly; the typed shape
+and the runtime shape differ. See
+[parameter-output-export-api.md](references/parameter-output-export-api.md) § Interaction
+settings.
 
 ### Rule 7: CDN — single `bundle.js`, correct globals
 
@@ -281,7 +266,8 @@ Leave it `false` (default). Call `session.customize()` explicitly after setting 
 
 ### Rule 10: Setting `param.value` does NOT send a request
 
-Always call `session.customize()` after setting values.
+Always call `session.customize()` after setting values (shorthand keys are parameter IDs,
+see [session-api.md](references/session-api.md)).
 
 ### Rule 11: Canvas MUST be in the DOM before `createViewport`
 
@@ -315,9 +301,9 @@ These are the shortcuts you will be tempted to take. Each one breaks the integra
 
 | You will think…                                                             | Why it is wrong                                                                                                                                                      |
 | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "This is a simple demo, so `onChange` on the slider is fine."               | Every `customize()` is a network request. Even a demo hits HTTP 429 errors within seconds of dragging a slider. Use `onChangeEnd` / `onMouseUp`. Always.             |
+| "This is a simple demo, so `onChange` on the slider is fine."               | Customizing on every movement can trigger HTTP 429 rate limits within seconds of dragging a slider. Commit at the end (`onChangeEnd` / `onMouseUp`). Always.         |
 | "I'll add a text field for the ticket so the user can test easily." | The embedding ticket is fixed per model; a field adds nothing for end users and invites pasting real credentials into forms. Hardcode it from the provided value. |
-| "I don't need `settings.props` — I'll read `settings.nameFilter` directly." | It returns `undefined` at runtime. The nested structure (`settings.props`) is how the API works. Always extract via `param.settings?.props ?? param.settings`.       |
+| "I don't need a helper — I'll read `settings.nameFilter` directly."         | The runtime settings can be wrapped as `{ type, props }`, so a direct read can return `undefined`. Always normalize with `getInteractionProps()`.                    |
 | "I know what parameter names this model has — I'll hardcode them."          | You do not know. Parameter names are model-specific. Use placeholders or values the user provided. Never invent names.                                             |
 | "The user asked for a configurator, so I'll add export buttons too."        | The user asked for what they asked for. Adding unrequested features violates scope discipline and bloats the code with untested behavior.                            |
 | "I'll use `esm.sh` / `unpkg` / `jsDelivr` for the CDN bundle."              | The only supported CDN URL is `https://viewer.shapediver.com/v3/latest/bundle.js`. Third-party CDNs serve broken or incomplete builds.                               |
@@ -342,7 +328,8 @@ embeds. Use NPM + framework (React, Vue, etc.) for production apps with build to
 Use a fixed version (`X.X.X`) in production. **This single script includes ALL features** —
 viewer, interactions, drawing tools, transformation tools, and attribute visualization.
 Do NOT add extra `<script>` tags for individual features. Globals: `SDV`, `SDVInteractions`,
-`SDVDrawingTools`, `SDVTransformationTools`, `SDVAttributeVisualization`.
+`SDVDrawingTools`, `SDVTransformationTools`, `SDVAttributeVisualization`. There is no `THREE`
+global; see [threejs-objects.md](references/threejs-objects.md).
 
 ### CDN + React
 
@@ -375,7 +362,7 @@ Create viewport first, then session. Always `await` both.
 ```ts
 const viewport = await SDV.createViewport({
   id: "vp",
-  canvas: canvasRef.current,
+  canvas: canvasRef.current, // an HTMLCanvasElement, narrowed from getElementById
 });
 const session = await SDV.createSession({
   id: "session",
@@ -387,7 +374,7 @@ session.automaticSceneUpdate = true;
 
 ### Key APIs
 
-- **Parameters:** `session.parameters` (by ID), `session.getParameterByName(name)` (by name)
+- **Parameters:** `session.parameters` (by ID), `session.getParameterByName(name)` (by name, returns an array)
 - **Outputs:** `session.outputs`, `session.getOutputByName(name)`
 - **Exports:** `session.exports`, `session.getExportByName(name)`, `session.getExportByType(type)` — must call `export.request(parameters?)` explicitly; accepts optional `{ [paramId]: value }` overrides
 - **Customize:** `param.value = newVal; await session.customize();`
@@ -403,9 +390,7 @@ session.automaticSceneUpdate = true;
   Use type guards to determine the sub-type: `isSelectionParameterApi(param)`,
   `isDraggingParameterApi(param)`, `isGumballTransformParameterApi(param)`,
   `isRectangleTransformParameterApi(param)`, `isDrawingParameterApi(param)`.
-  **Warning — For interaction parameters, `settings` is nested at runtime:**
-  `{ type: "selection", props: { nameFilter, maximumSelection, ... } }`.
-  Always extract: `const settings = param.settings?.props ?? param.settings;`
+  For interaction parameters normalize with `getInteractionProps()` (Rule 6).
 - **`param.group`** — model-author grouping from Grasshopper. Use this to organize UI
   sections. Do NOT guess groups from parameter names.
 - **`param.visualization`** — hint for UI rendering (e.g., `CHECKLIST`, `SLIDER`)
@@ -469,6 +454,6 @@ When the user wants interaction features, load the specific reference:
 - **Augmented Reality (AR)** (view models in real world): [references/augmented-reality.md](references/augmented-reality.md)
   AR availability check, launch AR on device, QR code session links, scene setup for AR
 - **Three.js Objects** (add custom three.js objects, access internal meshes): [references/threejs-objects.md](references/threejs-objects.md)
-  ThreejsData, adding Object3D to scene tree, accessing converted geometry, updateCallbackThreeJsObject
+  ThreejsData, adding Object3D to scene tree, accessing converted geometry (`convertedObject`, `updateCallbackConvertedObject`)
 - **glTF Loader** (load external glTF/glb assets into the scene): [references/gltf-loader.md](references/gltf-loader.md)
   DataEngine.loadContent(), external glTF enrichment, glTF preview tool

@@ -20,8 +20,8 @@ const session = await SDV.createSession({
 
 - **`session.customize(parameterValues?, force?, waitForViewportUpdate?)`**: Sends parameter
   values to backend. Returns `Promise<ITreeNode>`. Always `await` it.
-  - `parameterValues`: optional `{ [paramId]: value }` shorthand.
-  - `force`: calls backend even if no parameters changed.
+  - `parameterValues`: optional `{ [paramId]: value }` shorthand (IDs, see below).
+  - `force`: calls the backend even if no parameters changed (default `false`).
   - `waitForViewportUpdate`: resolves only when geometry is visible.
 - **`session.customizeParallel(parameterValues)`**: Runs customization without affecting
   current state. Node must be manually inserted.
@@ -30,28 +30,39 @@ const session = await SDV.createSession({
 
 #### Customize Shorthand
 
-You can pass parameter values directly to `customize()` instead of setting `param.value`
-first. Both approaches are valid — the shorthand is simpler when updating known values:
+`customize()` accepts a map **from parameter ID to value** and sets each `param.value` before
+customizing. The keys are IDs, not names: in 3.22.4 `SessionApi.customize` indexes
+`session.parameters[key]`, so a name used as key throws (the help-center examples that show
+names are not matched by the published implementation). Resolve a name to its ID first;
+several parameters can share a name, so handle zero or multiple matches.
 
 ```ts
-// Shorthand — pass values directly (by name or ID)
-await session.customize({
-  Length: 1500,
-  "Material Color": "#ff0000",
-});
+import type { ISessionApi } from "@shapediver/viewer";
 
-// Equivalent step-by-step approach
-session.getParameterByName("Length")[0].value = 1500;
-session.getParameterByName("Material Color")[0].value = "#ff0000";
-await session.customize();
+async function setByName(session: ISessionApi, values: Record<string, unknown>) {
+  const byId: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(values)) {
+    const matches = session.getParameterByName(name);
+    if (matches.length !== 1)
+      throw new Error(`Expected one parameter named "${name}", found ${matches.length}`);
+    byId[matches[0].id] = value;
+  }
+  await session.customize(byId);
+}
+
+await setByName(session, { Length: 1500, "Material Color": "#ff0000" });
+
+// Known IDs: pass them directly
+await session.customize({ PARAMETER_ID: 1500 });
 ```
 
 **When to use which:**
 
-- **Shorthand**: Simple value updates where you know parameter names/IDs and don't need
-  type conversion or validation.
-- **Step-by-step**: When using `toSDValue()` for type-safe conversion, when building
-  dynamic UIs from `session.parameters`, or when you need `param.isValid()` checks.
+- **Shorthand**: simple updates where you know parameter IDs and don't need type conversion
+  or validation.
+- **Step-by-step** (`param.value = ...; await session.customize()`): when using `toSDValue()`
+  ([parameter-formatting.md](parameter-formatting.md)), when building dynamic UIs from
+  `session.parameters`, or when you need `param.isValid()` checks.
 
 ### Parameter & Output Access
 
@@ -97,7 +108,7 @@ applies model states only.
 - **`session.getModelState(modelStateId?)`**: retrieves a model state.
 - **`session.customizeWithModelState(modelState)`**: applies a model state's parameter values.
 - Model states expire after **6 months of inactivity** (the timer resets each time the state is accessed). Can be applied across models (matched by id/name).
-- There is **no Viewer API to list all model states** — the Viewer SDK only supports get/create/apply by ID. To list all states for a model, use the Geometry SDK (`ModelStateApi.listModelStates`) or the Geometry Backend REST API: `GET /api/v2/model-state/model/{modelId}/list`.
+- There is **no user-facing way to list a model's states**: the Viewer only supports get/create/apply by ID, and the Geometry Backend's list operation is restricted to ShapeDiver's own systems. Store the IDs you create (database, URL, user record).
 - Use `modelStateId` in `createSession` options to apply a state at init time.
 
 ```ts
@@ -170,8 +181,11 @@ backend token generation and the full security flow.
 
 ### Credit Usage
 
-- Each session consumes **at least one credit**. Each credit covers 10 minutes with unlimited
-  customizations. Export requests consume additional credits.
+- Each browser session consumes **at least one credit** per active 10-minute chunk. Short
+  computations inside an active chunk have no per-output-request charge, but computations of
+  10 seconds or more cost an additional credit per complete 10-second chunk, and export
+  requests cost credits too. See [Credits](https://help.shapediver.com/doc/credits). Sessions
+  opened through a backend ticket (general mode) are accounted per request, not by this rule.
 
 ### Session Update Callback
 

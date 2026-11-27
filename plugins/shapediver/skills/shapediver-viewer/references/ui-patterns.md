@@ -43,14 +43,28 @@
 
 ## Pattern B: React / TypeScript with NPM
 
+Helpers used below: `toSDValue` ([parameter-formatting.md](parameter-formatting.md)),
+`getSDErrorMessage` ([core-patterns.md](core-patterns.md)) and `ParamControl` (Pattern I).
+
 ```tsx
 import React, { useEffect, useRef, useState } from "react";
+import type {
+  IParameterApi,
+  ISessionApi,
+  IViewportApi,
+} from "@shapediver/viewer";
 
-export default function ShapeDiverConfigurator({ ticket, modelViewUrl }) {
-  const canvasRef = useRef(null);
-  const sessionRef = useRef(null);
-  const viewportRef = useRef(null);
-  const [params, setParams] = useState([]);
+export default function ShapeDiverConfigurator({
+  ticket,
+  modelViewUrl,
+}: {
+  ticket: string;
+  modelViewUrl: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sessionRef = useRef<ISessionApi | null>(null);
+  const viewportRef = useRef<IViewportApi | null>(null);
+  const [params, setParams] = useState<IParameterApi<unknown>[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -99,13 +113,13 @@ export default function ShapeDiverConfigurator({ ticket, modelViewUrl }) {
     };
   }, [ticket, modelViewUrl]);
 
-  async function commitParam(id, rawValue) {
+  async function commitParam(id: string, rawValue: unknown) {
     const session = sessionRef.current;
     if (!session) return;
     const p = session.parameters[id];
     if (!p) return;
     try {
-      p.value = toSDValue(p, rawValue);
+      p.value = toSDValue(p, rawValue) as string;
       await session.customize();
       setError(null);
     } catch (e) {
@@ -134,11 +148,22 @@ export default function ShapeDiverConfigurator({ ticket, modelViewUrl }) {
 }
 ```
 
+> The canvas must stay mounted while loading or on error; if you want an error view, render
+> it as an overlay next to the canvas instead of returning early (see
+> [core-patterns.md](core-patterns.md) § React Architectural Rules).
+
+Commit rules for all controls below: [core-patterns.md](core-patterns.md) § Commit Rules.
+
 ## Pattern C: StringList Dropdown
 
 ```tsx
-function buildDropdown(p, onCommit) {
-  const currentIndex = parseInt(p.value, 10);
+type ControlProps = {
+  param: IParameterApi<unknown>;
+  onCommit: (id: string, value: unknown) => void;
+};
+
+function DropdownControl({ param: p, onCommit }: ControlProps) {
+  const currentIndex = parseInt(String(p.value), 10);
   return (
     <select
       value={currentIndex}
@@ -161,7 +186,7 @@ Step: Float → `interval ?? 1/10^dp`, Int → `interval ?? 1`, Even/Odd → `in
 **Uses `useRef` to avoid stale closure. Rounds to `decimalplaces` for Float.**
 
 ```tsx
-function buildSlider(p, onCommit) {
+function SliderControl({ param: p, onCommit }: ControlProps) {
   const dp = p.type === "Float" ? (p.decimalplaces ?? 2) : 0;
   const step =
     p.interval ??
@@ -170,11 +195,11 @@ function buildSlider(p, onCommit) {
       : p.type === "Even" || p.type === "Odd"
         ? 2
         : 1);
-  const [display, setDisplay] = useState(parseFloat(p.value));
+  const [display, setDisplay] = useState(parseFloat(String(p.value)));
   const displayRef = useRef(display);
 
-  function handleInput(e) {
-    const raw = parseFloat(e.target.value);
+  function handleInput(e: React.FormEvent<HTMLInputElement>) {
+    const raw = parseFloat(e.currentTarget.value);
     const rounded = p.type === "Float" ? parseFloat(raw.toFixed(dp)) : raw;
     setDisplay(rounded);
     displayRef.current = rounded;
@@ -191,7 +216,7 @@ function buildSlider(p, onCommit) {
       max={p.max}
       step={step}
       value={display}
-      onInput={handleInput}
+      onChange={handleInput}
       onMouseUp={handleCommit}
       onTouchEnd={handleCommit}
       onKeyUp={handleCommit}
@@ -202,122 +227,73 @@ function buildSlider(p, onCommit) {
 
 ## Pattern E: Color Picker
 
-**⚠️ Use one of these patterns for ALL color parameters.**
+Commit rule (canonical in [core-patterns.md](core-patterns.md) § Commit Rules): show the
+colour from the `input` event (React `onChange`, which fires continuously) into local state
+only, and commit once from the native DOM `change` event, which fires when the picker is
+closed. Do not commit from React `onChange` or `onMouseUp` (fires when *opening* the picker).
+For a live 3D preview while dragging, use Pattern L in
+[advanced-patterns.md](advanced-patterns.md); never call `customize()` per movement.
 
-❌ WRONG: `<input type="color" onChange={(e) => commitParam(p, e.target.value)} />`
-  → `onChange` fires on every mouse movement → HTTP 429 rate-limit errors.
+### Pattern E1: Mantine `ColorInput` (NPM / App Builder style)
 
-❌ WRONG: `<input type="color" onMouseUp={() => commitParam(p, color)} />`
-  → `onMouseUp` fires when *opening* the picker, not when selecting a color.
-
-❌ AVOID (Pattern E3 alone): DOM `change` event only
-  → `change` fires only when the picker closes entirely — no live preview while dragging.
-  The model appears unresponsive during color selection. Use E2 instead.
-
-**Correct approach for CDN / vanilla JS:** combine a debounced `input` listener (live
-preview, ~300 ms) with a DOM `change` listener (clears the timer, commits immediately on
-close). See Pattern E2.
-
-### Pattern E1: Mantine `ColorInput` (RECOMMENDED — NPM / App Builder pattern)
+Not type-checked here (needs `@mantine/core`).
 
 ```tsx
 import { ColorInput } from "@mantine/core";
 
-function buildColorPicker(p, onCommit) {
-  const [display, setDisplay] = useState(nativeToPickerColor(p.value));
+function ColorControl({ param: p, onCommit }: ControlProps) {
+  const [display, setDisplay] = useState(nativeToPickerColor(String(p.value)));
   return (
     <ColorInput
       value={display}
-      onChange={(v) => setDisplay(v)}
-      onChangeEnd={(v) => onCommit(p.id, v)}
+      onChange={(v) => setDisplay(v)} // display only
+      onChangeEnd={(v) => onCommit(p.id, v)} // commit at the end
       format="hex"
     />
   );
 }
 ```
 
-### Pattern E2: Native `<input type="color">` with debounced commit (RECOMMENDED for CDN / vanilla JS)
-
-**Use this pattern for all CDN and plain-HTML projects.**
-`input` fires while dragging → debounced 300 ms for live preview.
-`change` fires when the picker closes → clears the pending timer and commits immediately.
-Both listeners are required — `change`-only (Pattern E3) gives no live preview.
+### Pattern E2: Native `<input type="color">` (CDN / vanilla JS / React)
 
 ```tsx
-function buildColorPicker(p, onCommit) {
-  function nativeToPickerColor(v) {
-    if (v && (String(v).startsWith("0x") || String(v).startsWith("0X")))
-      return "#" + String(v).slice(2, 8).toLowerCase();
-    return v || "#ffffff";
-  }
+function nativeToPickerColor(v: string): string {
+  if (v && (v.startsWith("0x") || v.startsWith("0X")))
+    return "#" + v.slice(2, 8).toLowerCase(); // RRGGBB, NOT slice(-6)
+  return v || "#ffffff";
+}
 
-  const [display, setDisplay] = useState(nativeToPickerColor(p.value));
-  const timerRef = useRef(null);
-  const latestRef = useRef(display);
+function ColorControl({ param: p, onCommit }: ControlProps) {
+  const [display, setDisplay] = useState(nativeToPickerColor(String(p.value)));
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
-  function handleInput(e) {
-    const v = e.target.value;
-    setDisplay(v);
-    latestRef.current = v;
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onCommit(p.id, latestRef.current), 300);
-  }
-
-  const inputRef = useRef(null);
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
-    const handleClose = () => {
-      clearTimeout(timerRef.current);
-      onCommit(p.id, el.value);
-    };
+    // Native `change` fires when the picker closes: commit once, here.
+    const handleClose = () => onCommit(p.id, el.value);
     el.addEventListener("change", handleClose);
     return () => el.removeEventListener("change", handleClose);
-  }, [p.id, onCommit]);
-
-  return (
-    <input ref={inputRef} type="color" value={display} onInput={handleInput} />
-  );
-}
-```
-
-### Pattern E3: Native `<input type="color">` with DOM `change` only
-
-⚠️ **Avoid in most cases.** Commits only when the picker closes — no live preview while
-dragging. The model appears unresponsive. Only acceptable for non-interactive prototypes
-or when any network request during dragging is explicitly unwanted. Prefer Pattern E2.
-
-```tsx
-function buildColorPicker(p, onCommit) {
-  function nativeToPickerColor(v) {
-    if (v && (String(v).startsWith("0x") || String(v).startsWith("0X")))
-      return "#" + String(v).slice(2, 8).toLowerCase();
-    return v || "#ffffff";
-  }
-
-  const inputRef = useRef(null);
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    const handleNativeChange = () => onCommit(p.id, el.value);
-    el.addEventListener("change", handleNativeChange);
-    return () => el.removeEventListener("change", handleNativeChange);
   }, [p.id, onCommit]);
 
   return (
     <input
       ref={inputRef}
       type="color"
-      defaultValue={nativeToPickerColor(p.value)}
+      value={display}
+      onChange={(e) => setDisplay(e.target.value)} // display only
     />
   );
 }
 ```
 
+Vanilla JS: `input.addEventListener("input", ...)` for display, `addEventListener("change", ...)`
+for the commit.
+
 ## Pattern F: Bool Toggle
 
 ```tsx
-function buildToggle(p, onCommit) {
+function ToggleControl({ param: p, onCommit }: ControlProps) {
   const checked = p.value === true || p.value === "true";
   return (
     <input
@@ -332,7 +308,13 @@ function buildToggle(p, onCommit) {
 ## Pattern G: Export Download Button
 
 ```tsx
-function ExportButton({ session, exportName }) {
+function ExportButton({
+  session,
+  exportName,
+}: {
+  session: ISessionApi;
+  exportName: string;
+}) {
   const [loading, setLoading] = useState(false);
   async function handleExport() {
     setLoading(true);
@@ -364,7 +346,13 @@ Use `request(parameters?)` to export with specific parameter values without
 changing the session state. Pass a map from parameter **ID** to value.
 
 ```tsx
-function ExportWithOverrides({ session, exportName }) {
+function ExportWithOverrides({
+  session,
+  exportName,
+}: {
+  session: ISessionApi;
+  exportName: string;
+}) {
   const [loading, setLoading] = useState(false);
   async function handleExport() {
     setLoading(true);
@@ -373,6 +361,7 @@ function ExportWithOverrides({ session, exportName }) {
       if (!exportApi) return;
       // Override specific parameters for this export only
       const lengthParam = session.getParameterByName("Length")[0];
+      if (!lengthParam) return;
       const result = await exportApi.request({ [lengthParam.id]: 10 });
       const fileUrl = result.content?.[0]?.href;
       if (fileUrl) window.open(fileUrl);
@@ -395,8 +384,8 @@ function ExportWithOverrides({ session, exportName }) {
 ### H1: React hook using `updateCallback`
 
 ```tsx
-function useDataOutput(session, outputName) {
-  const [data, setData] = useState(null);
+function useDataOutput(session: ISessionApi | null, outputName: string) {
+  const [data, setData] = useState<unknown>(null);
   useEffect(() => {
     if (!session) return;
     const output = session.getOutputByName(outputName)[0];
@@ -428,13 +417,13 @@ SDV.addListener(SDV.EVENTTYPE_OUTPUT.OUTPUT_UPDATED, (e) => {
 ## Pattern I: Dynamic ParamControl Router
 
 ```tsx
-function ParamControl({ param, onCommit }) {
+function ParamControl({ param, onCommit }: ControlProps) {
   const label = param.displayname || param.name;
   switch (param.type) {
     case "Bool":
       return (
         <label>
-          {label}: {buildToggle(param, onCommit)}
+          {label}: <ToggleControl param={param} onCommit={onCommit} />
         </label>
       );
     case "Int":
@@ -443,19 +432,19 @@ function ParamControl({ param, onCommit }) {
     case "Float":
       return (
         <label>
-          {label}: {buildSlider(param, onCommit)}
+          {label}: <SliderControl param={param} onCommit={onCommit} />
         </label>
       );
     case "StringList":
       return (
         <label>
-          {label}: {buildDropdown(param, onCommit)}
+          {label}: <DropdownControl param={param} onCommit={onCommit} />
         </label>
       );
     case "Color":
       return (
         <label>
-          {label}: {buildColorPicker(param, onCommit)}
+          {label}: <ColorControl param={param} onCommit={onCommit} />
         </label>
       );
     case "String":
@@ -464,7 +453,7 @@ function ParamControl({ param, onCommit }) {
           {label}:{" "}
           <input
             type="text"
-            defaultValue={param.value}
+            defaultValue={String(param.value)}
             onBlur={(e) => onCommit(param.id, e.target.value)}
           />
         </label>
@@ -476,7 +465,7 @@ function ParamControl({ param, onCommit }) {
           <input
             type="file"
             accept={(param.format || []).join(",") || undefined}
-            onChange={async (e) => {
+            onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) onCommit(param.id, file);
             }}

@@ -5,7 +5,13 @@
 ## Pattern J: Viewport Screenshot
 
 ```tsx
-function ScreenshotButton({ viewportRef }) {
+import type { IViewportApi } from "@shapediver/viewer";
+
+function ScreenshotButton({
+  viewportRef,
+}: {
+  viewportRef: React.RefObject<IViewportApi | null>;
+}) {
   function handleScreenshot() {
     const vp = viewportRef.current;
     if (!vp) return;
@@ -28,8 +34,9 @@ const _sdvPromise: { current: Promise<void> | null } = { current: null };
 
 export function loadShapeDiverCDN(version: string = "latest"): Promise<void> {
   if (_sdvPromise.current) return _sdvPromise.current;
+  const w = window as unknown as { SDV?: unknown };
   _sdvPromise.current = new Promise<void>((resolve, reject) => {
-    if ((window as any).SDV) {
+    if (w.SDV) {
       resolve();
       return;
     }
@@ -38,7 +45,7 @@ export function loadShapeDiverCDN(version: string = "latest"): Promise<void> {
     script.crossOrigin = "anonymous";
     script.async = true;
     script.onload = () => {
-      if ((window as any).SDV) resolve();
+      if (w.SDV) resolve();
       else
         reject(
           new Error("ShapeDiver bundle loaded but window.SDV is undefined"),
@@ -54,15 +61,32 @@ export function loadShapeDiverCDN(version: string = "latest"): Promise<void> {
 
 ### CDN + React component:
 
+The runtime comes from the CDN; the `import type` lines only supply TypeScript types
+(install `@shapediver/viewer` as a dev dependency for them, or type the values as you prefer).
+`ParamControl` is Pattern I in [ui-patterns.md](ui-patterns.md).
+
 ```tsx
 import React, { useEffect, useRef, useState } from "react";
+import type {
+  IParameterApi,
+  ISessionApi,
+  IViewportApi,
+} from "@shapediver/viewer";
 import { loadShapeDiverCDN } from "./loadShapeDiverCDN";
 
-export default function ShapeDiverCDNConfigurator({ ticket, modelViewUrl }) {
-  const canvasRef = useRef(null);
-  const sessionRef = useRef(null);
-  const viewportRef = useRef(null);
-  const [params, setParams] = useState([]);
+type SDVGlobal = typeof import("@shapediver/viewer");
+
+export default function ShapeDiverCDNConfigurator({
+  ticket,
+  modelViewUrl,
+}: {
+  ticket: string;
+  modelViewUrl: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sessionRef = useRef<ISessionApi | null>(null);
+  const viewportRef = useRef<IViewportApi | null>(null);
+  const [params, setParams] = useState<IParameterApi<unknown>[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,7 +95,7 @@ export default function ShapeDiverCDNConfigurator({ ticket, modelViewUrl }) {
       try {
         await loadShapeDiverCDN();
         if (!canvasRef.current || sessionRef.current) return;
-        const SDV = (window as any).SDV;
+        const SDV = (window as unknown as { SDV: SDVGlobal }).SDV;
 
         const viewport = await SDV.createViewport({
           id: "vp",
@@ -95,8 +119,8 @@ export default function ShapeDiverCDNConfigurator({ ticket, modelViewUrl }) {
         sessionRef.current = session;
         setParams(
           Object.values(session.parameters)
-            .filter((p: any) => !p.hidden)
-            .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0)),
+            .filter((p) => !p.hidden)
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
         );
       } catch (e) {
         console.error("ShapeDiver init error:", e);
@@ -112,13 +136,13 @@ export default function ShapeDiverCDNConfigurator({ ticket, modelViewUrl }) {
     };
   }, [ticket, modelViewUrl]);
 
-  async function commitParam(id, rawValue) {
+  async function commitParam(id: string, rawValue: unknown) {
     const session = sessionRef.current;
     if (!session) return;
     const p = session.parameters[id];
     if (!p) return;
     try {
-      p.value = toSDValue(p, rawValue);
+      p.value = toSDValue(p, rawValue) as string;
       await session.customize();
       setError(null);
     } catch (e) {
@@ -138,7 +162,7 @@ export default function ShapeDiverCDNConfigurator({ ticket, modelViewUrl }) {
     <div style={{ display: "flex", height: "100vh" }}>
       <canvas ref={canvasRef} style={{ flex: 1 }} />
       <div style={{ width: 300 }}>
-        {params.map((p: any) => (
+        {params.map((p) => (
           <ParamControl key={p.id} param={p} onCommit={commitParam} />
         ))}
       </div>
@@ -384,8 +408,8 @@ Always show the **exact error message** — don't paraphrase or summarize.
 | `SDV3 is not defined`                             | Wrong global name                                   | The global is `SDV`, not `SDV3`                                                            |
 | StringList shows wrong option                     | Using label instead of index                        | Option `value` must be numeric index as string                                             |
 | Color picker shows wrong color                    | Not converting `0xRRGGBBAA`                         | Use `slice(2, 8)` — NOT `slice(-6)`.                                                       |
-| Color picker doesn't update model                 | Using `onChange` or `onMouseUp`                     | Use Mantine `ColorInput` with `onChangeEnd`, or native DOM `change`.                       |
-| Rate limit / 429                                  | `onChange` committing continuously                  | Never `onChange` to commit. See commit table.                                              |
+| Color picker doesn't update model                 | Committing from `onMouseUp`, or never on close      | Commit from Mantine `onChangeEnd` or the native DOM `change` event (Commit Rules).         |
+| Rate limit / 429                                  | Committing on every `input`/`onChange`              | Commit once at the end of the interaction. See core-patterns.md § Commit Rules.            |
 | Slider commits wrong value                        | Stale closure                                       | Use `useRef`. See Pattern D.                                                               |
 | Float slider imprecise                            | Not rounding to `decimalplaces`                     | `parseFloat(raw.toFixed(dp))`                                                              |
 | Export returns no content                         | Not requested                                       | Call `export.request()` explicitly                                                         |

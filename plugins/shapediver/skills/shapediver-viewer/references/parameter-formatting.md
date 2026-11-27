@@ -1,7 +1,7 @@
 # Parameter Value Formatting & `toSDValue()`
 
-Ready-to-use formatting rules and the complete `toSDValue()` conversion function for all
-parameter types.
+Ready-to-use formatting rules and the `toSDValue()` conversion function for the parameter
+types that need conversion (File values pass through unchanged).
 
 For dynamic parameters (defined in the AppBuilder output, not in `session.parameters`),
 see [dynamic-parameters.md](dynamic-parameters.md).
@@ -31,8 +31,8 @@ param.value =
 
 ### StringList
 
-Value is the **numeric index** as a string (not the label). For `CHECKLIST` visualization,
-comma-separated indices: `"0,2"`.
+Value is the **numeric index** as a string (not the label). For `CHECKLIST` visualization
+(`param.visualization === "checklist"`), comma-separated indices: `"0,2"`.
 
 ```ts
 param.value = String(selectedIndex); // e.g. "2"
@@ -68,29 +68,38 @@ for the expected format** before generating code.
 Pass `File`, `Blob`, or URL string. Uploaded automatically on `customize()`.
 For file parameters, use `param.format` to check accepted MIME types (e.g., `["image/png", "image/jpeg"]`).
 
-### Complete `toSDValue()` Reference
+### `toSDValue()` Reference
 
 ```ts
-function toSDValue(param: any, rawValue: any): any {
+import type { IParameterApi } from "@shapediver/viewer";
+
+function toSDValue(param: IParameterApi<unknown>, rawValue: unknown): unknown {
   switch (param.type) {
     case "Bool":
       return typeof rawValue === "boolean" ? rawValue : rawValue === "true";
     case "Int":
     case "Even":
     case "Odd":
-      return String(parseInt(rawValue, 10));
+      return String(parseInt(String(rawValue), 10));
     case "Float": {
       const dp = param.decimalplaces != null ? param.decimalplaces : undefined;
-      return dp != null
-        ? parseFloat(rawValue).toFixed(dp)
-        : String(parseFloat(rawValue));
+      const n = parseFloat(String(rawValue));
+      return dp != null ? n.toFixed(dp) : String(n);
     }
     case "StringList":
-      return String(parseInt(rawValue, 10));
-    case "Color":
-      return String(rawValue);
+      // Single choice: one index. CHECKLIST: comma-separated indices such as "0,2".
+      return param.visualization === "checklist"
+        ? String(rawValue)
+        : String(parseInt(String(rawValue), 10));
+    case "File":
+      // File, Blob or URL string: pass through so customize() uploads it.
+      return rawValue;
     default:
       return String(rawValue);
   }
 }
 ```
+
+For a `CHECKLIST` built from an index array, serialize with `indices.join(",")` (no
+duplicates, every index within `choices`). Assign the result with
+`param.value = toSDValue(param, raw) as string`; the setter validates the value.

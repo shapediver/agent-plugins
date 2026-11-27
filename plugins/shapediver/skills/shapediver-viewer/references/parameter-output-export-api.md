@@ -44,19 +44,39 @@ strongly-typed `settings`. Use type guards to narrow:
 | `isGumballTransformParameterApi(param)`   | `IGumballTransformParameterApi`   | `IGumballTransformParameterProps`   |
 | `isRectangleTransformParameterApi(param)` | `IRectangleTransformParameterApi` | `IRectangleTransformParameterProps` |
 
-Once a type guard passes, `param.settings` is **already defined and typed**. No cast needed.
+### Interaction settings: `getInteractionProps()` (canonical)
 
-**⚠️ Runtime structure:** At runtime, `param.settings` for interaction parameters has a
-nested structure: `{ type: "selection", props: { nameFilter, maximumSelection, ... } }`.
-The actual properties are under `settings.props`, NOT directly on `settings`. Always
-extract props first:
+After a type guard passes, the 3.22.4 declarations type `param.settings` as the flat props
+interface (for example `ISelectionParameterProps`). The runtime DTO, however, keeps the raw
+model-author definition, whose shape is the wrapper `{ type: "selection", props: { ... } }`
+(validated that way by the settings validators). Declarations and runtime disagree, so do
+not read `settings.nameFilter` directly and do not assert only one shape. Normalize once with
+this helper (the only place this rule lives; other references call it):
 
 ```ts
-const settings = param.settings?.props ?? param.settings;
+import type { ISelectionParameterProps } from "@shapediver/viewer";
+
+type Wrapped<P> = { type: string; props: P };
+
+export function getInteractionProps<P extends object>(
+  settings: P | Wrapped<P>,
+): P {
+  const wrapped = settings as Partial<Wrapped<P>>;
+  return typeof wrapped.props === "object" && wrapped.props !== null
+    ? wrapped.props
+    : (settings as P);
+}
+
+// usage after isSelectionParameterApi(param)
+const props = getInteractionProps<ISelectionParameterProps>(param.settings);
 ```
 
-Reading `param.settings.nameFilter` directly returns `undefined`. See the interaction
-reference files for details.
+In plain JavaScript (CDN) drop the type annotations; the function body is identical.
+Which fields exist depends on the type: `nameFilter` is top-level for selection, gumball and
+rectangle transform, but dragging uses per-object `objects[].nameFilter`
+([name-filters.md](name-filters.md)). Interaction `settings.type` values are
+`"selection"`, `"gumball"`, `"dragging"`, `"rectangleTransform"` and `"drawing"`
+(`"gumball"`, not `"gumballTransform"`; the class and guard names still say GumballTransform).
 
 **Typed parameter values:**
 

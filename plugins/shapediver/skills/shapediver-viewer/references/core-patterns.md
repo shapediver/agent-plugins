@@ -5,41 +5,50 @@
 ## Commit Function
 
 ```ts
-async function commitParam(session, paramId, rawValue) {
+import type { ISessionApi } from "@shapediver/viewer";
+
+async function commitParam(
+  session: ISessionApi,
+  paramId: string,
+  rawValue: unknown,
+) {
   const param = session.parameters[paramId];
   if (!param) return;
-  param.value = toSDValue(param, rawValue);
+  param.value = toSDValue(param, rawValue) as string;
   await session.customize();
 }
 ```
 
-### Customize Shorthand Alternative
+`toSDValue()` is in [parameter-formatting.md](parameter-formatting.md). Passing values
+straight to `customize()` is described in [session-api.md](session-api.md) § Customize
+Shorthand (keys are parameter IDs).
 
-For simple cases, you can pass values directly to `customize()` instead of using
-`param.value` + `session.customize()`. This is the approach shown in the official
-ShapeDiver help desk docs:
+---
 
-```ts
-// Shorthand — pass values directly (parameter name or ID as key)
-await session.customize({ Length: 1500, "Material Color": "#ff0000" });
-```
+## Commit Rules (canonical)
 
-Use the step-by-step `commitParam()` pattern when building dynamic UIs from
-`session.parameters` where you need `toSDValue()` type conversion. Use the shorthand
-when you know exact parameter names and values.
+One rule for every control: **update local display state while the user interacts; commit
+(`param.value = ...` then `session.customize()`) once, when the interaction ends.** Changing
+values and requesting customization can cause backend requests and HTTP 429 rate limiting
+when done on every movement. Do not replace the end-of-interaction commit with a debounced
+`customize()`; a debounce still sends requests while the user drags.
 
-### Correct Commit Events
+| Control           | Display (local state only)          | Commit (once)                                              |
+| :---------------- | :---------------------------------- | :--------------------------------------------------------- |
+| Slider (range)    | `onInput` / `onChange`              | `onMouseUp` / `onTouchEnd` / `onKeyUp` (value in a `useRef`) |
+| Color picker      | `input` event, React `onChange`     | native DOM `change` event via ref (picker closed), or Apply |
+| Dropdown (select) | none                                | `onChange` (fires once per selection)                      |
+| Checkbox (toggle) | none                                | `onChange` (fires once per click)                          |
+| Text / number     | `onChange` (optional)               | `onBlur` (or Enter)                                        |
 
-| Control           | Commit event                                          |
-| :---------------- | :---------------------------------------------------- |
-| Slider (range)    | `onMouseUp` / `onTouchEnd` / `onKeyUp` (via `useRef`) |
-| Color picker      | Native DOM `addEventListener("change", ...)` via ref  |
-| Dropdown (select) | `onChange` — fires once per selection                 |
-| Checkbox (toggle) | `onChange` — fires once per click                     |
-| Text input        | `onBlur`                                              |
-| Number input      | `onBlur`                                              |
-
-**UI libraries (Mantine, MUI, etc.):** Use `onChangeEnd` for commit, `onChange` for display.
+- React's `onChange` on `<input type="color">` is the DOM `input` event and fires on every
+  movement. Use it for display only; commit from a native `change` listener
+  ([ui-patterns.md](ui-patterns.md) Pattern E).
+- UI libraries (Mantine, MUI, ...): `onChange` updates display state, `onChangeEnd` commits.
+- A live 3D colour preview while dragging must not call `customize()`; see
+  [advanced-patterns.md](advanced-patterns.md) Pattern L (client-side material mutation).
+- Setting `param.value` does not send a request; `session.customize()` does. Leave
+  `customizeOnParameterChange` at `false`.
 
 ---
 
@@ -76,4 +85,4 @@ function getSDErrorMessage(e: unknown): string {
 7. **Cleanup:** `session.close()` + `viewport.close()` in effect cleanup. Use `isMounted` flag.
 8. **Error handling:** Show actual errors via `getSDErrorMessage(e)`.
 9. **CDN + React:** Always `await loadShapeDiverCDN()` before accessing `window.SDV`.
-10. **Never commit on `onChange`:** See commit table above.
+10. **Commit once at the end of an interaction:** see Commit Rules above.

@@ -73,19 +73,9 @@ Common validation failures:
 
 ### Customize Shorthand vs param.value
 
-Two ways to set parameters:
-
-```ts
-// 1. Shorthand — pass by name
-await session.customize({ Length: 1500 });
-
-// 2. Step-by-step — pass by param object
-param.value = toSDValue(param, rawValue);
-await session.customize();
-```
-
-If the shorthand doesn't work, verify the parameter name matches exactly
-(case-sensitive, including spaces).
+`session.customize({ ... })` takes parameter **IDs** as keys; a name as key fails because
+`session.parameters[name]` is undefined. See [session-api.md](session-api.md) § Customize
+Shorthand, or set `param.value` on the object returned by `getParameterByName(name)[0]`.
 
 ---
 
@@ -124,7 +114,7 @@ useEffect(() => {
 ### Post-Processing Effects Not Showing
 
 - Ensure `viewport.postProcessing` is enabled.
-- Some effects require specific WebGL extensions. Check `viewport.webGLCapabilities`.
+- Some effects require specific WebGL extensions. If needed, narrow `viewport.threeJsCoreObjects?.renderer` to a `THREE.WebGLRenderer` and inspect its `capabilities` and `extensions` (the Viewer has no `webGLCapabilities` property).
 - Outline effects need `POST_PROCESSING_EFFECT_TYPE.OUTLINE` from `@shapediver/viewer`.
 
 ### Camera Not Responding

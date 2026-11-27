@@ -11,7 +11,7 @@ The scene tree is built from nodes (`ITreeNode`). Each node can have 0-n child n
 0-n data items (`ITreeNodeData`) representing geometry, materials, animations, etc.
 When a node is created or updated (`updateVersion()`), the Viewer processes it and creates
 three.js `Object3D` instances per node and per data item. These are stored in the
-`threeJsObject` property, keyed by viewport ID.
+`convertedObject` property (type `unknown`), keyed by viewport ID.
 
 ## Adding Custom Three.js Objects
 
@@ -26,11 +26,18 @@ import { TreeNode, ThreejsData } from "@shapediver/viewer";
 import * as THREE from "three";
 ```
 
-**CDN:** Use `SDV.TreeNode`, `SDV.ThreejsData`, and `THREE` (exposed by the bundle).
+**CDN:** Use `SDV.TreeNode` and `SDV.ThreejsData`. The single Viewer bundle exposes only
+`SDV`, `SDVInteractions`, `SDVAttributeVisualization`, `SDVDrawingTools` and
+`SDVTransformationTools`; it does **not** define a `THREE` global. Creating your own
+`Object3D` instances needs a separately supplied three.js build. For anything beyond a quick
+demo use the NPM setup with a `three` version compatible with the Viewer (3.22.4 depends on
+three 0.184.0; a newer `three`/`@types/three` such as 0.187 fails type-checking against `ThreejsData`), or ask the user how they supply `THREE`.
 
 ### Example — Add a Torus
 
 ```ts
+import { sceneTree } from "@shapediver/viewer";
+
 // create a node that contains our data
 const threejsNode = new TreeNode();
 
@@ -49,21 +56,28 @@ sceneTree.root.addChild(threejsNode);
 sceneTree.root.updateVersion();
 ```
 
-Access the scene tree via `viewport.sceneTree` or the `SDV.sceneTree` global (CDN).
+Access the scene tree by importing `sceneTree` from `@shapediver/viewer`, or via
+`SDV.sceneTree` (CDN). A viewport has no `sceneTree` property.
 
 ## Accessing Three.js Data
 
 Objects in the scene tree are converted into three.js objects. You can access and manipulate
 them, but customization requests will overwrite your changes.
 
-- **`node.threeJsObject`** — the three.js `Object3D` for the node, keyed by viewport ID
-- **`data.threeJsObject`** — the three.js object for each data item, keyed by viewport ID
-- **`node.updateCallbackThreeJsObject`** — callback invoked when the node's three.js object
-  changes (e.g., after a customization). Use this to reapply manual modifications.
+- **`node.convertedObject[viewport.id]`**: the converted three.js `Object3D` for the node,
+  keyed by viewport ID (typed `unknown`; narrow it, e.g. with `instanceof THREE.Object3D`)
+- **`data.convertedObject[viewport.id]`**: the converted three.js object for a data item
+  such as `GeometryData`, keyed by viewport ID
+- **`node.updateCallbackConvertedObject`**: `((newObj, oldObj, viewport) => void) | null`,
+  invoked when the node's converted object changes (e.g. after a customization). Use it to
+  reapply manual modifications. To react to an output's node being replaced, use
+  `output.updateCallback` instead.
 
 ### Example — Access Geometry Meshes
 
 ```ts
+import { GeometryData, type ITreeNode } from "@shapediver/viewer";
+
 // create a callback that is executed whenever the node changes
 const cb = (newNode?: ITreeNode) => {
   if (!newNode) return;

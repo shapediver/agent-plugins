@@ -24,8 +24,8 @@
             "prompt": "Build a React component with a ShapeDiver viewer that has a color picker for the 'Material Color' parameter. Use NPM (@shapediver/viewer). ticket: abc123, modelViewUrl: https://sdr7euc1.eu-central-1.shapediver.com",
             "expected_output": "A React component with proper color picker handling — commits on close/blur/apply, converts between #RRGGBB and 0xRRGGBBAA, uses useRef for value tracking.",
             "assertions": [
-                "Does NOT call session.customize() on every color change movement — must use a debounced input handler for live preview and only commit on final selection (via onChange close event, onBlur, or apply button)",
-                "Implements a safe commit strategy for the color picker (onBlur, close handler, debounce, or apply button)",
+                "Does NOT call session.customize() on every color change movement — the input/onChange handler only updates local display state and the commit happens once at the end of the interaction (native DOM change event when the picker closes, Mantine onChangeEnd, onBlur, or an apply button)",
+                "Implements a safe commit strategy for the color picker (native change/close handler, onChangeEnd, onBlur, or apply button); a debounced customize() during dragging is not sufficient",
                 "Converts from ShapeDiver format (0xRRGGBBAA) to HTML (#RRGGBB) for display using slice(2, 8) — passing #rrggbb directly back to param.value is acceptable",
                 "Uses slice(2, 8) or equivalent for extracting RGB hex — NOT slice(-6)",
                 "Uses useRef (not just useState) for tracking current values to avoid stale closures in event handlers",
@@ -55,8 +55,8 @@
             "assertions": [
                 "The dropdown (StringList) uses onchange to commit — this is safe for dropdowns",
                 "The checkbox (Bool) uses onchange or onclick to commit — this is safe for checkboxes",
-                "The slider (Float) does NOT call session.customize() directly inside oninput or onchange — debounced/throttled patterns with setTimeout or an apply button are acceptable",
-                "The color picker does NOT use raw onChange/oninput to immediately call session.customize() — debounced input + native DOM change (Pattern E2) or an apply button is acceptable",
+                "The slider (Float) does NOT call session.customize() directly inside oninput or onchange — it commits once on release (mouseup/pointerup/touchend/keyup) or via an apply button",
+                "The color picker does NOT call session.customize() from oninput/onChange — it updates display on input and commits once on the native DOM change event (Pattern E2) or via an apply button",
                 "Calls session.customize() after setting parameter values",
                 "Renders all four control types with appropriate HTML elements"
             ]

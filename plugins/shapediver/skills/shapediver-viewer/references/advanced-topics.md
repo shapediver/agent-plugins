@@ -43,12 +43,19 @@ const session = await SDV.createSession({
   id: "session",
   ticket,
   modelViewUrl,
+  // Map from parameter ID to value; values must be strings
   initialParameterValues: {
-    Length: 1500,
-    "Material Color": "#00ff00",
+    LENGTH_PARAMETER_ID: "1500",
+    COLOR_PARAMETER_ID: "0x00ff00ff",
   },
 });
 ```
+
+The keys are parameter **IDs** (not names) and the values are strings in the creation type
+(`{ [key: string]: string }`). Resolve IDs from the model's parameter list before creating
+the session, or use placeholders. Format values per type as in
+[parameter-formatting.md](parameter-formatting.md). Setting a numeric parameter's value after
+the session exists also accepts numbers.
 
 This sends the specified parameter values with the very first computation request. Without
 this, the session loads with model defaults, and you'd need a second `customize()` call.
@@ -63,10 +70,9 @@ Load two or more models into the same 3D scene. Each session manages its own par
 outputs, and exports independently. All sessions share the same viewport and camera.
 
 ```ts
-const viewport = await SDV.createViewport({
-  id: "vp",
-  canvas: document.getElementById("canvas"),
-});
+const canvas = document.getElementById("canvas");
+if (!(canvas instanceof HTMLCanvasElement)) throw new Error("canvas not found");
+const viewport = await SDV.createViewport({ id: "vp", canvas });
 
 const sessionA = await SDV.createSession({
   id: "model-A",
@@ -81,7 +87,7 @@ const sessionB = await SDV.createSession({
 });
 
 // Each session has independent parameters
-sessionA.getParameterByName("Length")[0].value = 10;
+sessionA.getParameterByName("Length")[0].value = 10; // name lookup returns an array
 await sessionA.customize();
 
 // Clean up both sessions
@@ -97,14 +103,20 @@ Each viewport needs its own canvas element and can have independent cameras,
 post-processing, and environment settings.
 
 ```ts
+function getCanvas(id: string): HTMLCanvasElement {
+  const el = document.getElementById(id);
+  if (!(el instanceof HTMLCanvasElement)) throw new Error(`#${id} is not a canvas`);
+  return el;
+}
+
 const viewportFront = await SDV.createViewport({
   id: "front-view",
-  canvas: document.getElementById("canvas-front"),
+  canvas: getCanvas("canvas-front"),
 });
 
 const viewportTop = await SDV.createViewport({
   id: "top-view",
-  canvas: document.getElementById("canvas-top"),
+  canvas: getCanvas("canvas-top"),
 });
 
 // Set top viewport to orthographic top-down camera
@@ -157,8 +169,8 @@ CDN: `SDV.addListener(SDV.EVENTTYPE.SESSION.SESSION_CUSTOMIZED, ...)`.
 ## Performance Tips
 
 - **Batch parameter changes:** Set multiple `param.value` before calling `customize()` once.
-  Each `customize()` is a server round-trip.
-- **Debounce rapid changes:** For text inputs, commit on `onBlur` rather than every keystroke.
+  A customization with changed values can send a backend request and count toward rate limits.
+- **Commit at the end of an interaction:** see [core-patterns.md](core-patterns.md) § Commit Rules.
 - **Use `cancelCustomization()`:** When the user changes a parameter while a previous
   customization is still in-flight, cancel the old one to avoid processing stale results.
 - **`customizeParallel()` for preview:** Runs a computation without replacing the current
@@ -169,5 +181,5 @@ CDN: `SDV.addListener(SDV.EVENTTYPE.SESSION.SESSION_CUSTOMIZED, ...)`.
   server updates from resetting your local changes.
 - **Pause rendering:** Use `viewport.pauseRendering()` during bulk scene tree operations,
   then `viewport.continueRendering()`.
-- **Fixed CDN version:** Use a pinned version (e.g., `v3/2.20.0/bundle.js`) instead of
+- **Fixed CDN version:** Use a pinned version (e.g., `v3/3.22.4/bundle.js`) instead of
   `latest` in production to avoid unexpected changes.
