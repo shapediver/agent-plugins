@@ -323,7 +323,15 @@ addListener(EVENTTYPE.INTERACTION.SELECT_ON, (e) => {
 
 ## Manual / Custom Post-Processing
 
-For full control, enable manual mode and use the `postprocessing` library directly:
+For full control, enable manual mode and use the `postprocessing` library directly.
+
+**Version compatibility:** the `postprocessing` `Pass` classes and the Three.js `Scene` /
+`Camera` types must match the ones the Viewer uses internally. Viewer 3.22.4 pins
+`postprocessing` 6.39.1, `three` 0.184.0 and `@types/three` 0.184.1. Installing the latest
+independent versions (e.g. `postprocessing` 6.39.6, `three` 0.187) makes `composer.addPass`
+fail type-checking (distinct `Pass` classes) and can break at runtime. Align your versions
+with the Viewer's for this integration; do not mix arbitrary newer instances into the
+Viewer's composer.
 
 ```ts
 import { EffectPass, RenderPass } from "postprocessing";

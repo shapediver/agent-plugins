@@ -15,17 +15,26 @@ updates as the model changes.
 ### 1. The AppBuilder Output
 
 The Grasshopper model has an output named `"AppBuilder"` that emits a JSON string.
-This JSON contains a `parameters` array defining dynamic parameters.
-Each parameter has an `id`, `name`, `type`, and type-specific properties.
+This JSON is a full App Builder document: the root requires `version: "1.0"` and
+`containers` (an array, possibly empty); `parameters` is optional and defines the dynamic
+parameters. Each parameter requires `id`, `name`, `type`, `defval` (a string, the default
+value) and `hidden` (a boolean), plus type-specific properties. The optional `value` (also a
+string) overrides the current state without changing the definition; it does not replace
+`defval`. If your model emits only a `parameters` fragment, it must be merged into a valid
+root before the App Builder can use it.
 
 ```json
 {
+  "version": "1.0",
+  "containers": [],
   "parameters": [
     {
       "id": "shelf_count",
       "name": "Number of Shelves",
       "type": "Int",
-      "value": 3,
+      "defval": "3",
+      "hidden": false,
+      "value": "3",
       "min": 1,
       "max": 10
     },
@@ -33,6 +42,8 @@ Each parameter has an `id`, `name`, `type`, and type-specific properties.
       "id": "shelf_color",
       "name": "Shelf Color",
       "type": "Color",
+      "defval": "0x0000ffff",
+      "hidden": false,
       "value": "0x0000ffff"
     },
     {
@@ -40,12 +51,16 @@ Each parameter has an `id`, `name`, `type`, and type-specific properties.
       "name": "Material",
       "type": "StringList",
       "choices": ["Wood", "Metal", "Glass"],
-      "value": "Wood"
+      "defval": "0",
+      "hidden": false,
+      "value": "0"
     },
     {
       "id": "dragging_parameter",
       "name": "Dragging",
       "type": "Interaction",
+      "defval": "",
+      "hidden": false,
       "settings": {
         "type": "dragging",
         "props": {
@@ -107,7 +122,7 @@ For interaction-type parameters, `settings.type` further identifies the interact
 | :--------------------- | :----------------- | :----------------------------------------------------- |
 | `"dragging"`           | Drag objects       | [interactions-dragging.md](interactions-dragging.md)   |
 | `"selection"`          | Select objects     | [interactions-selection.md](interactions-selection.md) |
-| `"gumballTransform"`   | Gumball 3D gizmo   | [gumball-transform.md](gumball-transform.md)           |
+| `"gumball"`            | Gumball 3D gizmo   | [gumball-transform.md](gumball-transform.md)           |
 | `"rectangleTransform"` | Rectangle 2D gizmo | [rectangle-transform.md](rectangle-transform.md)       |
 
 ```ts
@@ -162,7 +177,7 @@ value as a **string**:
 {
   "shelf_count": "5",
   "shelf_color": "0xff0000ff",
-  "material_choice": "Metal"
+  "material_choice": "1"
 }
 ```
 
@@ -173,15 +188,16 @@ value as a **string**:
 | `"Int"`        | Integer as string, e.g. `"5"`                 |
 | `"Float"`      | Float as string, e.g. `"3.14"`                |
 | `"String"`     | The string value directly                     |
-| `"StringList"` | The selected choice as string, e.g. `"Metal"` |
+| `"StringList"` | The selected choice's **index** as string, e.g. `"1"` for `"Metal"`; for a checklist, comma-separated indices, e.g. `"0,2"` |
 | `"Bool"`       | `"true"` or `"false"`                         |
 | `"Color"`      | Color as hex string, e.g. `"0xff0000ff"`      |
 
 For Interaction-type dynamic parameters, the value is a **stringified JSON** object.
 See the respective interaction reference files for value format details.
-The interaction settings are accessed via `param.settings?.props ?? param.settings`,
-and `param.settings.type` identifies the interaction kind (e.g. `"dragging"`,
-`"selection"`, `"gumballTransform"`, `"rectangleTransform"`).
+Read the interaction settings with `getInteractionProps()`
+([parameter-output-export-api.md](parameter-output-export-api.md) § Interaction settings);
+`param.settings.type` identifies the interaction kind (`"dragging"`, `"selection"`,
+`"gumball"`, `"rectangleTransform"`).
 
 For Drawing-type dynamic parameters, the value is also a **stringified JSON** object.
 See [drawing-tools-reference.md](drawing-tools-reference.md) for the settings structure
@@ -197,10 +213,10 @@ const appBuilderParam = Object.values(session.parameters).find(
 if (!appBuilderParam) return;
 
 // Build the value object with all dynamic parameter values
-const customValues = {};
+const customValues: Record<string, string> = {};
 customValues["shelf_count"] = String(5);
 customValues["shelf_color"] = "0xff0000ff";
-customValues["material_choice"] = "Metal";
+customValues["material_choice"] = "1"; // index of "Metal" in choices
 
 // Set and customize
 appBuilderParam.value = JSON.stringify(customValues);
@@ -277,7 +293,7 @@ await session.customize();
     }
 
     // Example: update a dynamic parameter value
-    await commitToAppBuilder({ shelf_count: "5", material_choice: "Metal" });
+    await commitToAppBuilder({ shelf_count: "5", material_choice: "1" });
   })();
 </script>
 ```

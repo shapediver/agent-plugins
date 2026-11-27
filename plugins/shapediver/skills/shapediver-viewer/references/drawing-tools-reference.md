@@ -153,7 +153,11 @@ Use `SDV.isDrawingParameterApi` for type guards and `SDVDrawingTools.createDrawi
 for the factory.
 
 ```js
-const param = session.getParameterByName("MY_DRAWING_PARAM");
+// getParameterByName returns an array (several parameters can share a name)
+const matches = session.getParameterByName("MY_DRAWING_PARAM");
+if (matches.length !== 1)
+  throw new Error(`Expected one drawing parameter, found ${matches.length}`);
+const param = matches[0]; // or session.getParameterById("KNOWN_ID")
 const isTypedDrawing = SDV.isDrawingParameterApi(param);
 const preConfigured = isTypedDrawing ? param.settings : {};
 
@@ -268,7 +272,7 @@ include every section that is present in `param.settings`: `geometry`, `restrict
 | `movePoint(index, position, ...)`    | Move a point.                             |
 | `addRestriction(properties, token?)` | Add restriction at runtime.               |
 | `removeRestriction(id)`              | Remove restriction.                       |
-| `update()`                           | Trigger update, returns `{ pointsData }`. |
+| `update()`                           | Trigger update. Returns `{ pointsData, metaData } \| void`; guard before destructuring (`onUpdate` is the callback for accepted updates). |
 | `cancel()`                           | Cancel drawing.                           |
 | `close()`                            | Close and dispose.                        |
 | `pause()` / `continue()`             | Suspend/resume interactions.              |

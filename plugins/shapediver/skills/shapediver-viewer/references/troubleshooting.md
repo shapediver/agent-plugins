@@ -114,7 +114,7 @@ useEffect(() => {
 ### Post-Processing Effects Not Showing
 
 - Ensure `viewport.postProcessing` is enabled.
-- Some effects require specific WebGL extensions. If needed, narrow `viewport.threeJsCoreObjects?.renderer` to a `THREE.WebGLRenderer` and inspect its `capabilities` and `extensions` (the Viewer has no `webGLCapabilities` property).
+- Some effects require specific WebGL extensions. If needed, inspect `viewport.threeJsCoreObjects.renderer.capabilities` and `.extensions` (a Three.js `WebGLRenderer`) (the Viewer has no `webGLCapabilities` property).
 - Outline effects need `POST_PROCESSING_EFFECT_TYPE.OUTLINE` from `@shapediver/viewer`.
 
 ### Camera Not Responding

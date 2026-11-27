@@ -7,11 +7,9 @@
 ### Domain Whitelisting
 
 If you get HTTP 403 on session creation, the domain isn't whitelisted. Add it in the model's
-Embedding Settings on the ShapeDiver platform:
-
-- Include port for non-standard ports (e.g. `localhost:3000`)
-- Subdomains must be added individually
-- Local domains don't count toward domain limit
+Embedding Settings on the ShapeDiver platform. Matching rules (www, ports, other subdomains,
+case): see "Domains" in
+[platform-backend-concepts.md](../../shapediver-platform-backend/references/platform-backend-concepts.md).
 
 **LLM coding environments (Bolt, Replit, CodeSandbox, etc.):** The preview runs on a dynamic
 subdomain. Add a wildcard entry `*.base-domain` (e.g. `*.webcontainer-api.io`). If the
