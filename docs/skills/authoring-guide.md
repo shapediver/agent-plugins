@@ -41,7 +41,7 @@ Use these sources in this order:
 2. Skill-local `references/*.md` for that skill
 3. Related neighboring skills when the boundary or handoff is relevant
 4. `plugins/shapediver/skills/shapediver-router/SKILL.md` (Step 4) for identifiers and credentials; there is no helper script
-5. `README.md` and `evals/EVALS.md` for public positioning and eval workflow
+5. `README.md` and `evals/README.md` for public positioning and eval workflow
 
 ## Repo Layout
 
@@ -52,8 +52,8 @@ Main files and directories:
 - `evals/<skill-name>/eval_queries.json`: trigger/classification evals
 - `evals/<skill-name>/evals.json`: task/code evals
 - `README.md`: public skill inventory and high-level structure
-- `evals/EVALS.md`: eval workflow and script usage
-- `evals/tools/execute-evals.js`, `evals/tools/run-evals.js`, `evals/tools/grade-evals.js`: eval tooling
+- `evals/README.md`: eval workflow, case formats and commands
+- `tools/evals/`: the eval runners (routing per client, task quality in Claude)
 
 Current structure reality:
 
@@ -304,7 +304,7 @@ For current repo work, use:
 - that skill's `references/*.md`
 - neighboring skills that participate in the same handoff
 - `README.md` for the public skill surface
-- `evals/EVALS.md` plus per-skill eval files for coverage expectations
+- `evals/README.md` plus per-skill eval files for coverage expectations
 
 When changing a boundary, compare all affected skills directly rather than relying on
 separate design notes.
@@ -339,8 +339,8 @@ If you touch an App Builder skill, prefer adding task evals instead of leaving c
 Useful commands:
 
 ```bash
-node evals/tools/execute-evals.js all 1 --dry-run
-node evals/tools/execute-evals.js all 1 --skill <skill-name>
+npm run eval:claude -- --case <skill-name>
+npm run eval:tasks:claude -- --case <skill-name>
 ```
 
 If you only need to sanity-check JSON:
@@ -349,7 +349,7 @@ If you only need to sanity-check JSON:
 node -e "JSON.parse(require('fs').readFileSync('evals/<skill>/evals.json','utf8')); JSON.parse(require('fs').readFileSync('evals/<skill>/eval_queries.json','utf8')); console.log('ok')"
 ```
 
-Read `evals/EVALS.md` before changing the eval workflow itself.
+Read `evals/README.md` before changing the eval workflow itself.
 
 ## Editing Conventions
 

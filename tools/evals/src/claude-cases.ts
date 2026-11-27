@@ -165,6 +165,7 @@ function graderPassed(run: Record<string, unknown>, name: string): boolean | und
 export function parseClaudeReport(
   report: unknown,
   graderNames: ReadonlyMap<string, readonly string[]> = new Map(),
+  arm: "with" | "without" = "with",
 ): { cases: Map<string, ClaudeRunResult>; costUsd?: number; partial: boolean; partialReason?: string } {
   const root = asRecord(report);
   if (root === undefined) throw new Error("claude plugin eval: report is not a JSON object");
@@ -172,7 +173,7 @@ export function parseClaudeReport(
   for (const item of Array.isArray(root.cases) ? root.cases : []) {
     const entry = asRecord(item);
     if (entry === undefined || typeof entry.name !== "string") continue;
-    const runs = asRecord(entry.arms)?.with;
+    const runs = asRecord(entry.arms)?.[arm];
     const result: ClaudeRunResult = { trials: 0, correct: 0 };
     const errors: string[] = [];
     for (const runItem of Array.isArray(runs) ? runs : []) {
@@ -197,7 +198,7 @@ export function parseClaudeReport(
       if (results.every(([, passed]) => passed === true)) result.correct += 1;
     }
     if (errors.length > 0) result.error = errors.join("; ");
-    else if (result.trials === 0) result.error = "no runs in the with-plugin arm";
+    else if (result.trials === 0) result.error = `no runs in the ${arm === "with" ? "with-plugin" : "no-plugin"} arm`;
     cases.set(entry.name, result);
   }
   const parsed: { cases: Map<string, ClaudeRunResult>; costUsd?: number; partial: boolean; partialReason?: string } = {

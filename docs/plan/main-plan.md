@@ -275,7 +275,7 @@ M0 to M2 ship on today's platform; the platform's OAuth work is the single gate 
   - One Viewer reference calls a model state a saved state; the Platform skill keeps them apart.
   - The README's structure tree is out of date.
   - Token scopes appear as `group.view` in REST examples and as an SDK enum elsewhere; the review checks both forms.
-- The eval tooling of `agent-skills` (`run-evals.js`, `execute-evals.js`, `grade-evals.js`) moves to `evals/`, outside the plugin. Routing evals add pairs of act and build requests.
+- The eval cases of `agent-skills` move to `evals/`, outside the plugin, and run in the real clients: routing cases per client, task-quality cases through `claude plugin eval` with a judge. Its API-based eval scripts are not kept. Routing evals add pairs of act and build requests.
 - `shapediver-appbuilder-grasshopper` gains the version check (`rhino://host/plugins`, tested versions, `Yak` update outside current and previous release) and, once local compute is released, local verification with the Geometry Backend SDK in clients with a shell.
 - `shapediver-setup` (guide-only): which dashboard button to use, when the user's client gets account access (Claude Code and Claude Desktop through a key in their secure prompt from M1, Antigravity too if its configuration variables are verified, other clients with M3; M1 adds the key steps), how to connect Rhino MCP in the user's client. It asks which client is in use when the environment does not tell.
 - Dashboard page with tabs for the wave-1 clients.

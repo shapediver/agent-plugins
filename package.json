@@ -19,7 +19,8 @@
     "typecheck": "tsc --noEmit",
     "eval:claude": "node tools/evals/src/claude.ts",
     "eval:codex": "node tools/evals/src/codex.ts",
-    "eval:antigravity": "node tools/evals/src/antigravity.ts"
+    "eval:antigravity": "node tools/evals/src/antigravity.ts",
+    "eval:tasks:claude": "node tools/evals/src/claude-tasks.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

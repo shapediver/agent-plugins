@@ -6,7 +6,7 @@ Routing evals for the `shapediver` plugin, run per client (M0 plan, WP9). They c
 
 - `routing/cases.json`: `[{ "query", "expected_skill", "kind" }]`. `expected_skill` is a skill name, or `null` for requests that must not trigger any ShapeDiver skill. `kind` is `act`, `build` or another label; `act` and `build` cases form pairs on the same topic.
 - `<skill>/eval_queries.json`: `[{ "query", "should_trigger" }]` (agentskills.io format). `true` means the skill must be used; `false` means it must not be.
-- `<skill>/evals.json`: task-quality cases for the old runner in `tools/` (see [tools/README.md](tools/README.md)); the routing runners do not read them.
+- `<skill>/evals.json`: task-quality cases (agentskills.io format), run by `npm run eval:tasks:claude`; see "Task-quality evals" below. The routing runners do not read them.
 
 Case ids are `routing-<nnn>-<slug>` and `<skill>-<nnn>-yes|no`; use them with `--case`.
 
@@ -48,3 +48,33 @@ Per client:
 - A run that hits the cost cap or fails to log in is partial and does not pass.
 
 Each run prints a Markdown summary and writes `evals/results/<client>-<date>.json` (ignored by git). Exit code 0 is pass, 1 is fail, 2 is a partial run or usage error.
+
+## Task-quality evals
+
+`npm run eval:tasks:claude` checks whether a skill's guidance leads to a good answer. Each
+case in `<skill>/evals.json` becomes a `claude plugin eval` case with one judge that passes
+only when every assertion holds. Grasshopper cases need Rhino with Rhino MCP and run only
+with `--with-rhino`.
+
+```bash
+npm run eval:tasks:claude -- --case shapediver-viewer --runs 2
+npm run eval:tasks:claude -- --baseline          # also run every case without the plugin
+```
+
+The M0 threshold is "not below the `agent-skills` baseline". Measure that baseline once from
+the skills as imported, then compare every later run against it:
+
+```bash
+git worktree add --detach ../agent-skills-baseline 58b41b0
+npm run eval:tasks:claude -- --plugin-dir ../agent-skills-baseline/plugins/shapediver --runs 3
+npm run eval:tasks:claude -- --runs 3 --compare evals/results/claude-tasks-<baseline date>.json
+git worktree remove ../agent-skills-baseline
+```
+
+A result passes only when every requested run finished and each skill reaches at least its
+baseline pass rate. Codex has no judge in its CLI, so task quality runs in Claude only.
+
+Writing a case: a realistic user message as `prompt`, what success looks like as
+`expected_output`, and specific, checkable `assertions`. Start with two or three cases per
+skill, vary style and difficulty, include an edge case, and add a case for every safety rule
+a skill states (credentials, approvals, no account access from build skills).

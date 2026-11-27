@@ -232,7 +232,8 @@ Suggested pull requests: router first, then the three backend skills, then the v
   - no misrouted act/build pair;
   - task-eval pass rates not below the `agent-skills` baseline.
 - **Where they run:** locally on a developer machine, with the developer's own Claude Code, Codex and Antigravity logins, before a pull request that changes skills is merged. The results go into the pull request description. Running them in CI is decided later; it needs model keys in GitHub's secret store and a cost cap.
-- The old API-based runner in `evals/tools/` stays only for quick task-quality checks; it does not test routing, because it pastes the skill text into the prompt.
+- **Task quality:** `npm run eval:tasks:claude` runs the `evals.json` cases through `claude plugin eval`, one judge per case over all its assertions. The `agent-skills` baseline is measured once with `--plugin-dir` on the import commit (58b41b0) and later runs use `--compare` against it (`evals/README.md`). The imported API-based runner (`evals/tools/`) is removed: it pasted skill text into the prompt and no longer ran after the move (review F09). Codex has no judge in its CLI, so task quality runs in Claude only.
+- **Correct route:** a routing case passes only when the expected skill loads, the router loads before it (setup may open directly) and no other ShapeDiver skill loads; failed, aborted or missing runs count as wrong and fail the result (review F06–F08).
 
 ### WP10 · Verify open facts
 
