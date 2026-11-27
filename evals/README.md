@@ -70,6 +70,7 @@ with `--with-rhino`.
 ```bash
 npm run eval:tasks:claude -- --case shapediver-viewer --runs 2
 npm run eval:tasks:claude -- --baseline          # also run every case without the plugin
+npm run eval:tasks:claude -- --model haiku --judge-model sonnet --concurrency 4   # cheap iteration round
 ```
 
 The M0 threshold is "not below the `agent-skills` baseline". Measure that baseline once from

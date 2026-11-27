@@ -40,6 +40,8 @@ Options:
   --compare <file>        an earlier tasks summary; each skill must reach its pass rate there
   --with-rhino            include Grasshopper cases (needs Rhino with Rhino MCP connected)
   --model <model>         model passed to claude
+  --judge-model <model>   model of the judge (claude plugin eval default: haiku)
+  --concurrency <n>       cases run at once, 1-8 (default 1); same cost, shorter run
   --json                  print the JSON summary instead of Markdown
   --keep-temp             keep the temporary workspace
   -h, --help              this help
@@ -82,6 +84,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       compare: { type: "string" },
       "with-rhino": { type: "boolean", default: false },
       model: { type: "string" },
+      "judge-model": { type: "string" },
+      concurrency: { type: "string" },
       json: { type: "boolean", default: false },
       "keep-temp": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
@@ -95,6 +99,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const runs = positive("runs", values.runs, 1, true);
   const maxCost = positive("max-cost-usd", values["max-cost-usd"], 10, false);
+  const concurrency = values.concurrency === undefined ? undefined : positive("concurrency", values.concurrency, 1, true);
+  if (concurrency !== undefined && concurrency > 8) throw new Error(`--concurrency must be 1-8, got ${values.concurrency}`);
   const pluginSource = values["plugin-dir"] === undefined ? join(REPO_ROOT, PLUGIN_DIR) : absolute(values["plugin-dir"]);
   if (!existsSync(join(pluginSource, "skills"))) throw new Error(`no skills/ folder in ${pluginSource}`);
   const compared = values.compare === undefined ? undefined : (readJsonFile(absolute(values.compare)) as TaskSummary);
@@ -117,7 +123,12 @@ export async function main(argv: readonly string[]): Promise<number> {
     const args = ["plugin", "eval", plugin, "--eval-dir", EVAL_DIR, "--ablation", values.baseline ? "with-without" : "none"];
     args.push("--runs", String(runs), "--max-cost-usd", String(maxCost), "--json", reportFile, "--output-dir", outputDir, "--no-publish", "--trust-plugin");
     if (values.model !== undefined) args.push("--model", values.model);
-    console.error(`claude: ${cases.length} task case(s), ${runs} run(s) each, cost cap $${maxCost}`);
+    if (values["judge-model"] !== undefined) args.push("--judge-model", values["judge-model"]);
+    if (concurrency !== undefined) args.push("--concurrency", String(concurrency));
+    console.error(
+      `claude: ${cases.length} task case(s), ${runs} run(s) each, model ${values.model ?? "account default"}, ` +
+        `judge ${values["judge-model"] ?? "haiku"}, cost cap $${maxCost}`,
+    );
     const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "inherit", "inherit"] });
     if (child.error !== undefined) throw new Error(`could not start claude: ${child.error.message}`);
     if (!existsSync(reportFile)) {
