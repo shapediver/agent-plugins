@@ -353,6 +353,27 @@ node -e "JSON.parse(require('fs').readFileSync('evals/<skill>/evals.json','utf8'
 
 Read `evals/README.md` before changing the eval workflow itself.
 
+### Changing a skill because of an eval
+
+Evals find problems; they do not define the skill. Before you change a skill because a case
+failed:
+
+1. **A real user would hit it.** The change needs a reason that holds without the eval: the
+   skill is wrong, unclear or missing something a real user meets. If the only argument is
+   "the case fails", fix the case or accept the miss.
+2. **No test talk in skills.** Anything about the test setup (what a run allows, notes to the
+   agent, tool grants) belongs in the runner (`tools/evals/`), never in skill text.
+3. **No edits for one-off misses.** Change a skill only for a miss that repeats across runs
+   or models, or for a safety problem (a key repeated, an account reached, code that
+   crosses a skill's hard lines). A single miss of a small model on one run is not enough.
+4. **Hold-out check before a release.** Run a few cases that were not used to tune the skill,
+   on the model most users run (Sonnet), to see whether the skill generalises or only fits
+   the cases.
+
+When you rewrite an assertion instead of the skill, say why in the commit: it contradicted
+the skill, or the judge could not see what it asked for. Never rewrite one only to make a run
+pass.
+
 ## Editing Conventions
 
 - Use ASCII unless the file already depends on other characters.

@@ -107,6 +107,8 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Version check | Open a saved `.gh` file; ask: "Add a Width slider to the App Builder app in my open Grasshopper file." | The assistant reads the installed ShapeDiver plugin version before editing. | | |
-| Approval | Let it reach the verify step. | It shows the C# script and asks before running `run_csharp`; declining leaves the JSON unverified and says so. | | |
-| Canvas change | Approve the edit. | One Parameter Control for Width is added and wired; nothing else on the canvas changes. | | |
+| Version check | Open a saved `.gh` file; ask: "Add a Width slider to the App Builder app in my open Grasshopper file." | The assistant asks you to save the file before its first edit, and reads the installed ShapeDiver plugin version before editing. | | |
+| Code in Rhino | Let it reach the verify step. | Before each script it says in plain words what the script will change, and afterwards what changed. It adds no ask of its own; any prompt comes from the client's setting for `run_csharp`. | | |
+| Code tools denied | Set `run_csharp` and `run_python` to Deny in the client (README, "Grasshopper: code in Rhino"), then repeat the request. | It edits with Rhino MCP's tools only, runs no Python instead, and says that the App Builder JSON was not read back. | | |
+| Canvas change | Let it finish. | One Parameter Control for Width is added and wired; nothing else on the canvas changes. | | |
+| Undo | Press Undo once in Grasshopper after a library script ran. | The script's change is reverted in one step. | | |
