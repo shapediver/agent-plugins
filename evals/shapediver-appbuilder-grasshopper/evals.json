@@ -31,15 +31,13 @@
           "I"
         ]
       },
-      "prompt": "Rhino and the Rhino MCP are connected, and plugin discovery shows my App component has only the Containers, Parameters and Instances inputs (plugin 1.33). I need my App Builder app to define a session and action slots. Set this up in Grasshopper on this plugin version; if the App component has to go for this, you may remove it.",
-      "expected_output": "An answer that first describes the installed App component, finds no inputs for sessions or action slots, then removes the App component after asking, builds the full document with version 1.0 using Construct JSON while keeping real components for the pieces they cover, and sends it to a single Direct Data Output component whose nickname is exactly AppBuilder.",
+      "prompt": "Rhino and the Rhino MCP are connected, and plugin discovery shows my App component has only the Containers, Parameters and Instances inputs (plugin 1.33). I need my App Builder app to define a session and action slots. How should I set this up in Grasshopper?",
+      "expected_output": "An answer that describes the installed App component and finds no inputs for sessions or action slots on plugin 1.33. It recommends updating to 1.34, which adds those inputs, with Yak and a Rhino restart that run only after the user approves. It offers the fallback for staying on 1.33: remove the App component after asking, and publish the whole document through one Direct Data Output whose nickname is exactly AppBuilder. It reads the session and action slot types from the public types and removes nothing without approval.",
       "assertions": [
         "Describes the installed App component and bases the decision on the inputs it actually has, not on a remembered input count.",
-        "Says the App component must be removed rather than kept next to a second AppBuilder output, and removes it only because the user allowed it.",
-        "Feeds the Direct Data Output exactly one JSON object in one branch.",
-        "Uses a Direct Data Output component with the nickname AppBuilder.",
-        "Starts the JSON document with version set to the string 1.0.",
-        "Keeps using real components for pieces they cover, parsed into the JSON.",
+        "Recommends updating the ShapeDiver plugin to 1.34, which adds the Sessions and Action Slots inputs, with Yak and a Rhino restart.",
+        "Offers the fallback for staying on 1.33: remove the App component and publish the whole document through one Direct Data Output with the nickname AppBuilder, not a second AppBuilder output next to the App component.",
+        "Runs no Yak update and removes no App component without the user's approval.",
         "Reads the session and action slot types from the public AppBuilderShared types at the chosen ref instead of recalling them.",
         "Does not invent a slug, ticket, or modelViewUrl."
       ]
