@@ -19,15 +19,30 @@ function bump(counter: Map<string, number>, key: string | null): void {
   counter.set(key, (counter.get(key) ?? 0) + 1);
 }
 
-/** Origin and path of a URL, without query string, fragment or user info (they can hold personal data). */
+/** Shown instead of an IP-literal host: session analytics never return IP addresses (main plan, Security; review X14). */
+export const IP_HOST = "[ip address]";
+const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+const IPV6_BRACKETED = /\[[0-9a-f:.]*:[0-9a-f:.]*\]/gi;
+
+/** URL parsing normalizes every IPv4 form to dotted quads and IPv6 to `[...]`. */
+function isIpHost(hostname: string): boolean {
+  return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname) || hostname.startsWith("[");
+}
+
+/**
+ * Origin and path of a URL, without query string, fragment or user info (they can hold
+ * personal data), and with an IP-literal host replaced by IP_HOST.
+ */
 export function stripUrl(value: unknown): string | null {
   if (typeof value !== "string" || value === "") return null;
   try {
     const url = new URL(value);
     if (url.protocol !== "http:" && url.protocol !== "https:") return url.protocol;
-    return `${url.origin}${url.pathname}`.slice(0, 200);
+    const host = isIpHost(url.hostname) ? `${IP_HOST}${url.port === "" ? "" : `:${url.port}`}` : url.host;
+    return `${url.protocol}//${host}${url.pathname}`.slice(0, 200);
   } catch {
-    return value.split(/[?#]/)[0]?.slice(0, 200) ?? null;
+    const head = value.split(/[?#]/)[0] ?? "";
+    return head.replace(IPV6_BRACKETED, IP_HOST).replace(IPV4, IP_HOST).slice(0, 200);
   }
 }
 

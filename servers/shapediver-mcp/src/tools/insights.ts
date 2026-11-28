@@ -149,11 +149,50 @@ export async function checkExportPath(ctx: ServerContext, path: string): Promise
   return resolved;
 }
 
+/**
+ * Fields of a computation log record that the export keeps (the documented record fields in
+ * shapediver-geometry-backend/references/analytics.md). Anything else is dropped, and every
+ * kept value passes the field-aware redactor, so a credential in `params` or `msg` never
+ * reaches the file (review X04).
+ */
+export const LOG_RECORD_FIELDS: ReadonlySet<string> = new Set([
+  "id",
+  "compute_request_id",
+  "timestamp_str",
+  "timestamp",
+  "timestamp_req",
+  "timestamp_req_iso",
+  "timestamp_resp",
+  "timestamp_fin",
+  "exports",
+  "outputs",
+  "params",
+  "status",
+  "msg",
+  "limit",
+  "credits",
+  "sessionId",
+  "chargeUserId",
+  "chargeOrgId",
+  "stats",
+]);
+
+/** One record as written to the export file: allowlisted fields, redacted. */
+export function sanitizeLogRecord(record: BackendRecord, redactor: ServerContext["redactor"]): { record: Record<string, unknown>; dropped: string[] } {
+  const kept: Record<string, unknown> = {};
+  const dropped: string[] = [];
+  for (const [key, value] of Object.entries(record)) {
+    if (LOG_RECORD_FIELDS.has(key)) kept[key] = value;
+    else dropped.push(key);
+  }
+  return { record: redactor.redactDeep(kept), dropped };
+}
+
 export const exportComputationLog = defineTool({
   name: "export_computation_log",
   title: "Export computation log",
   description:
-    "Writes the raw computation log records of one of the user's models for a period to a new local JSON Lines file for deeper analysis (logs can be hundreds of MB). " +
+    "Writes the computation log records (documented fields, credentials redacted) of one of the user's models for a period to a new local JSON Lines file for deeper analysis (logs can be hundreds of MB). " +
     "Only after the user approved the file write: set confirm to true. The path must be inside the user's home folder or the working directory; existing files are never overwritten. " +
     `${PERIOD_NOTE} ${SKILL}`,
   input: {
@@ -175,9 +214,17 @@ export const exportComputationLog = defineTool({
       let bytes = 0;
       let first: string | null = null;
       let last: string | null = null;
+      const droppedFields = new Set<string>();
       try {
         const read = await client.computations(String(m["guid"]), period, { type: "*", status: "*" }, Number.MAX_SAFE_INTEGER, async (page: BackendRecord[]) => {
-          const chunk = page.map((r) => JSON.stringify(r)).join("\n") + "\n";
+          const chunk =
+            page
+              .map((r) => {
+                const clean = sanitizeLogRecord(r, ctx.redactor);
+                for (const f of clean.dropped) droppedFields.add(f);
+                return JSON.stringify(clean.record);
+              })
+              .join("\n") + "\n";
           bytes += Buffer.byteLength(chunk);
           await file.write(chunk);
           for (const r of page) {
@@ -192,7 +239,9 @@ export const exportComputationLog = defineTool({
             path,
             records: read.read,
             bytes,
-            format: "JSON Lines, one raw computation log record per line; 17-digit timestamps are kept as strings",
+            format:
+              "JSON Lines, one computation log record per line with the documented record fields only; credentials in any field are replaced by [redacted]; 17-digit timestamps are kept as strings",
+            dropped_fields: [...droppedFields].sort().slice(0, 50),
             coverage: { first, last },
             dropped_outside_period: read.dropped_outside_period,
           },
@@ -420,7 +469,7 @@ export const listNotifications = defineTool({
             read: n["read"],
             description: text(n["description"]),
             model: Object.keys(model).length > 0 ? { id: model["id"], slug: model["slug"], title: text(model["title"], 200) } : null,
-            href: typeof n["href"] === "string" ? n["href"].slice(0, 300) : null,
+            href: typeof n["href"] === "string" ? text(n["href"], 300) : null,
           };
         });
       return { data: { notifications: capList(list, 50), complete } };

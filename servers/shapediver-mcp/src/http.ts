@@ -3,7 +3,7 @@
 // credential is only attached when the URL's origin is the origin the
 // credential belongs to (credential boundaries).
 
-import { TIMEOUTS, USER_AGENT } from "./config.ts";
+import { LIMITS, TIMEOUTS, USER_AGENT } from "./config.ts";
 import { assertAllowedEndpoint, assertAllowedUrl, EgressError } from "./egress.ts";
 import type { EgressPolicy, Service } from "./egress.ts";
 import type { Redactor } from "./redact.ts";
@@ -78,9 +78,36 @@ export function errorDetail(body: unknown): string {
         .join(" - ");
     }
     if (typeof b["message"] === "string") return b["message"];
-    return JSON.stringify(body).slice(0, 300);
+    return JSON.stringify(body);
   }
-  return typeof body === "string" ? body.slice(0, 300) : "";
+  return typeof body === "string" ? body : "";
+}
+
+/** Longest error detail kept, cut only after redaction (review X02). */
+const MAX_ERROR_DETAIL = 300;
+
+/** Reads a response body as text, refusing bodies over `max` bytes (review X05). */
+export async function readLimited(response: Response, max: number): Promise<string> {
+  const declared = Number(response.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > max) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new RangeError(`response of ${declared} bytes exceeds the ${max}-byte limit`);
+  }
+  if (response.body === null) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      throw new RangeError(`response exceeds the ${max}-byte limit`);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 export function encodeQuery(query: Readonly<Record<string, QueryValue>> | undefined): string {
@@ -168,7 +195,12 @@ export class HttpClient {
         await this.#sleep(500 * 2 ** attempt);
         continue;
       }
-      const text = await response.text();
+      let text: string;
+      try {
+        text = await readLimited(response, LIMITS.maxResponseBytes);
+      } catch (error) {
+        throw new ApiError(response.status, method, path, this.#redactor.redact(errorMessage(error)));
+      }
       let parsed: unknown = {};
       if (text.trim() !== "") {
         try {
@@ -178,7 +210,7 @@ export class HttpClient {
         }
       }
       if (!response.ok) {
-        throw new ApiError(response.status, method, path, this.#redactor.redact(errorDetail(parsed)));
+        throw new ApiError(response.status, method, path, this.#redactor.redact(errorDetail(parsed)).slice(0, MAX_ERROR_DETAIL));
       }
       return parsed as T;
     }

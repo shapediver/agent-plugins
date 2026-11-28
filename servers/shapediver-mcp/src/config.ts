@@ -42,6 +42,14 @@ export const LIMITS = {
   maxSessions: 50_000,
   /** Most models one analysis call may cover. */
   maxModels: 10,
+  /** Most fields kept per object in a tool result (review X05). */
+  maxKeys: 200,
+  /** Deepest nesting kept in a tool result; deeper values are replaced by a marker. */
+  maxDepth: 12,
+  /** Largest serialized tool result; a larger one is replaced by a structured summary. */
+  maxResultBytes: 256 * 1024,
+  /** Largest HTTP response body read from any API (a computation log page is far smaller). */
+  maxResponseBytes: 32 * 1024 * 1024,
 } as const;
 
 /** Network timeouts in milliseconds. */

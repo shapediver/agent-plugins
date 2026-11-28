@@ -73,7 +73,10 @@ export function errorOutcome(error: unknown): ToolOutcome {
   return { isError: true, data: { error: { kind: "internal", message: errorMessage(error) } } };
 }
 
-/** Cuts user-authored text (names, descriptions, messages) and marks the cut. */
+/**
+ * Cuts user-authored text (names, descriptions, messages) and marks the cut. The marker
+ * lets the redactor remove the start of a registered secret that the cut split (X02).
+ */
 export function text(value: unknown, max: number = LIMITS.maxText): string | null {
   if (value === undefined || value === null) return null;
   const s = typeof value === "string" ? value : JSON.stringify(value);
@@ -85,33 +88,58 @@ export function capList<T>(items: readonly T[], max: number): { items: T[]; tota
   return { items: items.slice(0, max), total: items.length, truncated: items.length > max };
 }
 
-/** Deep size limit: long strings are cut, long arrays sliced; returns the paths that were cut. */
+/**
+ * Deep size limit: long strings are cut, long arrays sliced, objects capped at
+ * LIMITS.maxKeys fields and LIMITS.maxDepth levels; returns the paths that were cut.
+ */
 export function limitDeep(value: unknown, path = "$", cut: string[] = []): { value: unknown; cut: string[] } {
-  const visit = (v: unknown, p: string): unknown => {
+  const visit = (v: unknown, p: string, depth: number): unknown => {
     if (typeof v === "string") {
       if (v.length <= LIMITS.maxString) return v;
       cut.push(p);
       return `${v.slice(0, LIMITS.maxString)}…[truncated ${v.length - LIMITS.maxString} chars]`;
     }
+    if (v !== null && typeof v === "object" && depth >= LIMITS.maxDepth) {
+      cut.push(`${p} (depth)`);
+      return "…[truncated: nested too deep]";
+    }
     if (Array.isArray(v)) {
       if (v.length > LIMITS.maxArray) cut.push(`${p}[${LIMITS.maxArray}:${v.length}]`);
-      return v.slice(0, LIMITS.maxArray).map((x, i) => visit(x, `${p}[${i}]`));
+      return v.slice(0, LIMITS.maxArray).map((x, i) => visit(x, `${p}[${i}]`, depth + 1));
     }
     if (v !== null && typeof v === "object") {
+      const entries = Object.entries(v).filter(([, x]) => x !== undefined);
+      if (entries.length > LIMITS.maxKeys) cut.push(`${p}{${LIMITS.maxKeys}:${entries.length} fields}`);
       const out: Record<string, unknown> = {};
-      for (const [k, x] of Object.entries(v)) if (x !== undefined) out[k] = visit(x, `${p}.${k}`);
+      for (const [k, x] of entries.slice(0, LIMITS.maxKeys)) out[k] = visit(x, `${p}.${k}`, depth + 1);
       return out;
     }
     return v;
   };
-  return { value: visit(value, path), cut };
+  return { value: visit(value, path, 0), cut };
 }
 
-/** Final pass for every tool result: limit, redact, and render as text plus structured content. */
+/**
+ * Final pass for every tool result: redact first (so no cut can split a secret, review X02),
+ * then limit, then enforce the total size budget (review X05), and render as text plus
+ * structured content.
+ */
 export function toCallToolResult(outcome: ToolOutcome, redactor: Redactor): CallToolResult {
-  const limited = limitDeep(outcome.data);
-  const data = redactor.redactDeep(limited.value) as Json;
-  if (limited.cut.length > 0) data["_truncated"] = limited.cut.slice(0, 20);
+  const redacted = redactor.redactDeep(outcome.data);
+  const limited = limitDeep(redacted);
+  let data = limited.value as Json;
+  // Paths are built from already-redacted keys; redact again in case a cut produced a match.
+  if (limited.cut.length > 0) data["_truncated"] = limited.cut.slice(0, 20).map((p) => redactor.redact(p));
+  const bytes = Buffer.byteLength(JSON.stringify(data));
+  if (bytes > LIMITS.maxResultBytes) {
+    data = {
+      result_too_large: true,
+      bytes,
+      limit_bytes: LIMITS.maxResultBytes,
+      top_level_fields: Object.keys(data).slice(0, 50).map((k) => redactor.redact(k)),
+      hint: "Narrow the request: fewer models, a shorter period or a smaller limit.",
+    };
+  }
   return {
     content: [{ type: "text", text: JSON.stringify(data) }],
     structuredContent: data,

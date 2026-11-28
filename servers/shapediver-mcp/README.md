@@ -18,7 +18,10 @@ Where the security rules live:
 | Allowed hosts (`*.shapediver.com`, the platform URL, `127.0.0.1` ports), read-only endpoint allowlists, token scopes | `src/egress.ts` |
 | Platform URL only on ShapeDiver hosts | `src/egress.ts` (`policyFor`) |
 | Tokens only sent to the origin they belong to; no redirects | `src/http.ts` |
-| Redaction of keys, tokens, tickets and `Authorization` headers | `src/redact.ts`, `src/results.ts` |
+| Redaction of keys, tokens, tickets and `Authorization` headers: registered secrets, patterns and credential field names, always before any cut | `src/redact.ts`, `src/results.ts` |
+| Result limits: string length, array length, 200 fields per object, depth 12, 256 KiB per result; API responses up to 32 MiB | `src/config.ts` (`LIMITS`), `src/results.ts`, `src/http.ts` (`readLimited`) |
+| `export_computation_log` writes only the documented record fields, redacted | `src/tools/insights.ts` (`sanitizeLogRecord`) |
+| Session origins and referrers: no query, fragment, user info or IP-literal host | `src/analysis/sessions.ts` (`stripUrl`) |
 | Own models only (user or organization) | `PlatformClient.ownModel` in `src/platform.ts` |
 | Size-limited, structured results | `src/results.ts` |
 | Local compute: discovery, one request per document, ticket never returned | `src/local/` |
