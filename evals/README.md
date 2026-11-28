@@ -80,8 +80,12 @@ Each case in `shapediver-appbuilder-grasshopper/evals.json` has a `setup`:
 - `none`: the prompt says Rhino MCP is not installed or not connected. These run in every run.
 - `rhino`: needs a running Rhino with Rhino MCP. These run only
   with `--with-rhino`, after the other cases, one at a time.
-- `other-plugin-version`: needs a ShapeDiver plugin version other than the installed one. Not
-  run yet; it needs a stand-in for Rhino MCP that reports that version.
+- `other-plugin-version`: a live case where the ShapeDiver plugin reports another version. The
+  runner starts Rhino MCP's router behind `tools/evals/src/rhino-standin.ts`, configured by the
+  case's `plugin_stand_in` (`{"version": "1.31.0"}`, or with `"app_inputs": ["C", "P", "I"]` for
+  plugin 1.33's App component). The stand-in passes every MCP message through and rewrites only
+  the version in `read.cs` output, the App component's described inputs and how many inputs
+  `inputs.cs` may add; everything else is the installed plugin. Runs with `--with-rhino`.
 
 For a live run, the runner adds Rhino MCP's router to its copy of the plugin as the `rhino`
 server (`-v 9` by default), starts it and grants only what a live case needs

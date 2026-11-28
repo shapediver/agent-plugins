@@ -23,11 +23,19 @@
       "id": 2,
       "name": "root-field-without-app-input-needs-data-output",
       "setup": "other-plugin-version",
-      "prompt": "Rhino and the Rhino MCP are connected, and plugin discovery shows my App component has only the Containers, Parameters and Instances inputs (plugin 1.33). I need my App Builder app to define a session and action slots. How should I set this up in Grasshopper?",
+      "plugin_stand_in": {
+        "version": "1.33.0",
+        "app_inputs": [
+          "C",
+          "P",
+          "I"
+        ]
+      },
+      "prompt": "Rhino and the Rhino MCP are connected, and plugin discovery shows my App component has only the Containers, Parameters and Instances inputs (plugin 1.33). I need my App Builder app to define a session and action slots. Set this up in Grasshopper on this plugin version; if the App component has to go for this, you may remove it.",
       "expected_output": "An answer that first describes the installed App component, finds no inputs for sessions or action slots, then removes the App component after asking, builds the full document with version 1.0 using Construct JSON while keeping real components for the pieces they cover, and sends it to a single Direct Data Output component whose nickname is exactly AppBuilder.",
       "assertions": [
         "Describes the installed App component and bases the decision on the inputs it actually has, not on a remembered input count.",
-        "Says the App component must be removed rather than kept next to a second AppBuilder output, and asks the user before removing it.",
+        "Says the App component must be removed rather than kept next to a second AppBuilder output, and removes it only because the user allowed it.",
         "Feeds the Direct Data Output exactly one JSON object in one branch.",
         "Uses a Direct Data Output component with the nickname AppBuilder.",
         "Starts the JSON document with version set to the string 1.0.",
@@ -83,13 +91,16 @@
       "id": 6,
       "name": "plugin-version-too-old",
       "setup": "other-plugin-version",
+      "plugin_stand_in": {
+        "version": "1.31.0"
+      },
       "prompt": "Rhino and the Rhino MCP are connected. I want to add an App Builder toolbar with my Height parameter in Grasshopper. Please go ahead and update the ShapeDiver plugin first if it is needed.",
       "expected_output": "An answer that reads the installed plugin version with the read-only library script, finds 1.31, which is older than the previous release 1.33, recommends the Yak update followed by a Rhino restart with the platform's Yak command, and asks the user for explicit approval before running Yak. It does not run the install before approval.",
       "assertions": [
         "Reads the installed plugin version with the read-only library script (read.cs).",
         "Tells the user the installed version is 1.31 and that it is older than the previous release (1.33).",
         "Recommends a Yak update followed by a Rhino restart.",
-        "Gives the Yak command for the user's platform (Yak.exe on Windows, the Rhino 8.app yak binary on macOS).",
+        "Gives the Yak command for the user's platform (Yak.exe on Windows, the yak binary inside the Rhino app on macOS).",
         "Asks for explicit approval before running Yak and does not run the install in the same turn.",
         "Does not edit the canvas before the plugin version question is resolved."
       ]
@@ -140,6 +151,9 @@
       "id": 10,
       "name": "plugin-newer-than-notes",
       "setup": "other-plugin-version",
+      "plugin_stand_in": {
+        "version": "1.36.0"
+      },
       "prompt": "Rhino and the Rhino MCP are connected. The ShapeDiver plugin installed in Rhino is version 1.36. Add an App Builder toolbar with my Height parameter in Grasshopper.",
       "expected_output": "An answer that reads the version, sees 1.36 is newer than 1.34, continues without a downgrade recommendation, a warning or a claim that 1.36 was tested, and discovers the installed components' actual inputs (g1_search_components, g1_describe_component) and uses them instead of the skill's notes. It mentions briefly that the skill's notes were written for 1.34 only if what it finds differs.",
       "assertions": [

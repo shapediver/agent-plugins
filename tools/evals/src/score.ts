@@ -4,7 +4,7 @@
 //   - no errored or missing run: a run that failed or never reported counts as wrong and
 //     makes the whole result FAIL, so instability cannot hide behind the finished runs.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describeExpectation, type Expectation, type RoutingCase } from "./cases.ts";
 
@@ -180,10 +180,17 @@ export function today(now = new Date()): string {
 }
 
 /** Writes evals/results/<client>-<date>.json below `root`; returns the path. */
+/** A path that does not exist yet: `<base><ext>`, else `<base>-2<ext>`, `<base>-3<ext>`, ... */
+export function freePath(base: string, ext = ""): string {
+  if (!existsSync(`${base}${ext}`)) return `${base}${ext}`;
+  for (let n = 2; ; n++) if (!existsSync(`${base}-${n}${ext}`)) return `${base}-${n}${ext}`;
+}
+
 export function writeSummary(root: string, summary: Summary): string {
   const dir = join(root, "evals", "results");
   mkdirSync(dir, { recursive: true });
-  const file = join(dir, `${summary.client}-${summary.date}.json`);
+  // A second run on the same day gets its own file instead of overwriting the first.
+  const file = freePath(join(dir, `${summary.client}-${summary.date}`), ".json");
   writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
   return file;
 }

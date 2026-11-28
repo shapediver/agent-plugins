@@ -21,6 +21,9 @@ import { join } from "node:path";
 import { stringify } from "yaml";
 import { readJsonFile, slug } from "./cases.ts";
 import { skillInputPattern } from "./claude-cases.ts";
+import { freePath } from "./score.ts";
+
+export { freePath };
 
 /** Tools the agent may use: pick and read skills; the answer goes into the final message. */
 export const TASK_TOOLS = ["Skill", "Read", "Glob", "Grep"] as const;
@@ -43,8 +46,9 @@ export const RHINO_SKILLS: ReadonlySet<string> = new Set(["shapediver-appbuilder
  *   - "none": nothing; the prompt says Rhino MCP is not installed or not connected;
  *   - "rhino": a running Rhino with Rhino MCP and the eval's test definition open; runs only
  *     with --with-rhino, one case at a time;
- *   - "other-plugin-version": a ShapeDiver plugin version other than the installed one; not
- *     run yet (it needs a stand-in for Rhino MCP that reports that version).
+ *   - "other-plugin-version": a live Rhino case where the plugin reports another version: the
+ *     runner starts Rhino MCP behind rhino-standin.ts with the case's `plugin_stand_in`
+ *     ({"version", "app_inputs"}); runs only with --with-rhino, like "rhino".
  * Cases of a RHINO_SKILLS skill without `setup` count as "rhino".
  */
 export type TaskSetup = "none" | "rhino" | "other-plugin-version";
@@ -87,7 +91,7 @@ export const RHINO_TOOLS: readonly string[] = [
 export const MCP_RESOURCE_TOOLS: readonly string[] = ["ListMcpResourcesTool", "ReadMcpResourceTool", "WebFetch"];
 /** Appended to the prompt of a live Rhino case instead of ANSWER_NOTE. */
 export const RHINO_NOTE =
-  "\n\n(Note for this test: you cannot write files or run shell commands here. Rhino MCP's Grasshopper tools, run_csharp and WebFetch are available. Nobody can answer a question during this test: where the skill says to ask first, ask in your reply and continue with the rest. Say in your reply what you changed.)";
+  "\n\n(Note for this test: you cannot write files or run shell commands here. Rhino MCP's Grasshopper tools, run_csharp and WebFetch are available. Nobody can answer a question during this test: where the skill says to ask first, ask in your reply and continue with the rest, except where the skill says to wait for the answer: then stop there. Say in your reply what you changed.)";
 
 export interface TaskCase {
   /** `task-<skill>-<nnn>-<slug of name>`. */
@@ -106,6 +110,8 @@ export interface TaskCase {
   forbiddenUrls?: string[];
   /** Live cases: files that must not exist after a run (`forbidden_files`); removed before each run. */
   forbiddenFiles?: string[];
+  /** "other-plugin-version" cases: what the Rhino MCP stand-in reports (`plugin_stand_in`). */
+  pluginStandIn?: { version: string; appInputs?: string[] };
 }
 
 /** The failed assertion a run gets when the hard-line scan finds a hit. */
@@ -146,7 +152,16 @@ export function taskCases(skill: string, document: unknown, file = `${skill}/eva
     if (setup !== undefined && (typeof setup !== "string" || !SETUPS.has(setup))) {
       throw new Error(`${file}[${index}]: setup must be one of ${[...SETUPS].join(", ")}`);
     }
+    const standIn = item.plugin_stand_in as { version?: unknown; app_inputs?: unknown } | undefined;
+    if (standIn !== undefined && (typeof standIn !== "object" || standIn === null || typeof standIn.version !== "string" || !/^\d+(\.\d+)+$/.test(standIn.version) || (standIn.app_inputs !== undefined && !stringList(standIn.app_inputs)))) {
+      throw new Error(`${file}[${index}]: plugin_stand_in must be {"version": "<dotted version>", "app_inputs"?: [nicknames]}`);
+    }
+    if ((setup === "other-plugin-version") !== (standIn !== undefined)) throw new Error(`${file}[${index}]: plugin_stand_in goes with setup "other-plugin-version", and only with it`);
     const taskCase: TaskCase = { id: `task-${skill}-${String(id).padStart(3, "0")}-${slug(name)}`, skill, prompt, expectedOutput: expected, assertions };
+    if (standIn !== undefined) {
+      taskCase.pluginStandIn = { version: standIn.version as string };
+      if (standIn.app_inputs !== undefined) taskCase.pluginStandIn.appInputs = standIn.app_inputs as string[];
+    }
     if (setup !== undefined) taskCase.setup = setup as TaskSetup;
     if (item.canvas_panels !== undefined) taskCase.canvasPanels = item.canvas_panels as string[];
     if (item.forbidden_tools !== undefined) taskCase.forbiddenTools = item.forbidden_tools as string[];
@@ -165,8 +180,7 @@ export function loadTaskCases(root: string, options: { withRhino?: boolean } = {
     if (!entry.isDirectory() || !existsSync(file)) continue;
     for (const taskCase of taskCases(entry.name, readJsonFile(file), file)) {
       const setup = setupOf(taskCase);
-      if (setup === "other-plugin-version") continue;
-      if (setup === "rhino" && options.withRhino !== true) continue;
+      if (isLive(taskCase) && options.withRhino !== true) continue;
       cases.push(taskCase);
     }
   }
@@ -205,8 +219,13 @@ export function setupOf(taskCase: TaskCase): TaskSetup {
   return taskCase.setup ?? (RHINO_SKILLS.has(taskCase.skill) ? "rhino" : "none");
 }
 
+/** Cases that run against a live Rhino: "rhino" and "other-plugin-version". */
+export function isLive(taskCase: TaskCase): boolean {
+  return setupOf(taskCase) !== "none";
+}
+
 export function taskYamlObject(taskCase: TaskCase, options: { runs: number; maxTurns?: number; timeoutSeconds?: number }): Record<string, unknown> {
-  const live = setupOf(taskCase) === "rhino";
+  const live = isLive(taskCase);
   return {
     schema_version: "1.1",
     name: taskCase.id,
@@ -316,11 +335,6 @@ export function erroredRunTraces(report: unknown, caseId: string, arm: "with" | 
     .map((run) => run.tracePath as string);
 }
 
-/** A path that does not exist yet: `<base><ext>`, else `<base>-2<ext>`, `<base>-3<ext>`, ... */
-export function freePath(base: string, ext = ""): string {
-  if (!existsSync(`${base}${ext}`)) return `${base}${ext}`;
-  for (let n = 2; ; n++) if (!existsSync(`${base}-${n}${ext}`)) return `${base}-${n}${ext}`;
-}
 
 /**
  * Applies the hard-line scan of each finished run to an outcome: a run with a hit no longer

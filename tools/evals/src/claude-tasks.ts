@@ -49,7 +49,7 @@ import {
   MCP_RESOURCE_TOOLS,
   RHINO_SERVER,
   RHINO_TOOLS,
-  setupOf,
+  isLive,
   type TaskCase,
   type TaskOutcome,
   type TaskSummary,
@@ -183,7 +183,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
 
-  const live = cases.filter((taskCase) => setupOf(taskCase) === "rhino");
+  const live = cases.filter((taskCase) => isLive(taskCase));
   let rhino: RhinoServer | undefined;
   if (live.length > 0) {
     const version = String(positive("rhino-version", values["rhino-version"], 9, true));
@@ -207,7 +207,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
   }
   const units: { cases: TaskCase[]; live: boolean; run?: number }[] = [];
-  const offline = cases.filter((taskCase) => setupOf(taskCase) !== "rhino");
+  const offline = cases.filter((taskCase) => !isLive(taskCase));
   for (let start = 0; start < offline.length; start += batchSize) units.push({ cases: offline.slice(start, start + batchSize), live: false });
   // One unit per run of a live case, so that each run starts from a fresh test definition.
   for (const taskCase of live) for (let run = 1; run <= runs; run++) units.push({ cases: [taskCase], live: true, run });
@@ -268,7 +268,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       keepTemp: values["keep-temp"],
     };
     if (unit.live && rhino !== undefined) {
-      batchOptions.rhino = rhino;
+      batchOptions.rhino = rhinoFor(unit.cases[0], rhino);
       batchOptions.library = library;
       if (values["keep-traces"]) batchOptions.traceCopy = join(canvasDir, `${caseId}-run${unit.run ?? 1}.trace.jsonl`);
     }
@@ -438,6 +438,14 @@ function runBatch(
   } finally {
     removeTempDir(temp, options.keepTemp);
   }
+}
+
+/** The Rhino MCP server for a live case: the router itself, or the router behind the plugin-version stand-in. */
+export function rhinoFor(taskCase: TaskCase | undefined, router: RhinoServer): RhinoServer {
+  const standIn = taskCase?.pluginStandIn;
+  if (standIn === undefined) return router;
+  const own = ["--version", standIn.version, ...(standIn.appInputs === undefined ? [] : ["--app-inputs", standIn.appInputs.join(",")])];
+  return { command: process.execPath, args: [join(REPO_ROOT, "tools", "evals", "src", "rhino-standin.ts"), ...own, "--", router.command, ...router.args] };
 }
 
 /** The environment without SHAPEDIVER_* variables, so no eval run can read a ShapeDiver key. */

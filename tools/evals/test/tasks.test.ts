@@ -76,7 +76,7 @@ test("'Opens the ... skill' assertions are graded on the Skill tool, not by a ju
   assert.ok(new RegExp(String(graders[0]?.input_match)).test('{"skill":"shapediver:shapediver-viewer"}'));
 });
 
-test("the repository's task cases load; live Rhino cases only on request, other plugin versions not yet", () => {
+test("the repository's task cases load; live Rhino cases, other plugin versions included, only on request", () => {
   const grasshopper = (cases: readonly { skill: string; id: string }[]) =>
     cases.filter((taskCase) => taskCase.skill === "shapediver-appbuilder-grasshopper").map((taskCase) => taskCase.id.slice(-40));
   const cases = loadTaskCases(REPO);
@@ -85,7 +85,17 @@ test("the repository's task cases load; live Rhino cases only on request, other 
   assert.ok(loadTaskCases(REPO).filter((taskCase) => taskCase.skill === "shapediver-appbuilder-grasshopper").every((taskCase) => setupOf(taskCase) === "none"));
   const live = loadTaskCases(REPO, { withRhino: true }).filter((taskCase) => taskCase.skill === "shapediver-appbuilder-grasshopper");
   assert.ok(live.some((taskCase) => setupOf(taskCase) === "rhino"));
-  assert.ok(live.every((taskCase) => setupOf(taskCase) !== "other-plugin-version"));
+  const standIns = live.filter((taskCase) => setupOf(taskCase) === "other-plugin-version");
+  assert.deepEqual(standIns.map((taskCase) => taskCase.pluginStandIn?.version), ["1.33.0", "1.31.0", "1.36.0"]);
+  assert.deepEqual(standIns[0]?.pluginStandIn?.appInputs, ["C", "P", "I"]);
+  assert.throws(
+    () => taskCases("s", { evals: [{ id: 1, name: "n", prompt: "p", expected_output: "e", assertions: ["a"], setup: "other-plugin-version" }] }),
+    /plugin_stand_in goes with setup/,
+  );
+  assert.throws(
+    () => taskCases("s", { evals: [{ id: 1, name: "n", prompt: "p", expected_output: "e", assertions: ["a"], setup: "other-plugin-version", plugin_stand_in: { version: "new" } }] }),
+    /plugin_stand_in must be/,
+  );
   assert.ok(grasshopper(cases).length < grasshopper(live).length);
 });
 
