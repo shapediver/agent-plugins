@@ -20,7 +20,7 @@ npm run eval:claude                                  # all cases, Claude Code
 npm run eval:codex -- --case embed --limit 1         # one case, Codex CLI
 npm run eval:codex -- --provider openrouter          # Codex CLI with an OpenRouter key instead of a login
 npm run eval:claude -- --source routing --max-cost-usd 2
-npm run eval:antigravity                             # stub: manual check for now
+npm run eval:antigravity                             # your own agy login; installs the plugin for the run
 ```
 
 | Option | Meaning |
@@ -50,7 +50,7 @@ Per client:
   # OPENROUTER_API_KEY="op://<vault>/<item>/<field>"
   op run --env-file=openrouter.env -- npm run eval:codex -- --provider openrouter
   ```
-- **Antigravity** (`tools/evals/src/antigravity.ts`): a stub until a non-interactive `agy` run is verified. Use the manual routing check in [docs/testing/m0-install-matrix.md](../docs/testing/m0-install-matrix.md).
+- **Antigravity** (`tools/evals/src/antigravity.ts`): runs each case with `agy --output-format stream-json --mode plan --print=<query>` in an empty folder and counts a skill as used when agy finishes a `read_file` of its SKILL.md (`antigravity-events.ts`, fixture from agy 1.5.17). agy keeps its login in the keychain and has no setting for another config folder, so the runner uses your own agy: it refuses to start when a plugin named `shapediver` is already installed, installs the plugin from this checkout, and uninstalls it at the end, also after a failure. Each run is a conversation in your agy history. Cost is estimated from tokens at the Codex runner's assumed prices; a Google AI plan is billed by plan.
 
 ## Thresholds and results
 

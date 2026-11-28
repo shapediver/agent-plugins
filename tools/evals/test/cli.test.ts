@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { main as antigravity, MESSAGE } from "../src/antigravity.ts";
+import { installedPlugins, main as antigravity } from "../src/antigravity.ts";
 import { parseRunOptions } from "../src/cli-common.ts";
 
 test("run options have the documented defaults", () => {
@@ -23,15 +23,17 @@ test("run options parse values and reject bad ones", () => {
   assert.throws(() => parseRunOptions(["--concurrency", "9"]), /1-8/);
 });
 
-test("the Antigravity runner is a stub pointing at the manual check", () => {
-  const errors: string[] = [];
-  const original = console.error;
-  console.error = (...args: unknown[]) => void errors.push(args.join(" "));
+test("the Antigravity runner prints help and reads agy's plugin list", async () => {
+  const lines: string[] = [];
+  const original = console.log;
+  console.log = (...args: unknown[]) => void lines.push(args.join(" "));
   try {
-    assert.equal(antigravity(), 1);
+    assert.equal(await antigravity(["--help"]), 0);
   } finally {
-    console.error = original;
+    console.log = original;
   }
-  assert.deepEqual(errors, [MESSAGE]);
-  assert.equal(MESSAGE, "agy not installed; run the manual routing check in docs/testing/m0-install-matrix.md");
+  assert.match(lines.join("\n"), /eval:antigravity/);
+  assert.deepEqual(installedPlugins('[{"name":"shapediver","enabled":true},{"name":"other"}]'), ["shapediver", "other"]);
+  assert.deepEqual(installedPlugins("[]"), []);
+  assert.deepEqual(installedPlugins("not json"), []);
 });

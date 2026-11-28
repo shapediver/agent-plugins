@@ -2,8 +2,9 @@
 // and the marketplace. Claude Code is required; `agy` and `grok` run only when
 // installed and are reported as skipped otherwise, unless named with
 // `--require agy,grok` (release checks): then a missing CLI fails the run.
-// Antigravity's `--json` report is read as well: any warning fails the run
-// (WP4: no unapproved warning, such as the multi-tool-repository one).
+// Antigravity's `--json` report is read as well: any finding fails the run
+// except the approved ones in ANTIGRAVITY_APPROVED (WP4: no unapproved warning).
+// `--strict` is not used, because it also fails on the approved precedence warning.
 
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -22,10 +23,19 @@ interface ClientRun {
 }
 
 /**
- * Warnings in `agy plugin validate --json` output. The exact report shape is to verify
- * against a real `agy` (not installed where this was written): this accepts a top-level
- * `warnings` array, or `diagnostics`/`issues` entries with a `severity` or `level` of
- * "warning", and treats unreadable output as a problem rather than a pass.
+ * Findings that are part of the design. Our package has a root `plugin.json` for the
+ * Agent Plugins clients and `.antigravity-plugin/plugin.json` for Antigravity; agy 1.5.17
+ * reads the second and reports the first as ignored (main plan, package layer).
+ */
+export const ANTIGRAVITY_APPROVED: readonly { file: string; message: RegExp }[] = [
+  { file: "plugin.json", message: /^ignored: \.antigravity-plugin\/plugin\.json takes precedence$/ },
+];
+
+/**
+ * Unapproved findings in `agy plugin validate --json` output. agy 1.5.17 prints
+ * `{"manifest", "components", "findings": [{"severity", "file", "message"}]}`; a top-level
+ * `warnings` array and `diagnostics`/`issues` entries are read too. Unreadable output is a
+ * problem rather than a pass.
  */
 export function antigravityWarnings(stdout: string): string[] {
   let report: unknown;
@@ -38,17 +48,21 @@ export function antigravityWarnings(stdout: string): string[] {
   const root = report as Record<string, unknown>;
   const found: string[] = [];
   const text = (item: unknown): string => (typeof item === "string" ? item : JSON.stringify(item));
-  if (Array.isArray(root.warnings)) found.push(...root.warnings.map(text));
-  for (const key of ["diagnostics", "issues"]) {
+  if (Array.isArray(root.warnings)) found.push(...root.warnings.map((item) => `warning: ${text(item)}`));
+  for (const key of ["findings", "diagnostics", "issues"]) {
     const list = root[key];
     if (!Array.isArray(list)) continue;
     for (const item of list) {
       const entry = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
       const level = String(entry.severity ?? entry.level ?? "").toLowerCase();
-      if (level === "warning" || level === "warn") found.push(text(entry.message ?? item));
+      if (level !== "warning" && level !== "warn" && level !== "error") continue;
+      const message = text(entry.message ?? item);
+      const file = typeof entry.file === "string" ? entry.file : "";
+      if (ANTIGRAVITY_APPROVED.some((approved) => approved.file === file && approved.message.test(message))) continue;
+      found.push(`${level === "error" ? "error" : "warning"}: ${file === "" ? "" : `${file}: `}${message}`);
     }
   }
-  return found.map((warning) => `warning: ${warning}`);
+  return found;
 }
 
 export function clientRuns(root: string): ClientRun[] {
@@ -56,7 +70,7 @@ export function clientRuns(root: string): ClientRun[] {
   return [
     { label: "claude: plugin", bin: "claude", args: ["plugin", "validate", "--strict", PLUGIN_DIR], cwd: root, required: true },
     { label: "claude: marketplace", bin: "claude", args: ["plugin", "validate", "--strict", "."], cwd: root, required: true },
-    { label: "antigravity: plugin", bin: "agy", args: ["plugin", "validate", "--strict", "--json", "."], cwd: plugin, required: false, inspect: antigravityWarnings },
+    { label: "antigravity: plugin", bin: "agy", args: ["plugin", "validate", "--json", "."], cwd: plugin, required: false, inspect: antigravityWarnings },
     { label: "grok: plugin", bin: "grok", args: ["plugin", "validate", "."], cwd: plugin, required: false },
   ];
 }
