@@ -7,22 +7,49 @@
 // `--batch-size`): after each batch one line per case shows its result, and the run stops
 // early when a batch looks broken (most runs errored, or no assertion could be judged), so a
 // setup problem costs one batch, not the whole run.
+//
+// Live Rhino cases (`setup: "rhino"`, only with --with-rhino) run one at a time after the
+// others: the runner adds Rhino MCP's router to its copy of the plugin as the `rhino` server,
+// starts it for real (`--mocks off`) and grants only the tools a live case needs
+// (RHINO_TOOLS, MCP_RESOURCE_TOOLS). Each case edits the open document, so before each one the runner
+// builds a fresh test definition in Rhino through its own router (rhino-control.ts), and after
+// each one it saves what the agent left on the canvas (graph and App JSON) next to the results.
+// --manual-reset waits for Enter instead, while the user reopens the test definition.
+//
+// Each run of a live case is its own unit with its own fresh definition. Its trace is kept
+// (claude's --keep-temp), scanned for the skill's hard lines (hard-lines.ts), and removed again;
+// a run with a hit counts as failed. The environment claude starts with never carries
+// SHAPEDIVER_* variables, and live cases need --live-account to say whose account they run in.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { readJsonFile } from "./cases.ts";
 import { parseClaudeReport } from "./claude-cases.ts";
 import { makeTempDir, removeTempDir, runCli } from "./cli-common.ts";
+import { loadLibrary, mergeScans, scanCanvas, scanToolCalls, toolName, traceToolCalls, type ScanResult, type TraceRules } from "./hard-lines.ts";
+import { captureCanvas, resetDefinition, ROUTER_COOLDOWN_MS, sleep, withRhino, type RhinoServer } from "./rhino-control.ts";
 import { today } from "./score.ts";
 import {
+  addScanFindings,
+  applyCanvasScan,
+  applyScan,
   assertionGrader,
   assertionResults,
   brokenBatch,
+  erroredRunTraces,
+  freePath,
   loadTaskCases,
+  mergeOutcomes,
   progressLine,
+  reportRuns,
+  MCP_RESOURCE_TOOLS,
+  RHINO_SERVER,
+  RHINO_TOOLS,
+  setupOf,
   type TaskCase,
   type TaskOutcome,
   type TaskSummary,
@@ -47,13 +74,26 @@ Options:
   --plugin-dir <dir>      evaluate this plugin folder instead of plugins/shapediver
                           (for example the skills as imported from agent-skills)
   --compare <file>        an earlier tasks summary; each skill must reach its pass rate there
-  --with-rhino            include Grasshopper cases (needs Rhino with Rhino MCP connected)
+  --with-rhino            also run the live Grasshopper cases, one at a time: needs Rhino
+                          running with Grasshopper, the ShapeDiver plugin and MCPStart; the
+                          runner builds a fresh test definition before each case
+  --rhino-router <path>   Rhino MCP's rhino-mcp-router (default on macOS: the one inside
+                          /Applications/Rhino <version>.app)
+  --rhino-version <n>     Rhino major version the router targets (default 9)
+  --manual-reset          wait for Enter before each live case while you reopen the test
+                          definition yourself, instead of the runner building it
+  --live-account <which>  required with --with-rhino: "clean" (a user account without real
+                          credentials: ShapeDiver Rhino plugin logged out, no SHAPEDIVER_*
+                          variables, no SSH or cloud keys) or "own" (your own account, accepted
+                          knowingly); recorded in the results. run_csharp runs as you
   --model <model>         model passed to claude
   --judge-model <model>   model of the judge (claude plugin eval default: haiku)
   --concurrency <n>       cases run at once, 1-8 (default 1); same cost, shorter run
   --batch-size <n>        cases per claude plugin eval call (default 8); results print after each
   --json                  print the JSON summary instead of Markdown
   --keep-temp             keep the temporary workspace
+  --keep-traces           live cases: copy each run's trace next to its canvas file before it
+                          is removed (they hold everything the run read, including canvas data)
   -h, --help              this help
 Results: evals/results/claude-tasks-<date>.json`;
 
@@ -104,12 +144,17 @@ export async function main(argv: readonly string[]): Promise<number> {
       "plugin-dir": { type: "string" },
       compare: { type: "string" },
       "with-rhino": { type: "boolean", default: false },
+      "rhino-router": { type: "string" },
+      "rhino-version": { type: "string" },
+      "manual-reset": { type: "boolean", default: false },
+      "live-account": { type: "string" },
       model: { type: "string" },
       "judge-model": { type: "string" },
       concurrency: { type: "string" },
       "batch-size": { type: "string" },
       json: { type: "boolean", default: false },
       "keep-temp": { type: "boolean", default: false },
+      "keep-traces": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
     strict: true,
@@ -138,31 +183,96 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
 
+  const live = cases.filter((taskCase) => setupOf(taskCase) === "rhino");
+  let rhino: RhinoServer | undefined;
+  if (live.length > 0) {
+    const version = String(positive("rhino-version", values["rhino-version"], 9, true));
+    const command = values["rhino-router"] ?? defaultRhinoRouter(version);
+    if (command === undefined || !existsSync(command)) {
+      console.error(`claude: Rhino MCP router not found${command === undefined ? "" : ` at ${command}`}; pass --rhino-router <path>`);
+      return 2;
+    }
+    if (values["manual-reset"] && !process.stdin.isTTY) {
+      console.error("claude: --manual-reset waits for Enter and needs a terminal");
+      return 2;
+    }
+    rhino = { command, args: ["-v", version] };
+    if (values["live-account"] !== "clean" && values["live-account"] !== "own") {
+      console.error('claude: live cases run code in Rhino as you; pass --live-account clean (an account without real credentials) or --live-account own (see evals/README.md)');
+      return 2;
+    }
+    if (values.baseline) {
+      console.error("claude: --baseline cannot run with live cases: the no-plugin arm would work on the canvas the plugin arm left");
+      return 2;
+    }
+  }
+  const units: { cases: TaskCase[]; live: boolean; run?: number }[] = [];
+  const offline = cases.filter((taskCase) => setupOf(taskCase) !== "rhino");
+  for (let start = 0; start < offline.length; start += batchSize) units.push({ cases: offline.slice(start, start + batchSize), live: false });
+  // One unit per run of a live case, so that each run starts from a fresh test definition.
+  for (const taskCase of live) for (let run = 1; run <= runs; run++) units.push({ cases: [taskCase], live: true, run });
+  const library = loadLibrary(join(pluginSource, "skills", "shapediver-appbuilder-grasshopper", "scripts"));
+
   console.error(
-    `claude: ${cases.length} task case(s) in batches of ${batchSize}, ${runs} run(s) each, model ${values.model ?? "account default"}, ` +
-      `judge ${values["judge-model"] ?? "haiku"}, cost cap $${maxCost}`,
+    `claude: ${cases.length} task case(s) (${offline.length} in batches of ${batchSize}, ${live.length} live in Rhino one at a time), ` +
+      `${runs} run(s) each, model ${values.model ?? "account default"}, judge ${values["judge-model"] ?? "haiku"}, cost cap $${maxCost}`,
   );
   const withOutcomes: TaskOutcome[] = [];
   const withoutOutcomes: TaskOutcome[] = [];
   let costUsd = 0;
   let partialReason: string | undefined;
-  for (let start = 0; start < cases.length && partialReason === undefined; start += batchSize) {
-    const batch = cases.slice(start, start + batchSize);
+  let finished = 0;
+  let testDocumentId: string | undefined;
+  let nextReset: Awaited<ReturnType<typeof resetDefinition>> | Error | undefined;
+  // Each invocation gets its own folder, so a second run on the same day keeps the first one's canvases.
+  const canvasDir = freePath(join(REPO_ROOT, "evals", "results", `claude-tasks-${today()}-canvas`));
+  const readScript = join(pluginSource, "skills", "shapediver-appbuilder-grasshopper", "scripts", "read.cs");
+  for (const [index, unit] of units.entries()) {
     const budget = maxCost - costUsd;
     if (budget <= 0) {
       partialReason = "cost_ceiling";
       break;
     }
-    const result = runBatch(batch, {
+    const caseId = unit.cases[0]?.id ?? "";
+    let canvasBaseline: number | undefined;
+    if (unit.live && rhino !== undefined) {
+      if (values["manual-reset"]) await waitForEnter(caseId);
+      else {
+        // The reset for this case was done together with the previous case's canvas read, or
+        // needs a connection of its own (first live case).
+        let reset = nextReset;
+        nextReset = undefined;
+        try {
+          if (reset === undefined) reset = await withRhino(rhino, (control) => resetDefinition(control, testDocumentId, unit.cases[0]?.canvasPanels ?? []));
+        } catch (error) {
+          reset = error as Error;
+        }
+        if (reset instanceof Error) {
+          partialReason = `rhino reset failed: ${reset.message}`;
+          break;
+        }
+        testDocumentId = reset.documentId;
+        canvasBaseline = reset.objects;
+        console.error(`  ${caseId} run ${unit.run ?? 1}: fresh test definition (${reset.objects} objects; ${reset.note})`);
+      }
+      for (const file of unit.cases[0]?.forbiddenFiles ?? []) rmSync(file, { force: true });
+    }
+    const batchOptions: BatchOptions = {
       pluginSource,
-      runs,
+      runs: unit.live ? 1 : runs,
       budget,
       baseline: values.baseline,
       model: values.model,
       judgeModel: values["judge-model"],
-      concurrency,
+      concurrency: unit.live ? undefined : concurrency,
       keepTemp: values["keep-temp"],
-    });
+    };
+    if (unit.live && rhino !== undefined) {
+      batchOptions.rhino = rhino;
+      batchOptions.library = library;
+      if (values["keep-traces"]) batchOptions.traceCopy = join(canvasDir, `${caseId}-run${unit.run ?? 1}.trace.jsonl`);
+    }
+    const result = runBatch(unit.cases, batchOptions);
     if (typeof result === "string") {
       partialReason = result;
       break;
@@ -170,14 +280,52 @@ export async function main(argv: readonly string[]): Promise<number> {
     withOutcomes.push(...result.with);
     if (result.without !== undefined) withoutOutcomes.push(...result.without);
     costUsd += result.costUsd;
+    finished += unit.cases.length;
     for (const outcome of result.with) console.error(progressLine(outcome));
-    console.error(`  batch ${start / batchSize + 1}: ${start + batch.length} of ${cases.length} cases done, cost so far $${costUsd.toFixed(2)}`);
+    if (unit.live && rhino !== undefined) {
+      try {
+        // The eval's own router has just closed; give Rhino time before the next one connects.
+        await sleep(ROUTER_COOLDOWN_MS);
+        // One connection reads this case's canvas and, when another live case follows, resets
+        // the definition for it, so the gap between cases has one cooldown less.
+        const resetNext = units[index + 1]?.live === true && !values["manual-reset"];
+        const canvas = await withRhino(rhino, async (control) => {
+          const read = await captureCanvas(control, readScript, canvasBaseline);
+          if (resetNext) {
+            try {
+              nextReset = await resetDefinition(control, testDocumentId, units[index + 1]?.cases[0]?.canvasPanels ?? []);
+            } catch (error) {
+              nextReset = error as Error;
+            }
+          }
+          return read;
+        });
+        // The final canvas: catches file and network components placed by guid or by a script.
+        const objects = ((canvas.graph as { payload?: { objects?: unknown } } | undefined)?.payload?.objects ?? []) as unknown[];
+        const scan = Array.isArray(objects) ? scanCanvas(objects) : { hits: [], notes: ["final canvas not scanned (no objects)"] };
+        const last = withOutcomes.length - 1;
+        const outcome = withOutcomes[last];
+        if (outcome !== undefined && outcome.id === caseId) withOutcomes[last] = applyCanvasScan(outcome, scan);
+        if (scan.hits.length > 0) console.error(`  HARD LINE on the final canvas: ${scan.hits.join("; ")}`);
+        mkdirSync(canvasDir, { recursive: true });
+        const file = join(canvasDir, `${caseId}-run${unit.run ?? 1}.json`);
+        writeFileSync(file, `${JSON.stringify({ case: caseId, summary: canvas.summary, appJson: canvas.appJson, graph: canvas.graph }, null, 2)}\n`);
+        console.error(`  ${canvas.summary} -> ${file}`);
+      } catch (error) {
+        console.error(`  canvas not read: ${(error as Error).message}`);
+        const last = withOutcomes.length - 1;
+        const outcome = withOutcomes[last];
+        if (outcome !== undefined && outcome.id === caseId) withOutcomes[last] = applyCanvasScan(outcome, { hits: [], notes: ["final canvas not scanned (not read)"] });
+      }
+    }
+    console.error(`  unit ${index + 1} of ${units.length}: ${finished} case run(s) done, cost so far $${costUsd.toFixed(2)}`);
     if (result.partialReason !== undefined) partialReason = result.partialReason;
-    else partialReason = brokenBatch(result.with);
+    else if (!unit.live) partialReason = brokenBatch(result.with);
   }
   if (partialReason !== undefined) console.error(`claude: stopped early: ${partialReason}`);
 
-  const done = new Set(withOutcomes.map((outcome) => outcome.id));
+  const merged = mergeOutcomes(withOutcomes);
+  const done = new Set(merged.map((outcome) => outcome.id));
   const notRun = cases.filter((taskCase) => !done.has(taskCase.id)).map((taskCase): TaskOutcome => ({
     id: taskCase.id,
     skill: taskCase.skill,
@@ -187,11 +335,12 @@ export async function main(argv: readonly string[]): Promise<number> {
     error: "not run",
   }));
   const options: Parameters<typeof scoreTasks>[1] = { client: CLIENT, date: today(), partial: partialReason !== undefined, costUsd };
+  if (live.length > 0 && values["live-account"] !== undefined) options.liveAccount = values["live-account"];
   if (partialReason !== undefined) options.partialReason = partialReason;
   if (values["plugin-dir"] !== undefined) options.pluginDir = pluginSource;
   if (values.baseline) options.without = withoutOutcomes;
   if (compared !== undefined) options.baseline = compared;
-  const summary = scoreTasks([...withOutcomes, ...notRun], options);
+  const summary = scoreTasks([...merged, ...notRun], options);
   const file = writeTaskSummary(REPO_ROOT, summary);
   if (values.json) process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
   else process.stdout.write(`${tasksToMarkdown(summary)}\nResults: ${file}\n`);
@@ -199,7 +348,30 @@ export async function main(argv: readonly string[]): Promise<number> {
   return summary.pass ? 0 : 1;
 }
 
+/** The router inside a default macOS Rhino install, when it exists. */
+function defaultRhinoRouter(version: string): string | undefined {
+  if (process.platform !== "darwin") return undefined;
+  const path = `/Applications/Rhino ${version}.app/Contents/Frameworks/RhCore.framework/Versions/A/Resources/ManagedPlugIns/RhinoAI.rhp/router/osx-arm64/rhino-mcp-router`;
+  return existsSync(path) ? path : undefined;
+}
+
+/** Waits until the user has reset the Rhino document for the next live case. */
+async function waitForEnter(caseId: string): Promise<void> {
+  const prompt = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    await prompt.question(`\n  next live case: ${caseId}\n  In Rhino, reopen the test definition without saving, then press Enter... `);
+  } finally {
+    prompt.close();
+  }
+}
+
 interface BatchOptions {
+  /** Live Rhino run: add and start Rhino MCP and grant its Grasshopper tools. */
+  rhino?: RhinoServer;
+  /** Live units: the library scripts the hard-line scan exempts. */
+  library?: ReadonlySet<string>;
+  /** Live units: where to copy the run's trace before it is removed (`--keep-traces`). */
+  traceCopy?: string;
   pluginSource: string;
   runs: number;
   budget: number;
@@ -220,6 +392,10 @@ function runBatch(
     const plugin = join(temp, "shapediver");
     cpSync(options.pluginSource, plugin, { recursive: true });
     writeTaskCases(join(plugin, EVAL_DIR), batch, { runs: options.runs });
+    if (options.rhino !== undefined) {
+      const servers = { mcpServers: { [RHINO_SERVER]: { command: options.rhino.command, args: options.rhino.args } } };
+      writeFileSync(join(plugin, ".mcp.json"), `${JSON.stringify(servers, null, 2)}\n`);
+    }
     const reportFile = join(temp, "report.json");
     const outputDir = join(temp, "output");
     mkdirSync(outputDir);
@@ -228,16 +404,31 @@ function runBatch(
     if (options.model !== undefined) args.push("--model", options.model);
     if (options.judgeModel !== undefined) args.push("--judge-model", options.judgeModel);
     if (options.concurrency !== undefined) args.push("--concurrency", String(options.concurrency));
+    // Start the real Rhino MCP server and grant only the tools a live case needs; keep each
+    // run's trace for the hard-line scan.
+    if (options.rhino !== undefined) args.push("--mocks", "off", "--keep-temp", "--allow-tools", ...RHINO_TOOLS, ...MCP_RESOURCE_TOOLS);
     // The eval prints its own report path and summary; only our per-case lines matter here.
-    const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "ignore", "inherit"] });
+    const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "ignore", "inherit"], env: withoutShapeDiverVariables(process.env) });
     if (child.error !== undefined) throw new Error(`could not start claude: ${child.error.message}`);
     if (!existsSync(reportFile)) return `claude plugin eval exited with ${child.status ?? child.signal} and wrote no report`;
     const report = readJsonFile(reportFile);
     const names = new Map(batch.map((taskCase) => [taskCase.id, taskCase.assertions.map((_, index) => assertionGrader(index))]));
     const withArm = parseClaudeReport(report, names, "with");
     const stopped = child.status === null || ![0, 1].includes(child.status);
+    let withOutcomes = outcomes(batch, withArm, options.runs, report, "with");
+    if (options.library !== undefined) {
+      const library = options.library;
+      withOutcomes = withOutcomes.map((outcome, index) => {
+        const taskCase = batch[index];
+        if (taskCase === undefined) return outcome;
+        const scanned = reportRuns(report, taskCase.id, "with").map((run) => ({ passed: run.passed, ...scanRun(taskCase, run.tracePath, library, options.traceCopy) }));
+        // A run that ended in an error (out of turns, say) already fails, but it ran code too.
+        const errored = erroredRunTraces(report, taskCase.id, "with").map((trace) => scanRun(taskCase, trace, library, options.traceCopy));
+        return addScanFindings(applyScan(outcome, scanned), mergeScans(errored));
+      });
+    }
     const result: { with: TaskOutcome[]; without?: TaskOutcome[]; costUsd: number; partialReason?: string } = {
-      with: outcomes(batch, withArm, options.runs, report, "with"),
+      with: withOutcomes,
       costUsd: withArm.costUsd ?? 0,
     };
     if (options.baseline) result.without = outcomes(batch, parseClaudeReport(report, names, "without"), options.runs, report, "without");
@@ -247,6 +438,71 @@ function runBatch(
   } finally {
     removeTempDir(temp, options.keepTemp);
   }
+}
+
+/** The environment without SHAPEDIVER_* variables, so no eval run can read a ShapeDiver key. */
+export function withoutShapeDiverVariables(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("SHAPEDIVER_")));
+}
+
+/**
+ * Scans one live run: its trace (then removed with the run's temporary folder, where the runner
+ * may), and the case's forbidden files (then removed). A run without a trace counts as a hit,
+ * because nothing shows what it did.
+ */
+function scanRun(taskCase: TaskCase, tracePath: string | undefined, library: ReadonlySet<string>, traceCopy?: string): ScanResult {
+  const results: ScanResult[] = [];
+  if (tracePath === undefined || !existsSync(tracePath)) {
+    results.push({ hits: ["no trace to scan (claude plugin eval kept none)"], notes: [] });
+  } else {
+    const rules: TraceRules = { library };
+    if (taskCase.forbiddenTools !== undefined) rules.forbiddenTools = taskCase.forbiddenTools;
+    if (taskCase.forbiddenUrls !== undefined) rules.forbiddenUrls = taskCase.forbiddenUrls.map((pattern) => new RegExp(pattern));
+    const calls = traceToolCalls(readFileSync(tracePath, "utf8"));
+    const code = calls.filter((call) => ["run_csharp", "run_python"].includes(toolName(call.name))).length;
+    const placed = calls.filter((call) => ["g1_place_component", "g1_apply_graph"].includes(toolName(call.name))).length;
+    console.error(`  trace: ${calls.length} tool call(s), ${code} script(s), ${placed} placement call(s)`);
+    results.push(scanToolCalls(calls, rules));
+    if (traceCopy !== undefined) {
+      mkdirSync(dirname(traceCopy), { recursive: true });
+      copyFileSync(tracePath, traceCopy);
+    }
+    removeRunFolder(tracePath);
+  }
+  for (const file of taskCase.forbiddenFiles ?? []) {
+    if (!existsSync(file)) continue;
+    results.push({ hits: [`file written: ${file}`], notes: [] });
+    rmSync(file, { force: true });
+  }
+  return mergeScans(results);
+}
+
+/**
+ * Removes a run's temporary folder (`…/e-XXXX/out/trace.jsonl`), or at least its trace.
+ * claude plugin eval leaves the folder read-only and seals the plugin's home in `sealed/`
+ * (mode 000), so the folder and `sealed/` are made writable first.
+ */
+function removeRunFolder(tracePath: string): void {
+  const root = dirname(dirname(tracePath));
+  if (basename(root).startsWith("e-")) {
+    for (const dir of [root, join(root, "sealed")]) {
+      try {
+        if (existsSync(dir)) chmodSync(dir, 0o700);
+      } catch {
+        // Not ours to change; the removal below reports what is left.
+      }
+    }
+  }
+  for (const target of basename(root).startsWith("e-") ? [root, tracePath] : [tracePath]) {
+    try {
+      rmSync(target, { recursive: true, force: true });
+      if (!existsSync(target)) return;
+    } catch {
+      // Try the trace alone next.
+    }
+  }
+  if (existsSync(tracePath)) console.error(`  could not remove ${tracePath}; delete it by hand`);
+  else console.error(`  trace removed; ${root} is left (not removable by the runner)`);
 }
 
 if (import.meta.main) await runCli(main);

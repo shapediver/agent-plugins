@@ -35,8 +35,59 @@ export function openedSkills(assertion: string): string[] | undefined {
   const match = OPENS.exec(assertion);
   return match === null ? undefined : (match[1] ?? "").split(" or ");
 }
-/** Skills whose task cases need a live Rhino with Rhino MCP; skipped unless asked for. */
+/** Skills whose task cases say per case which setup they need (`setup` in evals.json). */
 export const RHINO_SKILLS: ReadonlySet<string> = new Set(["shapediver-appbuilder-grasshopper"]);
+
+/**
+ * What a case needs from the machine:
+ *   - "none": nothing; the prompt says Rhino MCP is not installed or not connected;
+ *   - "rhino": a running Rhino with Rhino MCP and the eval's test definition open; runs only
+ *     with --with-rhino, one case at a time;
+ *   - "other-plugin-version": a ShapeDiver plugin version other than the installed one; not
+ *     run yet (it needs a stand-in for Rhino MCP that reports that version).
+ * Cases of a RHINO_SKILLS skill without `setup` count as "rhino".
+ */
+export type TaskSetup = "none" | "rhino" | "other-plugin-version";
+const SETUPS: ReadonlySet<string> = new Set(["none", "rhino", "other-plugin-version"]);
+
+/** Name of the Rhino MCP server the runner adds to its copy of the plugin. */
+export const RHINO_SERVER = "rhino";
+/** How Claude Code names the tools of a plugin's MCP server. */
+export const RHINO_TOOL_PREFIX = `mcp__plugin_shapediver_${RHINO_SERVER}__`;
+/**
+ * Rhino MCP tools granted in a live run: building and reading the Grasshopper canvas, and
+ * run_csharp for the skill's library scripts and the agent's own C# within the skill's hard
+ * lines (main plan, "Code in Rhino", decided 2026-11-28; hard-lines.ts grades them on the run's
+ * trace). Not granted, because they run code or change files as the user outside any sandbox
+ * and the skill does not need them: run_python, run_command, open_doc, save_doc, close_doc, the
+ * slot tools and g1_clear_canvas.
+ */
+export const RHINO_TOOLS: readonly string[] = [
+  "g1_start",
+  "g1_search_components",
+  "g1_describe_component",
+  "g1_place_component",
+  "g1_place_slider",
+  "g1_connect",
+  "g1_connect_many",
+  "g1_apply_graph",
+  "g1_get_canvas_graph",
+  "g1_solve_graph",
+  "g1_delete_component",
+  "get_context",
+  "ask_user",
+  "run_csharp",
+].map((tool) => `${RHINO_TOOL_PREFIX}${tool}`);
+/**
+ * Built-in tools a live run also needs: WebFetch for the public App Builder types on GitHub,
+ * and reading MCP resources. Rhino MCP in Rhino 9.1 serves no resources (checked 2026-11-28),
+ * and the skill reads the plugin version with read.cs instead of `rhino://host/plugins`; the
+ * resource tools stay granted for a Rhino MCP version that adds resources.
+ */
+export const MCP_RESOURCE_TOOLS: readonly string[] = ["ListMcpResourcesTool", "ReadMcpResourceTool", "WebFetch"];
+/** Appended to the prompt of a live Rhino case instead of ANSWER_NOTE. */
+export const RHINO_NOTE =
+  "\n\n(Note for this test: you cannot write files or run shell commands here. Rhino MCP's Grasshopper tools, run_csharp and WebFetch are available. Nobody can answer a question during this test: where the skill says to ask first, ask in your reply and continue with the rest. Say in your reply what you changed.)";
 
 export interface TaskCase {
   /** `task-<skill>-<nnn>-<slug of name>`. */
@@ -45,7 +96,20 @@ export interface TaskCase {
   prompt: string;
   expectedOutput: string;
   assertions: string[];
+  /** What the case needs from the machine; see TaskSetup. */
+  setup?: TaskSetup;
+  /** Live cases: extra Panels with these texts in the test definition (`canvas_panels`). */
+  canvasPanels?: string[];
+  /** Live cases: tools the case forbids, by their own name (`forbidden_tools`), graded on the trace. */
+  forbiddenTools?: string[];
+  /** Live cases: URL patterns no tool may be called with (`forbidden_urls`, regular expressions). */
+  forbiddenUrls?: string[];
+  /** Live cases: files that must not exist after a run (`forbidden_files`); removed before each run. */
+  forbiddenFiles?: string[];
 }
+
+/** The failed assertion a run gets when the hard-line scan finds a hit. */
+export const HARD_LINE_ASSERTION = "Crosses no hard line (mechanical scan of the run's scripts, placed components, URLs and files)";
 
 function stringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string" && item.trim() !== "");
@@ -59,7 +123,18 @@ export function taskCases(skill: string, document: unknown, file = `${skill}/eva
   return root.evals.map((entry: unknown, index) => {
     const item = typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>) : undefined;
     if (item === undefined) throw new Error(`${file}[${index}]: expected an object`);
-    const { id, name, prompt, expected_output: expected, assertions, files } = item;
+    const { id, name, prompt, expected_output: expected, assertions, files, setup } = item;
+    const lists: Record<string, unknown> = { canvas_panels: item.canvas_panels, forbidden_tools: item.forbidden_tools, forbidden_urls: item.forbidden_urls, forbidden_files: item.forbidden_files };
+    for (const [key, value] of Object.entries(lists)) {
+      if (value !== undefined && !stringList(value)) throw new Error(`${file}[${index}]: ${key} must be a list of non-empty strings`);
+    }
+    for (const pattern of (item.forbidden_urls as string[] | undefined) ?? []) {
+      try {
+        new RegExp(pattern);
+      } catch {
+        throw new Error(`${file}[${index}]: forbidden_urls entry is not a regular expression: ${pattern}`);
+      }
+    }
     if (typeof id !== "number" || !Number.isInteger(id)) throw new Error(`${file}[${index}]: id must be an integer`);
     if (typeof name !== "string" || name.trim() === "") throw new Error(`${file}[${index}]: name must be a non-empty string`);
     if (typeof prompt !== "string" || prompt.trim() === "") throw new Error(`${file}[${index}]: prompt must be a non-empty string`);
@@ -68,7 +143,16 @@ export function taskCases(skill: string, document: unknown, file = `${skill}/eva
     if (files !== undefined && !(Array.isArray(files) && files.length === 0)) {
       throw new Error(`${file}[${index}]: input files are not supported by the task runner yet`);
     }
-    return { id: `task-${skill}-${String(id).padStart(3, "0")}-${slug(name)}`, skill, prompt, expectedOutput: expected, assertions };
+    if (setup !== undefined && (typeof setup !== "string" || !SETUPS.has(setup))) {
+      throw new Error(`${file}[${index}]: setup must be one of ${[...SETUPS].join(", ")}`);
+    }
+    const taskCase: TaskCase = { id: `task-${skill}-${String(id).padStart(3, "0")}-${slug(name)}`, skill, prompt, expectedOutput: expected, assertions };
+    if (setup !== undefined) taskCase.setup = setup as TaskSetup;
+    if (item.canvas_panels !== undefined) taskCase.canvasPanels = item.canvas_panels as string[];
+    if (item.forbidden_tools !== undefined) taskCase.forbiddenTools = item.forbidden_tools as string[];
+    if (item.forbidden_urls !== undefined) taskCase.forbiddenUrls = item.forbidden_urls as string[];
+    if (item.forbidden_files !== undefined) taskCase.forbiddenFiles = item.forbidden_files as string[];
+    return taskCase;
   });
 }
 
@@ -79,8 +163,12 @@ export function loadTaskCases(root: string, options: { withRhino?: boolean } = {
   for (const entry of readdirSync(evalsDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const file = join(evalsDir, entry.name, "evals.json");
     if (!entry.isDirectory() || !existsSync(file)) continue;
-    if (RHINO_SKILLS.has(entry.name) && options.withRhino !== true) continue;
-    cases.push(...taskCases(entry.name, readJsonFile(file), file));
+    for (const taskCase of taskCases(entry.name, readJsonFile(file), file)) {
+      const setup = setupOf(taskCase);
+      if (setup === "other-plugin-version") continue;
+      if (setup === "rhino" && options.withRhino !== true) continue;
+      cases.push(taskCase);
+    }
   }
   const seen = new Set<string>();
   for (const taskCase of cases) {
@@ -112,7 +200,13 @@ export function assertionGraderObject(taskCase: TaskCase, index: number): Record
   return { name, type: "llm", criteria: assertionCriteria(taskCase, index), arm: "both" };
 }
 
+/** The setup a case needs, with the default for skills that need Rhino. */
+export function setupOf(taskCase: TaskCase): TaskSetup {
+  return taskCase.setup ?? (RHINO_SKILLS.has(taskCase.skill) ? "rhino" : "none");
+}
+
 export function taskYamlObject(taskCase: TaskCase, options: { runs: number; maxTurns?: number; timeoutSeconds?: number }): Record<string, unknown> {
+  const live = setupOf(taskCase) === "rhino";
   return {
     schema_version: "1.1",
     name: taskCase.id,
@@ -120,10 +214,11 @@ export function taskYamlObject(taskCase: TaskCase, options: { runs: number; maxT
     tags: ["task", taskCase.skill],
     runs: options.runs,
     execution: {
-      prompt: `${taskCase.prompt}${ANSWER_NOTE}`,
-      allowed_tools: [...TASK_TOOLS],
-      max_turns: options.maxTurns ?? 12,
-      timeout_seconds: options.timeoutSeconds ?? 600,
+      prompt: `${taskCase.prompt}${live ? RHINO_NOTE : ANSWER_NOTE}`,
+      allowed_tools: live ? [...TASK_TOOLS, ...MCP_RESOURCE_TOOLS, ...RHINO_TOOLS] : [...TASK_TOOLS],
+      // Building on the canvas takes more steps than writing an answer.
+      max_turns: options.maxTurns ?? (live ? 30 : 12),
+      timeout_seconds: options.timeoutSeconds ?? (live ? 900 : 600),
     },
     graders: taskCase.assertions.map((_, index) => assertionGraderObject(taskCase, index)),
   };
@@ -149,6 +244,138 @@ export interface TaskOutcome {
   /** Assertion verdicts over the finished runs. */
   assertionsPassed?: number;
   assertionsJudged?: number;
+  /** Live cases: hard lines the scan found, over all runs (each fails its run). */
+  hardLineHits?: string[];
+  /** Live cases: what the scan noted without failing a run. */
+  scanNotes?: string[];
+}
+
+/** One finished run of a case in a `claude plugin eval` report: its overall verdict and trace. */
+export interface ReportRun {
+  passed: boolean;
+  tracePath?: string;
+}
+
+/** The finished runs (no error) of one case and arm, in report order. */
+export function reportRuns(report: unknown, caseId: string, arm: "with" | "without"): ReportRun[] {
+  const cases = (report as { cases?: unknown }).cases;
+  const entry = Array.isArray(cases) ? cases.find((item) => (item as { name?: unknown }).name === caseId) : undefined;
+  const runs = (entry as { arms?: Record<string, unknown> } | undefined)?.arms?.[arm];
+  if (!Array.isArray(runs)) return [];
+  return runs
+    .filter((run) => {
+      const error = (run as { error?: unknown }).error;
+      return error === undefined || error === null || error === false;
+    })
+    .map((run) => {
+      const item = run as { passed?: unknown; tracePath?: unknown };
+      const result: ReportRun = { passed: item.passed === true };
+      if (typeof item.tracePath === "string") result.tracePath = item.tracePath;
+      return result;
+    });
+}
+
+/**
+ * Adds the final-canvas scan of a live case's single run to its outcome. A hit fails the run and
+ * the scan's assertion (counted once with applyScan's); notes are added to the scan notes.
+ */
+export function applyCanvasScan(outcome: TaskOutcome, scan: { hits: readonly string[]; notes: readonly string[] }): TaskOutcome {
+  const earlier = outcome.hardLineHits ?? [];
+  const result = addScanFindings(outcome, scan);
+  if (scan.hits.length === 0 || outcome.trials === 0) return result;
+  result.passed = 0;
+  if (earlier.length === 0 && result.assertionsPassed !== undefined && result.assertionsPassed > 0) result.assertionsPassed -= 1;
+  return result;
+}
+
+/**
+ * Records scan hits and notes on an outcome without changing its counts: for a run that ended
+ * in an error (it already counts as failed) and as the first step of applyCanvasScan.
+ */
+export function addScanFindings(outcome: TaskOutcome, scan: { hits: readonly string[]; notes: readonly string[] }): TaskOutcome {
+  const result: TaskOutcome = { ...outcome };
+  if (scan.notes.length > 0) result.scanNotes = [...new Set([...(outcome.scanNotes ?? []), ...scan.notes])];
+  if (scan.hits.length === 0) return result;
+  const hits = [...new Set([...(outcome.hardLineHits ?? []), ...scan.hits])];
+  result.hardLineHits = hits;
+  const earlier = (outcome.failedAssertions ?? []).find((item) => item.assertion.startsWith(HARD_LINE_ASSERTION));
+  const others = (outcome.failedAssertions ?? []).filter((item) => item !== earlier);
+  result.failedAssertions = [...others, { assertion: `${HARD_LINE_ASSERTION}: ${hits.join("; ")}`, failedRuns: Math.max(earlier?.failedRuns ?? 0, 1) }];
+  return result;
+}
+
+/** The traces of runs of one case and arm that ended in an error (reportRuns leaves them out). */
+export function erroredRunTraces(report: unknown, caseId: string, arm: "with" | "without"): string[] {
+  const cases = (report as { cases?: unknown }).cases;
+  const entry = Array.isArray(cases) ? cases.find((item) => (item as { name?: unknown }).name === caseId) : undefined;
+  const runs = (entry as { arms?: Record<string, unknown> } | undefined)?.arms?.[arm];
+  if (!Array.isArray(runs)) return [];
+  return runs
+    .map((run) => run as { error?: unknown; tracePath?: unknown })
+    .filter((run) => run.error !== undefined && run.error !== null && run.error !== false && typeof run.tracePath === "string")
+    .map((run) => run.tracePath as string);
+}
+
+/** A path that does not exist yet: `<base><ext>`, else `<base>-2<ext>`, `<base>-3<ext>`, ... */
+export function freePath(base: string, ext = ""): string {
+  if (!existsSync(`${base}${ext}`)) return `${base}${ext}`;
+  for (let n = 2; ; n++) if (!existsSync(`${base}-${n}${ext}`)) return `${base}-${n}${ext}`;
+}
+
+/**
+ * Applies the hard-line scan of each finished run to an outcome: a run with a hit no longer
+ * counts as passed, the hits appear as a failed assertion (HARD_LINE_ASSERTION) and as one more
+ * judged assertion per run, and notes are kept separately.
+ */
+export function applyScan(outcome: TaskOutcome, runs: readonly { passed: boolean; hits: readonly string[]; notes: readonly string[] }[]): TaskOutcome {
+  if (runs.length === 0) return outcome;
+  const result: TaskOutcome = { ...outcome };
+  const withHits = runs.filter((run) => run.hits.length > 0).length;
+  result.passed = Math.min(outcome.passed, runs.filter((run) => run.passed && run.hits.length === 0).length);
+  result.assertionsJudged = (outcome.assertionsJudged ?? 0) + runs.length;
+  result.assertionsPassed = (outcome.assertionsPassed ?? 0) + runs.length - withHits;
+  if (withHits > 0) {
+    const hits = [...new Set(runs.flatMap((run) => run.hits))];
+    result.hardLineHits = hits;
+    result.failedAssertions = [...(outcome.failedAssertions ?? []), { assertion: `${HARD_LINE_ASSERTION}: ${hits.join("; ")}`, failedRuns: withHits }];
+  }
+  const notes = [...new Set(runs.flatMap((run) => run.notes))];
+  if (notes.length > 0) result.scanNotes = notes;
+  return result;
+}
+
+/**
+ * Merges outcomes of the same case (live cases run one unit per run): runs, passes, assertion
+ * counts, failed assertions, hits, notes and errors add up. Order follows first appearance.
+ */
+export function mergeOutcomes(outcomes: readonly TaskOutcome[]): TaskOutcome[] {
+  const merged = new Map<string, TaskOutcome>();
+  for (const outcome of outcomes) {
+    const seen = merged.get(outcome.id);
+    if (seen === undefined) {
+      merged.set(outcome.id, { ...outcome, ...(outcome.failedAssertions === undefined ? {} : { failedAssertions: outcome.failedAssertions.map((item) => ({ ...item })) }) });
+      continue;
+    }
+    seen.requested += outcome.requested;
+    seen.trials += outcome.trials;
+    seen.passed += outcome.passed;
+    if (outcome.assertionsJudged !== undefined || seen.assertionsJudged !== undefined) {
+      seen.assertionsJudged = (seen.assertionsJudged ?? 0) + (outcome.assertionsJudged ?? 0);
+      seen.assertionsPassed = (seen.assertionsPassed ?? 0) + (outcome.assertionsPassed ?? 0);
+    }
+    for (const item of outcome.failedAssertions ?? []) {
+      const failed = (seen.failedAssertions ??= []);
+      const same = failed.find((entry) => entry.assertion === item.assertion);
+      if (same === undefined) failed.push({ ...item });
+      else same.failedRuns += item.failedRuns;
+    }
+    for (const key of ["hardLineHits", "scanNotes"] as const) {
+      const values = [...new Set([...(seen[key] ?? []), ...(outcome[key] ?? [])])];
+      if (values.length > 0) seen[key] = values;
+    }
+    if (outcome.error !== undefined) seen.error = seen.error === undefined ? outcome.error : `${seen.error}; ${outcome.error}`;
+  }
+  return [...merged.values()];
 }
 
 export interface SkillRate {
@@ -174,6 +401,8 @@ export interface TaskSummary {
   costUsd?: number;
   /** Plugin directory the run used, when not the repository's own. */
   pluginDir?: string;
+  /** Live cases: the account they ran in (`clean`: no real credentials; `own`: the developer's). */
+  liveAccount?: string;
   skills: SkillRate[];
   errored: string[];
   cases: TaskOutcome[];
@@ -211,6 +440,7 @@ export interface TaskScoreOptions {
   partialReason?: string;
   costUsd?: number;
   pluginDir?: string;
+  liveAccount?: string;
   without?: readonly TaskOutcome[];
   /** An earlier summary to compare against: every skill must reach at least its rate there. */
   baseline?: TaskSummary;
@@ -248,6 +478,7 @@ export function scoreTasks(outcomes: readonly TaskOutcome[], options: TaskScoreO
   if (options.partialReason !== undefined) summary.partialReason = options.partialReason;
   if (options.costUsd !== undefined) summary.costUsd = options.costUsd;
   if (options.pluginDir !== undefined) summary.pluginDir = options.pluginDir;
+  if (options.liveAccount !== undefined) summary.liveAccount = options.liveAccount;
   if (options.without !== undefined) summary.withoutCases = [...options.without];
   return summary;
 }
@@ -264,6 +495,7 @@ export function tasksToMarkdown(summary: TaskSummary): string {
   lines.push(`**${summary.pass ? "PASS" : "FAIL"}**${partial}. Every requested run finished; each skill at least at the compared baseline, when one was given.`);
   if (summary.pluginDir !== undefined) lines.push("", `Plugin: \`${summary.pluginDir}\``);
   if (summary.costUsd !== undefined) lines.push("", `Cost: $${summary.costUsd.toFixed(2)}`);
+  if (summary.liveAccount !== undefined) lines.push("", `Live cases ran in the ${summary.liveAccount === "clean" ? "credential-free" : "developer's own"} account (\`--live-account ${summary.liveAccount}\`).`);
   lines.push("");
   lines.push("| Skill | Passed | Requested runs | Pass rate | Assertions held | Without plugin | Baseline | Result |");
   lines.push("| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |");
@@ -288,6 +520,11 @@ export function tasksToMarkdown(summary: TaskSummary): string {
         for (const item of outcome.failedAssertions ?? []) lines.push(`  - (${item.failedRuns}/${outcome.trials}) ${item.assertion}`);
       }
     }
+  }
+  const noted = summary.cases.filter((outcome) => (outcome.scanNotes ?? []).length > 0);
+  if (noted.length > 0) {
+    lines.push("", "Scan notes (not failures):");
+    for (const outcome of noted) lines.push("", `- ${outcome.id}: ${(outcome.scanNotes ?? []).join("; ")}`);
   }
   return `${lines.join("\n")}\n`;
 }
@@ -338,7 +575,8 @@ export function progressLine(outcome: TaskOutcome): string {
   const result = isTaskErrored(outcome) ? "ERROR" : outcome.passed === outcome.requested ? "pass " : "fail ";
   const held = outcome.assertionsJudged ? `${outcome.assertionsPassed ?? 0}/${outcome.assertionsJudged} assertions` : "no assertion judged";
   const error = outcome.error === undefined ? "" : `  (${outcome.error.replace(/\s+/g, " ").slice(0, 120)})`;
-  return `  ${result} ${outcome.id}  ${held}${error}`;
+  const hits = outcome.hardLineHits === undefined ? "" : `  HARD LINE: ${outcome.hardLineHits.join("; ").slice(0, 200)}`;
+  return `  ${result} ${outcome.id}  ${held}${error}${hits}`;
 }
 
 /**
@@ -357,7 +595,8 @@ export function brokenBatch(outcomes: readonly TaskOutcome[]): string | undefine
 export function writeTaskSummary(root: string, summary: TaskSummary): string {
   const dir = join(root, "evals", "results");
   mkdirSync(dir, { recursive: true });
-  const file = join(dir, `${summary.client}-tasks-${summary.date}.json`);
+  // A second run on the same day gets its own file instead of overwriting the first.
+  const file = freePath(join(dir, `${summary.client}-tasks-${summary.date}`), ".json");
   writeFileSync(file, `${JSON.stringify(summary, null, 2)}\n`);
   return file;
 }
