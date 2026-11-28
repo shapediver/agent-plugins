@@ -1,5 +1,3 @@
 # Placeholder assets, one path per line, relative to this folder.
 # The release check (npm run release-check) fails while any file is listed here.
 # Remove a line once its file is replaced with the real brand asset.
-logo.svg
-icon.svg
