@@ -58,7 +58,8 @@ describe("not connected", () => {
       const { data, result } = await call(mock, name, MINIMAL_ARGS[name], { env: { SHAPEDIVER_ACCESS_KEY_ID: "${SHAPEDIVER_ACCESS_KEY_ID}" } });
       assert.equal(data["connected"], false);
       assert.equal(data["reason"], "credentials_absent");
-      assert.equal(data["setup_skill"], "shapediver-setup");
+      assert.equal(data["setup_skill_if_user_asks_how_to_connect"], "shapediver-setup");
+      assert.match(String(data["message"]), /Only if the user asks how to connect/);
       assert.match(String(data["message"]), /secure prompt/);
       assert.match(String(data["message"]), /never in the chat/);
       assert.notEqual(result.isError, true);

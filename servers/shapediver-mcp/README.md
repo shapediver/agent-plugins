@@ -4,8 +4,8 @@ TypeScript MCP server behind `shapediver-local` (stdio, M1) and `shapediver` (ho
 
 | Command (repository root) | What it does |
 | --- | --- |
-| `npm run build:server` | Bundles `src/index.ts` with esbuild into `plugins/shapediver/server/index.mjs` (gitignored; the release workflow commits it on the tag) |
-| `npm run smoke:server` | Starts the bundle over stdio, lists the 13 tools and calls `whoami` without credentials |
+| `npm run build:server` | Bundles `src/index.ts` with esbuild into `plugins/shapediver/server/index.mjs` (gitignored; the release workflow commits it on the tag). Also writes `server/THIRD_PARTY_NOTICES.txt` with the licences of the bundled packages |
+| `npm run smoke:server` | Starts the bundle over stdio, lists the 13 tools and calls `whoami` without credentials. `SMOKE_NODE` names another Node binary to run the bundle with (CI uses Node 20) |
 | `npm test`, `npm run typecheck` | Unit tests in `test/` (mocked `fetch`, no network), `tsc --noEmit` |
 
 Runtime: `node index.mjs` starts the stdio server; `node index.mjs status` prints the connection status for a session-start hook. Node 20 or newer.
@@ -16,10 +16,15 @@ Where the security rules live:
 | --- | --- |
 | Credentials only from `SHAPEDIVER_*` environment variables; `${...}` counts as absent | `src/credentials.ts` |
 | Allowed hosts (`*.shapediver.com`, the platform URL, `127.0.0.1` ports), read-only endpoint allowlists, token scopes | `src/egress.ts` |
+| Platform URL only on ShapeDiver hosts | `src/egress.ts` (`policyFor`) |
 | Tokens only sent to the origin they belong to; no redirects | `src/http.ts` |
 | Redaction of keys, tokens, tickets and `Authorization` headers | `src/redact.ts`, `src/results.ts` |
 | Own models only (user or organization) | `PlatformClient.ownModel` in `src/platform.ts` |
 | Size-limited, structured results | `src/results.ts` |
 | Local compute: discovery, one request per document, ticket never returned | `src/local/` |
 
-Open items are marked `TODO(platform)` (OAuth client id in `src/config.ts`) and `TODO(grasshopper-plugin)` (discovery file format, capability manifest location).
+The OAuth client id in `src/config.ts` is the platform's existing public "Generic application" client. It is not a secret. It still needs one live sign-in to confirm (M1 plan, D7).
+
+Open items marked `TODO(grasshopper-plugin)` remain: the discovery file format and the capability manifest location (`src/local/discovery.ts`, `src/grasshopper/manifest.ts`), and the port range in `src/egress.ts`.
+
+`SHAPEDIVER_LOCAL_DISCOVERY_DIR` is a test override. Pointing it at a folder of discovery files turns local compute on. Users do not set it.

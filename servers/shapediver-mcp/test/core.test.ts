@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isAbsent, readCredentials } from "../src/credentials.ts";
 import { ALLOWED_TOKEN_SCOPES, assertAllowedEndpoint, assertAllowedUrl, EgressError, policyFor } from "../src/egress.ts";
+import { ServerContext } from "../src/context.ts";
 import { ApiError, HttpClient, parseJsonKeepingLongInts } from "../src/http.ts";
 import { KeyedQueue } from "../src/local/queue.ts";
 import { Redactor } from "../src/redact.ts";
@@ -100,10 +101,45 @@ describe("egress guard", () => {
     assert.throws(() => assertAllowedUrl(policy, "platform", `${BACKEND}/x`), EgressError);
   });
 
-  it("allows the configured platform host and rejects non-https platform URLs", () => {
-    const custom = policyFor("https://platform.example.net");
-    assert.equal(assertAllowedUrl(custom, "platform", "https://platform.example.net/oauth/token").host, "platform.example.net");
-    assert.throws(() => policyFor("http://app.shapediver.com"), EgressError);
+  it("allows only ShapeDiver hosts as the platform URL (M1 plan, D9)", () => {
+    for (const good of ["https://app.shapediver.com", "https://staging.shapediver.com", "https://APP.SHAPEDIVER.COM", "https://shapediver.com"]) {
+      const custom = policyFor(good);
+      assert.equal(assertAllowedUrl(custom, "platform", `${custom.platformOrigin}/oauth/token`).protocol, "https:", good);
+    }
+    for (const bad of [
+      "http://app.shapediver.com",
+      "https://platform.example.net",
+      "https://evil.example",
+      "https://app.shapediver.com.evil.example",
+      "https://user@app.shapediver.com",
+      "https://app.shapediver.com:8443",
+      "https://app.shapediver.com.",
+      "https://xn--shapedver-dtb.com",
+      "https://app.xn--shapedver-dtb.com",
+      "https://203.0.113.7",
+      "https://[::1]",
+      "https://appshapediver.com",
+      "https://app.shapediver.com/api",
+      "https://app.shapediver.com/?x=1",
+      "not a url",
+    ]) {
+      assert.throws(() => policyFor(bad), EgressError, bad);
+    }
+  });
+
+  it("refuses to send a key to a platform URL outside ShapeDiver: no request at all", async () => {
+    const seen: string[] = [];
+    const ctx = new ServerContext({
+      env: { SHAPEDIVER_ACCESS_KEY_ID: "dummy-id", SHAPEDIVER_ACCESS_KEY_SECRET: "dummy-secret", SHAPEDIVER_PLATFORM_URL: "https://platform.example.net" },
+      clientId: "test-client",
+      fetch: async (input) => {
+        seen.push(String(input));
+        throw new Error("no request expected");
+      },
+    });
+    const connection = ctx.connection();
+    assert.equal(connection.ok, false);
+    assert.deepEqual(seen, []);
   });
 
   it("reaches local compute only on 127.0.0.1 with a port", () => {

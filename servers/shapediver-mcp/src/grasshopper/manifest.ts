@@ -39,7 +39,8 @@ export async function readVersionResource(
       available: false,
       reason:
         "Not available: the installed ShapeDiver Grasshopper plugin does not publish a capability manifest yet. " +
-        "Read the installed plugin version from Rhino MCP (rhino://host/plugins) instead.",
+        "Read the installed plugin version as the shapediver-appbuilder-grasshopper skill says: with its read-only library " +
+        "script read.cs through Rhino MCP, or by asking the user (Rhino MCP serves no rhino://host/plugins resource).",
     };
   }
   const path = kind === "capabilities" ? location.capabilitiesPath : location.versionNotesPath;

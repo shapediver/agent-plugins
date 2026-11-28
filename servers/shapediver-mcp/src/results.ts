@@ -19,24 +19,31 @@ export const SETUP_SKILL = "shapediver-setup";
 /** Why account tools cannot run. */
 export type NotConnectedReason = "credentials_absent" | "oauth_client_not_configured";
 
+/**
+ * States the client timing itself, so the act skill that called the tool can answer without
+ * reading another skill (M1 plan, D3). The setup skill is named only for when the user asks
+ * how to connect; loading it for every "not connected" answer is what broke Codex routing
+ * case 001 in M0.
+ */
 const NOT_CONNECTED_MESSAGE =
-  "The ShapeDiver account is not connected. Claude Code and Claude Desktop connect with a ShapeDiver access key " +
-  "entered in the client's own secure prompt (the plugin's settings dialog), never in the chat. Other clients get " +
-  "account access with browser sign-in in a later release; until then skills, code and local compute work without " +
-  `an account. The ${SETUP_SKILL} skill explains the steps for the client in use.`;
+  "The ShapeDiver account is not connected in this client. Claude Code and Claude Desktop can connect now, with a " +
+  "ShapeDiver access key entered in the client's own secure prompt (the plugin's settings dialog), never in the chat. " +
+  "Other clients (ChatGPT, Codex, Antigravity, Vibe, Grok Build, Cowork, claude.ai) get account access later through " +
+  "a browser sign-in; until then skills, code and local compute work without an account. Tell the user this in plain " +
+  `words. Only if the user asks how to connect, use the ${SETUP_SKILL} skill for the steps.`;
 
 export function notConnected(reason: NotConnectedReason): ToolOutcome {
   const detail =
     reason === "credentials_absent"
       ? "No access key is configured for this server."
-      : "not connected: OAuth client not configured. This build of the server has no registered OAuth client id, so it cannot sign in with an access key yet.";
+      : "not connected: OAuth client not configured. This build of the server has no Platform API client id, so it cannot sign in with an access key.";
   return {
     data: {
       connected: false,
       reason,
       detail,
       message: NOT_CONNECTED_MESSAGE,
-      setup_skill: SETUP_SKILL,
+      setup_skill_if_user_asks_how_to_connect: SETUP_SKILL,
     },
   };
 }

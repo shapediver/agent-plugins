@@ -9,13 +9,20 @@ export const SERVER_VERSION: string =
 export const SERVER_NAME = "shapediver-local";
 
 /**
- * OAuth client id sent with the password grant on `/oauth/token`.
+ * Platform API client id sent with the access-key password grant on `/oauth/token` and as
+ * `X-ShapeDiver-Client` on every `/api/v1` call (the platform checks that the two match).
  *
- * TODO(platform): register an OAuth client for the MCP server. Until a client id
- * is registered, this stays empty and every account tool reports
- * "not connected: OAuth client not configured". Never invent a client id.
+ * No OAuth work is needed for this (M1 plan, D7): the platform signs in an access key through
+ * the password grant for any client that allows access keys (`allow_apitoken`), has no
+ * allowed-origins limit (a Node server sends no `Origin`) and requires no feature. The client
+ * id is public, not a secret; the client has no secret. This is the platform's existing
+ * "Generic application" client, which ShapeDiver's own tools already use with access keys
+ * against production. A dedicated "ShapeDiver MCP" client with the same settings can replace
+ * it later (a platform admin creates it) for separate usage tracking.
+ *
+ * An empty value keeps every account tool at "not connected: OAuth client not configured".
  */
-export const SHAPEDIVER_MCP_CLIENT_ID = "";
+export const SHAPEDIVER_MCP_CLIENT_ID = "827bcbdc-8a5c-481a-b09a-e498074d91ca";
 
 export const DEFAULT_PLATFORM_URL = "https://app.shapediver.com";
 

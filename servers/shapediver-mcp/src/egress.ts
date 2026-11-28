@@ -1,7 +1,8 @@
 // Egress guard: which hosts the server may call, and which endpoints.
 //
 // Hosts: `https://` hosts ending in `.shapediver.com`, the configured platform
-// URL host, and `http://127.0.0.1:<port>` for local compute. Every URL the
+// URL host (itself a ShapeDiver host, see `policyFor`), and
+// `http://127.0.0.1:<port>` for local compute. Every URL the
 // server follows (for example a model's `model_view_url`) passes through
 // `assertAllowedUrl` first, which prevents SSRF.
 //
@@ -23,11 +24,25 @@ export interface EgressPolicy {
   readonly platformOrigin: string;
 }
 
+/**
+ * The platform URL decides where the access key is sent, so it must be a ShapeDiver host
+ * (main plan, Security: "the server calls only *.shapediver.com"; M1 plan D9): `https://`,
+ * `shapediver.com` or a subdomain, default port, no user info, no path, query or fragment.
+ * Dedicated systems on other hosts come with M5.
+ */
 export function policyFor(platformUrl: string): EgressPolicy {
   const url = parseUrl(platformUrl);
   if (url.protocol !== "https:") throw new EgressError("SHAPEDIVER_PLATFORM_URL must use https://");
   if (url.username !== "" || url.password !== "") throw new EgressError("SHAPEDIVER_PLATFORM_URL must not contain user info");
+  if (!isPlatformHost(url.hostname)) throw new EgressError("SHAPEDIVER_PLATFORM_URL must be a ShapeDiver host (shapediver.com or *.shapediver.com)");
+  if (url.port !== "") throw new EgressError("SHAPEDIVER_PLATFORM_URL must use the default https port");
+  if (url.pathname !== "/" || url.search !== "" || url.hash !== "") throw new EgressError("SHAPEDIVER_PLATFORM_URL must be an origin without a path, query or fragment");
   return { platformOrigin: url.origin };
+}
+
+/** `shapediver.com` itself or a subdomain of it. */
+export function isPlatformHost(hostname: string): boolean {
+  return hostname.toLowerCase() === "shapediver.com" || isShapeDiverHost(hostname);
 }
 
 function parseUrl(raw: string): URL {
