@@ -63,6 +63,7 @@ Vibe CLI on Windows and Apple Silicon macOS: plugin loads with no warnings in `/
 
 ## 9. Open questions
 
+- [x] Facts from Vibe 3.1.5 (CLI, macOS, 2026-11-28): installed with `uv tool install mistral-vibe`; Vibe detects our package as the Agent Plugins 1.0 format from the root `plugin.json` (`$schema` accepted), and its own loader (`vibe.core.plugins.inspection.inspect_plugin`) reports it valid with 11 skills and no diagnostics; copied into `~/.vibe/plugins/shapediver`, a headless `vibe -p` session lists all 11 skills as `shapediver:<skill>`. API keys are read from the macOS keychain.
 - [ ] Do Vibe Desktop and the VS Code extension load plugins from `~/.vibe/plugins/`?
 - [ ] Does Vibe run natively on Windows (CLI and Desktop)?
 - [ ] Redirect URI for `/mcp login`.
