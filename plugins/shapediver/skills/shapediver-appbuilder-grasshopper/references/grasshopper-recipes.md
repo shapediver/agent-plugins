@@ -50,21 +50,26 @@ branches", the data was merged into one branch. Replace that Merge with Entwine.
 
 The App component kept the extra fields `groups`, `side`, and `align` in its output.
 
-## Reading Back the JSON
+## Scripts in Rhino
 
-`run_csharp` runs arbitrary code inside Rhino. Every use needs the user's approval first:
-show the script, say what it reads or changes, and wait for a yes. Read-only scripts are no
-exception. Rules that were hit:
+`run_csharp` runs code inside Rhino as the user. Which scripts to run, and what to ask first or
+never do, is in SKILL.md, "Code in Rhino": the library scripts in `scripts/` first, a script of
+your own only when no tool or library script does the job. Rules that were hit:
 
 - The script body returns `void`. A `return value;` fails with CS0127. Print with
   `Rhino.RhinoApp.WriteLine(...)`.
 - The Grasshopper document is `Grasshopper.Instances.ActiveCanvas.Document`. The injected
   `__rhino_doc__` is the Rhino document.
 - A CS1701 warning about `System.Windows.Forms` versions can be ignored.
-- To read the App component's output, find it by instance guid in the document and call
-  `GetJsonData`. Print the resulting JSON.
-- To set a Panel's text, use `GH_Panel.UserText` through `run_csharp`, after the user
-  approves the script. No MCP tool does it.
+- To read the App component's output, the plugin version, runtime messages or a parameter's
+  data, run `scripts/read.cs` (it calls the App component's `GetJsonData`).
+- To set a nickname, enable or disable a component, hide its preview, or set a parameter's
+  graft, flatten, simplify, reverse or expression, run `scripts/props.cs`.
+- To set a Panel's text, a Boolean Toggle or a Number Slider's value or range, run
+  `scripts/values.cs` with the object guids and values in its `DATA` line. No Rhino MCP tool
+  sets a stored value.
+- To add inputs to a component whose inputs grow with the "+" (the App component, Addition),
+  run `scripts/inputs.cs`. No Rhino MCP tool adds inputs to a component.
 - `GH_Group` has no `ExpireLayout`. Use `group.Attributes.ExpireLayout()`.
 
 ## Searching and Placing Components
@@ -74,9 +79,15 @@ exception. Rules that were hit:
 - `g1_connect` and `g1_apply_graph` replace every existing source on the target input by
   default. Pass `replace: false` to add alongside them. A reply that reads "Replaced N
   source(s)" means wires were removed. Re-read the graph to confirm the result.
-- A Direct Data Output takes its output name from its nickname.
+- Merge and Entwine add an input by themselves when their last input is wired. To feed
+  them N values, wire D1, D2, D3, ... in order; wiring to an input that does not exist yet
+  fails. The App component and Addition do not grow this way: use `scripts/inputs.cs`.
+- `g1_place_slider` returned an error on every call in Rhino 9.1 (McNeel issue #172). Place
+  sliders with `g1_apply_graph` (its `sliders` list) or with `g1_place_component` and the
+  Number Slider guid, then set the range and value with `scripts/values.cs`.
+- A Direct Data Output takes its output name from its nickname; set it with `scripts/props.cs`.
 - A glTF 2.0 Display has a Geometry input and an optional Material input. Its nickname
-  becomes the named viewer output.
+  becomes the named viewer output; set it with `scripts/props.cs`.
 
 ## Rhino MCP Connection
 

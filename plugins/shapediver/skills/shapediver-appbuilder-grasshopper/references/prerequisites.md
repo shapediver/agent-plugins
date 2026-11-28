@@ -6,8 +6,9 @@ Everything here is a one-time setup on the user's machine. Docs:
 
 ## 1. Rhino and Grasshopper
 
-- Rhino 8 or newer. The Rhino MCP Platform package lists Rhino 8.19 as the build it was
-  published for. Check the package page for the current minimum.
+- Rhino 8 or newer. Rhino 9 includes Rhino MCP. On Rhino 8 it comes as the Rhino MCP
+  Platform package, which lists Rhino 8.19 as the build it was published for; check the
+  package page for the current minimum.
 - It does not support Intel Macs.
 
 ## 2. ShapeDiver Plugin
@@ -54,9 +55,14 @@ Shell on macOS:
 "/Applications/Rhino 8.app/Contents/Resources/bin/yak" install ShapeDiver
 ```
 
-## 3. Rhino MCP Platform
+## 3. Rhino MCP
 
-Install through Rhino's Package Manager:
+**Rhino 9:** Rhino MCP ships with Rhino (the RhinoAI plug-in in the Rhino install); there is
+nothing to install, and its router is inside the Rhino install. Take the router path from the
+`MCPConnect` mcp.json tab. Do not tell a Rhino 9 user to install the `Rhino-MCP-Platform`
+package.
+
+**Rhino 8:** install the Rhino MCP Platform package through Rhino's Package Manager:
 
 1. In Rhino run `_PackageManager`.
 2. Search for `Rhino-MCP-Platform` and install it.
@@ -107,8 +113,9 @@ For Cursor that is `~/.cursor/mcp.json`:
 }
 ```
 
-On Windows the router lives at `%APPDATA%\McNeel\Rhinoceros\packages\8.0\Rhino-MCP-Platform\<version>\router\<win-x64 or win-arm64>\rhino-mcp-router.exe`.
-Take the exact path from the `MCPConnect` mcp.json tab rather than composing it.
+On Windows with Rhino 8 the router lives at `%APPDATA%\McNeel\Rhinoceros\packages\8.0\Rhino-MCP-Platform\<version>\router\<win-x64 or win-arm64>\rhino-mcp-router.exe`;
+with Rhino 9 it is inside the Rhino install (see section 3). Take the exact path from the
+`MCPConnect` mcp.json tab rather than composing it.
 
 After the config is saved, restart the client or toggle the `rhino` server off and on.
 The tools then appear with the server name as the namespace (for example `user-rhino` in
