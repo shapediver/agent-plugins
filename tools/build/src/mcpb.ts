@@ -18,11 +18,18 @@ import { MCPB_MANIFEST, PLUGIN_DIR, REPO_ROOT } from "./paths.ts";
 /** The `mcpb` CLI release this script is tested with (npm package @anthropic-ai/mcpb). */
 export const MCPB_CLI_VERSION = "2.1.2";
 /**
- * The CLI stays out of the repository's lockfile: its interactive-prompt dependencies carry
- * advisories (tmp, zod 3) that `mcpb pack` does not use. The release workflow installs this
- * exact version with scripts disabled into a temporary prefix (M1 plan, WP9).
+ * The CLI lives in its own locked workspace, `packaging/mcpb-cli/` (package.json, lockfile,
+ * .npmrc with scripts off), apart from the repository's lockfile; its advisories are assessed
+ * there (review X08). The release workflow and developers install it the same way.
  */
-export const MCPB_INSTALL_COMMAND = `npm install --global --ignore-scripts @anthropic-ai/mcpb@${MCPB_CLI_VERSION}`;
+export const MCPB_CLI_DIR = "packaging/mcpb-cli";
+export const MCPB_INSTALL_COMMAND = `npm ci --prefix ${MCPB_CLI_DIR} --ignore-scripts`;
+
+/** The locked CLI if installed, else `mcpb` from PATH. */
+export function mcpbBinary(root: string): string {
+  const local = join(root, MCPB_CLI_DIR, "node_modules", ".bin", process.platform === "win32" ? "mcpb.cmd" : "mcpb");
+  return existsSync(local) ? local : "mcpb";
+}
 /** Bundle staging folder and output folder, repository-relative (both git-ignored via dist/). */
 export const BUNDLE_DIR = "dist/mcpb";
 export const OUTPUT_DIR = "dist";
@@ -40,6 +47,8 @@ export function bundleFiles(): BundleFile[] {
     { from: MCPB_MANIFEST, to: "manifest.json" },
     { from: `${PLUGIN_DIR}/${SERVER_ENTRY}`, to: SERVER_ENTRY },
     { from: `${PLUGIN_DIR}/${SERVER_NOTICES}`, to: SERVER_NOTICES },
+    // ShapeDiver's own MIT licence text; the manifest's "license" field is only its name (review X15).
+    { from: `${PLUGIN_DIR}/LICENSE`, to: "LICENSE" },
     { from: `${PLUGIN_DIR}/assets/${MCPB_ICON}`, to: MCPB_ICON },
   ];
 }
@@ -64,6 +73,7 @@ export function bundleProblems(root: string): string[] {
   if (!existsSync(join(root, notices))) {
     problems.push(`${notices} is missing; npm run build:server writes it with the bundle`);
   }
+  if (!existsSync(join(root, PLUGIN_DIR, "LICENSE"))) problems.push(`${PLUGIN_DIR}/LICENSE is missing; the bundle carries the licence text`);
   const icon = `${PLUGIN_DIR}/assets/${MCPB_ICON}`;
   if (!existsSync(join(root, icon))) {
     problems.push(`${icon} is missing; MCP Bundles need a PNG icon`);
@@ -103,18 +113,19 @@ export function packMcpb(root: string): number {
   const staging = join(root, BUNDLE_DIR);
   const files = assembleBundle(root, staging);
   console.log(`mcpb: assembled ${BUNDLE_DIR}: ${files.join(", ")}`);
-  if (!installed("mcpb")) {
+  const bin = mcpbBinary(root);
+  if (!installed(bin)) {
     console.error(`mcpb: the mcpb CLI is not installed, so ${BUNDLE_DIR} was not packed. Install it once with:\n  ${MCPB_INSTALL_COMMAND}`);
     return 1;
   }
   const output = join(root, OUTPUT_DIR, bundleFileName(root));
-  const pack = spawnSync("mcpb", ["pack", staging, output], { cwd: root, stdio: "inherit" });
+  const pack = spawnSync(bin, ["pack", staging, output], { cwd: root, stdio: "inherit" });
   if (pack.status !== 0) {
     console.error("mcpb: mcpb pack failed");
     return 1;
   }
   console.log(`mcpb: wrote ${OUTPUT_DIR}/${bundleFileName(root)} (not signed)`);
-  console.log("mcpb: signing is a release step: mcpb sign <file> --cert <cert.pem> --key <key.pem>, with the key from the release secret store");
+  console.log("mcpb: signing is a release step (.github/workflows/release.yml, protected environment)");
   return 0;
 }
 

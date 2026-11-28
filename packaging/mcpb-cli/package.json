@@ -1,0 +1,16 @@
+{
+  "name": "shapediver-mcpb-cli",
+  "private": true,
+  "description": "Locked install of the MCP Bundle CLI for packing and signing the Claude Desktop .mcpb (M1 plan, WP9; review X08). Install with: npm ci --prefix packaging/mcpb-cli --ignore-scripts",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/mcpb": "2.1.2"
+  },
+  "overrides": {
+    "tmp": "0.2.7"
+  },
+  "//": [
+    "Review X08, 2026-11-28: tmp is overridden to 0.2.7 (fixes GHSA-52f5-9888-hmc6 and the path-traversal advisory).",
+    "zod 3 (GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized constrained collections) stays: the CLI validates only our own generated manifest, a few KB, so the attack needs input we write. Reassess on every mcpb CLI update."
+  ]
+}

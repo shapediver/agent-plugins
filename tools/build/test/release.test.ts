@@ -10,6 +10,7 @@ function addBundleParts(root: string): void {
   writeFile(root, "plugins/shapediver/server/index.mjs", "// server\n");
   writeFile(root, "plugins/shapediver/server/THIRD_PARTY_NOTICES.txt", "notices\n");
   writeFile(root, "plugins/shapediver/assets/icon.png", "png\n");
+  writeFile(root, "plugins/shapediver/LICENSE", "MIT\n");
 }
 
 test("passes with no placeholders, a licence and the bundle parts", async () => {

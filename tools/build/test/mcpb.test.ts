@@ -11,22 +11,23 @@ async function completeRepo(): Promise<string> {
   writeFile(root, "plugins/shapediver/server/index.mjs", "// server\n");
   writeFile(root, "plugins/shapediver/server/THIRD_PARTY_NOTICES.txt", "notices\n");
   writeFile(root, "plugins/shapediver/assets/icon.png", "png\n");
+  writeFile(root, "plugins/shapediver/LICENSE", "MIT\n");
   return root;
 }
 
 test("bundle holds the manifest, the server entry point, its licence notices and the icon", () => {
   assert.deepEqual(
     bundleFiles().map((file) => file.to),
-    ["manifest.json", "server/index.mjs", "server/THIRD_PARTY_NOTICES.txt", "icon.png"],
+    ["manifest.json", "server/index.mjs", "server/THIRD_PARTY_NOTICES.txt", "LICENSE", "icon.png"],
   );
 });
 
-test("reports a missing server, notices and icon without failing on them elsewhere", async () => {
-  const problems = bundleProblems(await makeBuiltRepo());
-  assert.equal(problems.length, 3);
-  assert.match(problems[0] ?? "", /server\/index\.mjs is missing/);
-  assert.match(problems[1] ?? "", /THIRD_PARTY_NOTICES\.txt is missing/);
-  assert.match(problems[2] ?? "", /icon\.png is missing; MCP Bundles need a PNG icon/);
+test("reports a missing server, notices, licence and icon without failing on them elsewhere", async () => {
+  const problems = bundleProblems(await makeBuiltRepo()).join("\n");
+  assert.match(problems, /server\/index\.mjs is missing/);
+  assert.match(problems, /THIRD_PARTY_NOTICES\.txt is missing/);
+  assert.match(problems, /LICENSE is missing/);
+  assert.match(problems, /icon\.png is missing; MCP Bundles need a PNG icon/);
 });
 
 test("reports a stale manifest", async () => {
@@ -39,12 +40,19 @@ test("assembles the bundle folder and names the file after the version", async (
   const root = await completeRepo();
   assert.deepEqual(bundleProblems(root), []);
   const out = mkdtempSync(join(tmpdir(), "sd-mcpb-"));
-  assert.deepEqual(assembleBundle(root, out), ["manifest.json", "server/index.mjs", "server/THIRD_PARTY_NOTICES.txt", "icon.png"]);
+  assert.deepEqual(assembleBundle(root, out), ["manifest.json", "server/index.mjs", "server/THIRD_PARTY_NOTICES.txt", "LICENSE", "icon.png"]);
   assert.equal(readFileSync(join(out, "manifest.json"), "utf8"), readFileSync(join(root, "packaging/mcpb/manifest.json"), "utf8"));
   assert.equal(readFileSync(join(out, "server/index.mjs"), "utf8"), "// server\n");
   assert.equal(bundleFileName(root), "shapediver-4.5.6.mcpb");
 });
 
-test("the install command pins an exact CLI version and runs no install scripts", () => {
-  assert.match(MCPB_INSTALL_COMMAND, /^npm install --global --ignore-scripts @anthropic-ai\/mcpb@\d+\.\d+\.\d+$/);
+test("the CLI is installed from its own lockfile with scripts off, at the tested version", async () => {
+  const { readFileSync: read } = await import("node:fs");
+  assert.equal(MCPB_INSTALL_COMMAND, "npm ci --prefix packaging/mcpb-cli --ignore-scripts");
+  const pkg = JSON.parse(read(new URL("../../../packaging/mcpb-cli/package.json", import.meta.url), "utf8"));
+  const { MCPB_CLI_VERSION } = await import("../src/mcpb.ts");
+  assert.equal(pkg.dependencies["@anthropic-ai/mcpb"], MCPB_CLI_VERSION);
+  const lock = JSON.parse(read(new URL("../../../packaging/mcpb-cli/package-lock.json", import.meta.url), "utf8"));
+  assert.equal(lock.packages["node_modules/@anthropic-ai/mcpb"].version, MCPB_CLI_VERSION);
+  assert.match(read(new URL("../../../packaging/mcpb-cli/.npmrc", import.meta.url), "utf8"), /ignore-scripts=true/);
 });
