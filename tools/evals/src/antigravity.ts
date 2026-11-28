@@ -36,6 +36,19 @@ function agy(args: readonly string[], options: SpawnSyncOptions = {}): { status:
   return { status: result.status, stdout: String(result.stdout ?? ""), stderr: String(result.stderr ?? "") };
 }
 
+/** Runs that fail in a row before the run stops: a quota or login problem worded in a way stopReason misses. */
+export const MAX_ERRORS_IN_A_ROW = 3;
+
+/**
+ * Why a failed agy run should stop the whole eval: no valid login, or no quota or credits left.
+ * Later cases would fail the same way, so they are reported as not run instead of failed.
+ */
+export function antigravityStopReason(error: string): "auth_failed" | "provider_limit" | undefined {
+  if (/authenticat|sign[ -]?in|log[ -]?in required|not logged in|\b401\b|unauthori[sz]ed/i.test(error)) return "auth_failed";
+  if (/resource[_ ]exhausted|exhausted|quota|credits?|usage limit|rate limit|too many requests|\b429\b|\b402\b|limit reached|out of tokens/i.test(error)) return "provider_limit";
+  return stopReason(error);
+}
+
 /** Names of the plugins agy lists as installed. */
 export function installedPlugins(listJson: string): string[] {
   try {
@@ -85,6 +98,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     mkdirSync(eventsDir);
     let costUsd = 0;
     let partialReason: string | undefined;
+    let errorsInARow = 0;
     const outcomes: CaseOutcome[] = [];
     console.error(`antigravity: ${cases.length} case(s), ${options.runs} run(s) each, cost cap $${options.maxCostUsd} (estimated)`);
     for (const routingCase of cases) {
@@ -109,9 +123,12 @@ export async function main(argv: readonly string[]): Promise<number> {
         if (parsed.error !== undefined) {
           const detail = parsed.error === "no result event" && result.stderr.trim() !== "" ? `${parsed.error}: ${result.stderr.trim().split("\n").at(-1) ?? ""}` : parsed.error;
           errors.push(detail);
-          partialReason = /authenticat/i.test(detail) ? "auth_failed" : stopReason(detail);
+          errorsInARow += 1;
+          partialReason = antigravityStopReason(detail) ?? (errorsInARow >= MAX_ERRORS_IN_A_ROW ? "errors_in_a_row" : undefined);
+          if (partialReason !== undefined) console.error(`antigravity: stopping (${partialReason}): ${detail}`);
           continue;
         }
+        errorsInARow = 0;
         fields.trials += 1;
         if (isCorrect(routingCase.expect, parsed.used, known)) fields.correct += 1;
         for (const skill of parsed.used) if (!fields.used?.includes(skill)) fields.used?.push(skill);
