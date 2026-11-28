@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { antigravityWarnings, clientRuns } from "../src/client-validate.ts";
+import { ANTIGRAVITY_APPROVED, antigravityWarnings, clientEnv, clientRuns, grokInspectProblems, grokInstallCheck } from "../src/client-validate.ts";
 
 test("Antigravity's JSON report fails on unapproved warnings and on unreadable output", () => {
   const withServers = (report: Record<string, unknown>): string => JSON.stringify({ components: { mcpServers: 1 }, ...report });
@@ -50,8 +50,54 @@ test("Antigravity must load exactly one MCP server", () => {
   assert.deepEqual(antigravityWarnings(JSON.stringify({ findings: [] })), ["error: agy loads null MCP servers, expected 1 (shapediver-local from mcp_config.json)"]);
 });
 
-test("only Antigravity's run inspects its report", () => {
+test("an approved finding at severity error still fails: approvals cover warnings only", () => {
+  const cases = [
+    { file: "plugin.json", message: "ignored: .antigravity-plugin/plugin.json takes precedence" },
+    { file: ".mcp.json", message: "never loaded: this is Claude Code's file name. Move the servers to mcp_config.json" },
+    { file: "mcp.json", message: "never loaded: mcp.json is read only for Agent Plugins plugins (Codex, Vibe)" },
+  ];
+  assert.equal(cases.length, ANTIGRAVITY_APPROVED.length, "every approved warning needs an escalation case");
+  for (const { file, message } of cases) {
+    const report = JSON.stringify({ components: { mcpServers: 1 }, findings: [{ severity: "error", file, message }] });
+    assert.deepEqual(antigravityWarnings(report), [`error: ${file}: ${message}`]);
+  }
+});
+
+test("only Antigravity's run inspects its report, and only Grok's run gets the install check", () => {
   const runs = clientRuns("/repo");
   assert.equal(runs.find((run) => run.bin === "agy")?.inspect, antigravityWarnings);
   assert.ok(runs.filter((run) => run.bin !== "agy").every((run) => run.inspect === undefined));
+  assert.equal(runs.find((run) => run.bin === "grok")?.check, grokInstallCheck);
+  assert.ok(runs.filter((run) => run.bin !== "grok").every((run) => run.check === undefined));
+});
+
+test("Grok inspect must list exactly one MCP server: shapediver-local from plugin shapediver", () => {
+  const server = (name: string, plugin: string | null = "shapediver"): unknown => ({
+    name,
+    transport: "stdio",
+    target: "node",
+    source: plugin === null ? { type: "user" } : { type: "plugin", plugin_name: plugin },
+  });
+  const inspect = (mcpServers: unknown[]): string => JSON.stringify({ mcpServers });
+  assert.deepEqual(grokInspectProblems(inspect([server("shapediver-local")])), []);
+  assert.match(grokInspectProblems(inspect([])).join(), /0 MCP servers in grok inspect, expected 1/);
+  assert.match(grokInspectProblems(inspect([server("shapediver-local"), server("shapediver-local")])).join(), /2 MCP servers/);
+  assert.match(grokInspectProblems(inspect([server("shapediver-local"), server("other-server")])).join(), /2 MCP servers/);
+  assert.deepEqual(grokInspectProblems(inspect([server("other-server")])), ["no shapediver-local server from plugin shapediver"]);
+  assert.deepEqual(grokInspectProblems(inspect([server("shapediver-local", null)])), ["no shapediver-local server from plugin shapediver"]);
+  assert.match(grokInspectProblems("not json").join(), /could not read/);
+  assert.match(grokInspectProblems("{}").join(), /no mcpServers list/);
+});
+
+test("clientEnv drops SHAPEDIVER_ and CLAUDE_PLUGIN_OPTION_ variables in any case, keeps the rest", () => {
+  const base = {
+    PATH: "/usr/bin",
+    HOME: "/Users/x",
+    SHAPEDIVER_ACCESS_KEY_SECRET: "a",
+    shapediver_access_key_id: "b",
+    CLAUDE_PLUGIN_OPTION_ACCESS_KEY_SECRET: "c",
+    claude_plugin_option_platform_url: "d",
+    CLAUDE_CONFIG_DIR: "/real/config",
+  };
+  assert.deepEqual(clientEnv({ CLAUDE_CONFIG_DIR: "/tmp/home" }, base), { PATH: "/usr/bin", HOME: "/Users/x", CLAUDE_CONFIG_DIR: "/tmp/home" });
 });

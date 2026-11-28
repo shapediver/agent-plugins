@@ -28,7 +28,7 @@ const CLIENT = "antigravity";
 const PLUGIN_NAME = "shapediver";
 const RUN_TIMEOUT_MS = 300_000;
 
-function agy(args: readonly string[], options: SpawnSyncOptions = {}): { status: number | null; stdout: string; stderr: string } {
+export function agy(args: readonly string[], options: SpawnSyncOptions = {}): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync("agy", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...options, env: withoutShapeDiverVariables(options.env ?? process.env) });
   if (result.error !== undefined && (result.error as NodeJS.ErrnoException).code === "ENOENT") {
     throw new Error("agy is not installed (https://antigravity.google/docs/cli/install, or brew install --cask antigravity-cli)");

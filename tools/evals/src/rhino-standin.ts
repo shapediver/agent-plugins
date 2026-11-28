@@ -14,6 +14,7 @@
 
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { withoutShapeDiverVariables } from "./cli-common.ts";
 import { csharpString } from "./rhino-control.ts";
 
 export interface StandIn {
@@ -120,7 +121,7 @@ export function parseArgs(argv: readonly string[]): { standIn: StandIn; command:
 
 function main(): void {
   const { standIn, command, args } = parseArgs(process.argv.slice(2));
-  const router = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
+  const router = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"], env: withoutShapeDiverVariables(process.env) });
   const calls = new Map<unknown, string>();
   const pass = (line: string, rewrite: (message: Record<string, unknown>) => Record<string, unknown>, write: (text: string) => void): void => {
     let message: unknown;

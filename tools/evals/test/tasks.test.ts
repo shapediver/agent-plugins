@@ -293,12 +293,52 @@ test("the task runner starts claude without SHAPEDIVER_* variables", async () =>
   assert.deepEqual(withoutShapeDiverVariables({ PATH: "/bin", SHAPEDIVER_ACCESS_KEY_ID: "x", SHAPEDIVER_PLATFORM_URL: "y" }), { PATH: "/bin" });
 });
 
-test("every client runner strips SHAPEDIVER_* from the environment of the client it starts (M1 plan, WP6)", async () => {
-  const { readFileSync } = await import("node:fs");
+test("every eval process starts without key variables: real child environments (M1 plan, WP6; review X09)", async () => {
+  const { chmodSync, mkdtempSync: mkd, readFileSync, rmSync: rm, writeFileSync: wf } = await import("node:fs");
+  const { tmpdir: td } = await import("node:os");
+  const { join: j } = await import("node:path");
   const { withoutShapeDiverVariables: shared } = await import("../src/cli-common.ts");
-  assert.deepEqual(shared({ PATH: "/bin", SHAPEDIVER_ACCESS_KEY_SECRET: "x", shapediver_access_key_id: "y" }), { PATH: "/bin" });
-  for (const runner of ["claude.ts", "codex.ts", "antigravity.ts", "claude-tasks.ts"]) {
-    const source = readFileSync(new URL(`../src/${runner}`, import.meta.url), "utf8");
-    assert.match(source, /env: withoutShapeDiverVariables\(/, `${runner} must pass withoutShapeDiverVariables(...) as env`);
+  assert.deepEqual(
+    shared({ PATH: "/bin", SHAPEDIVER_ACCESS_KEY_SECRET: "x", shapediver_access_key_id: "y", CLAUDE_PLUGIN_OPTION_ACCESS_KEY_SECRET: "z" }),
+    { PATH: "/bin" },
+  );
+
+  // Fake `codex` and `agy` binaries that record the names of the variables they receive.
+  const dir = mkd(j(td(), "sd-env-"));
+  const log = j(dir, "env.log");
+  for (const bin of ["codex", "agy"]) {
+    const script = j(dir, bin);
+    wf(script, `#!/bin/sh
+env | cut -d= -f1 | grep -E '^(SHAPEDIVER_|CLAUDE_PLUGIN_OPTION_)' >> "${log}"
+echo ${bin} >> "${log}"
+`);
+    chmodSync(script, 0o755);
+  }
+  const saved = { PATH: process.env.PATH, a: process.env.SHAPEDIVER_ACCESS_KEY_SECRET, b: process.env.CLAUDE_PLUGIN_OPTION_ACCESS_KEY_SECRET };
+  process.env.PATH = `${dir}:${process.env.PATH}`;
+  process.env.SHAPEDIVER_ACCESS_KEY_SECRET = "dummy-not-a-key";
+  process.env.CLAUDE_PLUGIN_OPTION_ACCESS_KEY_SECRET = "dummy-not-a-key";
+  try {
+    const { codex } = await import("../src/codex.ts");
+    const { agy } = await import("../src/antigravity.ts");
+    codex(["--version"], { env: { ...process.env, CODEX_HOME: dir } });
+    agy(["--version"]);
+    const seen = readFileSync(log, "utf8").split("\n").filter((l) => l !== "");
+    assert.deepEqual(seen, ["codex", "agy"], `key variables reached a child: ${seen.join(", ")}`);
+  } finally {
+    process.env.PATH = saved.PATH;
+    if (saved.a === undefined) delete process.env.SHAPEDIVER_ACCESS_KEY_SECRET;
+    else process.env.SHAPEDIVER_ACCESS_KEY_SECRET = saved.a;
+    if (saved.b === undefined) delete process.env.CLAUDE_PLUGIN_OPTION_ACCESS_KEY_SECRET;
+    else process.env.CLAUDE_PLUGIN_OPTION_ACCESS_KEY_SECRET = saved.b;
+    rm(dir, { recursive: true, force: true });
+  }
+
+  // The claude runners and the Rhino helpers spawn directly; check they pass the sanitized env.
+  for (const file of ["claude.ts", "claude-tasks.ts", "rhino-control.ts", "rhino-standin.ts"]) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+    const spawns = source.match(/\bspawn(?:Sync)?\(/g)?.length ?? 0;
+    const sanitized = source.match(/env: withoutShapeDiverVariables\(/g)?.length ?? 0;
+    assert.ok(spawns > 0 && sanitized >= spawns, `${file}: ${spawns} spawn calls, ${sanitized} with the sanitized env`);
   }
 });

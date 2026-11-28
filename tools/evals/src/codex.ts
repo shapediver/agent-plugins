@@ -28,7 +28,7 @@ const CLIENT = "codex";
 const PLUGIN_ID = "shapediver@shapediver";
 const RUN_TIMEOUT_MS = 300_000;
 
-function codex(args: readonly string[], options: SpawnSyncOptions): { status: number | null; stdout: string; stderr: string } {
+export function codex(args: readonly string[], options: SpawnSyncOptions): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync("codex", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...options, env: withoutShapeDiverVariables(options.env ?? process.env) });
   if (result.error !== undefined && (result.error as NodeJS.ErrnoException).code === "ENOENT") {
     throw new Error("codex is not installed (https://developers.openai.com/codex/cli)");

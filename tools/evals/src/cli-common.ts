@@ -7,13 +7,23 @@ import { parseArgs } from "node:util";
 import type { CaseSource } from "./cases.ts";
 import { type Summary, toMarkdown, writeSummary } from "./score.ts";
 
+/** Variable name prefixes that can carry a ShapeDiver key into an eval run. */
+export const KEY_VARIABLE_PREFIXES = [
+  "SHAPEDIVER_",
+  // Claude Code passes plugin options to hooks under this prefix, and the plugin's status hook
+  // maps them back to SHAPEDIVER_* (review X09).
+  "CLAUDE_PLUGIN_OPTION_",
+] as const;
+
 /**
- * The environment without SHAPEDIVER_* variables, so no eval run (and no MCP server a client
- * starts for it) can read a ShapeDiver key from the developer's shell (M1 plan, WP6). Every
- * runner passes this to the client it starts.
+ * The environment without any variable that can carry a ShapeDiver key, so no eval run (and
+ * no MCP server, hook or helper a run starts) can read one from the developer's shell (M1
+ * plan, WP6; review X09). Every runner and helper passes this to every process it starts.
  */
 export function withoutShapeDiverVariables(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith("SHAPEDIVER_")));
+  return Object.fromEntries(
+    Object.entries(env).filter(([name]) => !KEY_VARIABLE_PREFIXES.some((prefix) => name.toUpperCase().startsWith(prefix))),
+  );
 }
 
 export interface RunOptions {

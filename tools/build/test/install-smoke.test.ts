@@ -3,7 +3,16 @@ import { test } from "node:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claudeDetailsProblems, codexInstalledRoot, codexInstallProblems, codexListProblems, componentCount, runInstallSmoke } from "../src/install-smoke.ts";
+import {
+  claudeDetailsProblems,
+  claudeMcpListProblems,
+  codexInstalledRoot,
+  codexInstallProblems,
+  codexListProblems,
+  codexMcpListProblems,
+  componentCount,
+  runInstallSmoke,
+} from "../src/install-smoke.ts";
 
 // Copied from `claude plugin details shapediver@shapediver` (Claude Code 2.1.285), M1 package; token table cut.
 const CLAUDE_DETAILS = `ShapeDiver (shapediver) 0.0.0
@@ -101,6 +110,67 @@ test("the installed Codex plugin must hold every skill and the onboarding skill"
   assert.match(codexInstallProblems(root, 3, "./skills/shapediver-setup/SKILL.md").join(), /2 installed skills, expected 3/);
   assert.match(codexInstallProblems(root, 2, "./skills/missing/SKILL.md").join(), /onboarding skill/);
   assert.equal(codexInstalledRoot("Added plugin.\nInstalled plugin root: /tmp/x/plugins/cache/shapediver/0.0.0\n"), "/tmp/x/plugins/cache/shapediver/0.0.0");
+});
+
+// Real output of `claude mcp list` (Claude Code 2.1.332) after the key mapping; the path is shortened.
+const CLAUDE_MCP_LIST = `Checking MCP server health…
+
+plugin:shapediver:shapediver-local: node /repo/plugins/shapediver/server/index.mjs - ✔ Connected
+`;
+
+test("claude mcp list passes with exactly one connected shapediver-local server", () => {
+  assert.deepEqual(claudeMcpListProblems(CLAUDE_MCP_LIST), []);
+});
+
+test("claude mcp list fails with zero servers", () => {
+  assert.deepEqual(claudeMcpListProblems("Checking MCP server health…\n\nNo MCP servers configured.\n"), [
+    "0 MCP server lines in claude mcp list, expected exactly 1 (plugin:shapediver:shapediver-local)",
+  ]);
+});
+
+test("claude mcp list fails with two servers", () => {
+  const twice = `${CLAUDE_MCP_LIST}plugin:shapediver:shapediver-local: node /other/server/index.mjs - ✔ Connected\n`;
+  assert.match(claudeMcpListProblems(twice).join(), /2 MCP server lines/);
+});
+
+test("claude mcp list fails when a second server has another name", () => {
+  const second = `${CLAUDE_MCP_LIST}plugin:other:other-server: node /x/index.mjs - ✔ Connected\n`;
+  assert.match(claudeMcpListProblems(second).join(), /2 MCP server lines/);
+  assert.match(claudeMcpListProblems(CLAUDE_MCP_LIST.replace("plugin:shapediver:shapediver-local", "plugin:other:other-server")).join(), /shows plugin:other:other-server, expected/);
+});
+
+test("claude mcp list fails when the server is not connected", () => {
+  const failed = CLAUDE_MCP_LIST.replace("✔ Connected", "✗ Failed to connect");
+  assert.match(claudeMcpListProblems(failed).join(), /is not connected/);
+});
+
+// Real output of `codex mcp list` (codex-cli 0.169.0); the plugin path is shortened.
+const CODEX_MCP_LIST = `Name  Command  Args  Env  Cwd  Status  Auth
+shapediver-local  node  /repo/plugins/shapediver/server/index.mjs  PLUGIN_DATA=*****, PLUGIN_ROOT=*****  /repo/plugins/shapediver  enabled  Unsupported
+`;
+
+test("codex mcp list passes with exactly one shapediver-local row and no SHAPEDIVER_ variable", () => {
+  assert.deepEqual(codexMcpListProblems(CODEX_MCP_LIST), []);
+});
+
+test("codex mcp list fails with zero servers", () => {
+  assert.match(codexMcpListProblems("No MCP servers configured yet.\n").join(), /no server table/);
+});
+
+test("codex mcp list fails with two servers or a second server with another name", () => {
+  assert.match(codexMcpListProblems(`${CODEX_MCP_LIST}shapediver-local  node  /repo/x/server/index.mjs  -  /repo  enabled  Unsupported\n`).join(), /2 MCP servers/);
+  assert.match(codexMcpListProblems(`${CODEX_MCP_LIST}other-server  node  /x/index.mjs  -  /x  enabled  Unsupported\n`).join(), /2 MCP servers/);
+  assert.match(codexMcpListProblems(CODEX_MCP_LIST.replace("shapediver-local  node", "other-server  node")).join(), /shows other-server, expected shapediver-local/);
+});
+
+test("codex mcp list fails when Env shows a SHAPEDIVER_ variable", () => {
+  const leaked = CODEX_MCP_LIST.replace("PLUGIN_DATA=*****", "SHAPEDIVER_ACCESS_KEY_ID=*****");
+  assert.match(codexMcpListProblems(leaked).join(), /Env shows a SHAPEDIVER_ variable/);
+});
+
+test("codex mcp list fails when the args do not end with the bundled server", () => {
+  const wrong = CODEX_MCP_LIST.replace("/repo/plugins/shapediver/server/index.mjs", "/repo/plugins/shapediver/other.mjs");
+  assert.match(codexMcpListProblems(wrong).join(), /do not end with \/server\/index\.mjs/);
 });
 
 test("a required client that is not installed fails instead of being skipped", () => {

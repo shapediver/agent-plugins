@@ -8,6 +8,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { withoutShapeDiverVariables } from "./cli-common.ts";
 
 /** Rhino MCP's router as started by the runner. */
 export interface RhinoServer {
@@ -40,7 +41,7 @@ export class RhinoControl {
   private readonly exit: Promise<void>;
 
   private constructor(server: RhinoServer) {
-    this.child = spawn(server.command, server.args, { stdio: ["pipe", "pipe", "pipe"] });
+    this.child = spawn(server.command, server.args, { stdio: ["pipe", "pipe", "pipe"], env: withoutShapeDiverVariables(process.env) });
     this.child.stderr.resume();
     createInterface({ input: this.child.stdout }).on("line", (line) => this.receive(line));
     const fail = (error: Error): void => {
