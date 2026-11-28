@@ -55,6 +55,14 @@ test("fails when the description is too long", async () => {
   assert.match(await errors(root), /1025 characters; at most 1024/);
 });
 
+test("fails when the body is larger than Antigravity loads", async () => {
+  const root = await repoWithSkills();
+  writeFile(root, `${SKILLS}/alpha/SKILL.md`, skill("alpha", {}, `${"x".repeat(24000)}\n`));
+  assert.equal(await errors(root), "");
+  writeFile(root, `${SKILLS}/alpha/SKILL.md`, skill("alpha", {}, "x".repeat(24001)));
+  assert.match(await errors(root), /body is 24001 bytes; at most 24000/);
+});
+
 test("fails when the licence is missing", async () => {
   const root = await repoWithSkills();
   writeFile(root, `${SKILLS}/alpha/SKILL.md`, skill("alpha", { license: undefined }));

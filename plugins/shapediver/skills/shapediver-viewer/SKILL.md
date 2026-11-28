@@ -187,13 +187,13 @@ shapediver.com), use those values as-is.
 Use ONLY values the user has explicitly provided or that `shapediver-router` has gathered.
 If missing, use the placeholder and ask.
 
-| Value             | Placeholder                        |
-| ----------------- | ---------------------------------- |
-| `ticket`          | `"PASTE_YOUR_TICKET_HERE"`         |
-| `modelViewUrl`    | `"PASTE_YOUR_MODEL_VIEW_URL_HERE"` |
-| Parameter name/ID | `"PARAM_NAME_OR_ID"`               |
-| Output name/ID    | `"OUTPUT_NAME_OR_ID"`              |
-| Export name/ID    | `"EXPORT_NAME_OR_ID"`              |
+| Value | Placeholder |
+| -- | -- |
+| `ticket` | `"PASTE_YOUR_TICKET_HERE"` |
+| `modelViewUrl` | `"PASTE_YOUR_MODEL_VIEW_URL_HERE"` |
+| Parameter name/ID | `"PARAM_NAME_OR_ID"` |
+| Output name/ID | `"OUTPUT_NAME_OR_ID"` |
+| Export name/ID | `"EXPORT_NAME_OR_ID"` |
 
 **When the user provides values** (e.g., `ticket: abc123` in the prompt): use them
 exactly as-is. Do NOT add comments calling them placeholders or suggesting they need
@@ -301,15 +301,15 @@ See [advanced-patterns.md](references/advanced-patterns.md) Pattern L for the fu
 
 These are the shortcuts you will be tempted to take. Each one breaks the integration.
 
-| You will think…                                                             | Why it is wrong                                                                                                                                                      |
-| :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "This is a simple demo, so `onChange` on the slider is fine."               | Customizing on every movement can trigger HTTP 429 rate limits within seconds of dragging a slider. Commit at the end (`onChangeEnd` / `onMouseUp`). Always.         |
+| You will think… | Why it is wrong |
+| :-- | :-- |
+| "This is a simple demo, so `onChange` on the slider is fine." | Customizing on every movement can trigger HTTP 429 rate limits within seconds of dragging a slider. Commit at the end (`onChangeEnd` / `onMouseUp`). Always. |
 | "I'll add a text field for the ticket so the user can test easily." | The embedding ticket is fixed per model; a field adds nothing for end users and invites pasting real credentials into forms. Hardcode it from the provided value. |
-| "I don't need a helper — I'll read `settings.nameFilter` directly."         | The runtime settings can be wrapped as `{ type, props }`, so a direct read can return `undefined`. Always normalize with `getInteractionProps()`.                    |
-| "I know what parameter names this model has — I'll hardcode them."          | You do not know. Parameter names are model-specific. Use placeholders or values the user provided. Never invent names.                                             |
-| "The user asked for a configurator, so I'll add export buttons too."        | The user asked for what they asked for. Adding unrequested features violates scope discipline and bloats the code with untested behavior.                            |
-| "I'll use `esm.sh` / `unpkg` / `jsDelivr` for the CDN bundle."              | The only supported CDN URL is `https://viewer.shapediver.com/v3/latest/bundle.js`. Third-party CDNs serve broken or incomplete builds.                               |
-| "The code compiles, so it's correct — no need to re-check the rules."       | Rules 1–4 are violated in the majority of LLM-generated ShapeDiver code. Step 9 of the Workflow exists because this rationalization is the most common failure mode. |
+| "I don't need a helper — I'll read `settings.nameFilter` directly." | The runtime settings can be wrapped as `{ type, props }`, so a direct read can return `undefined`. Always normalize with `getInteractionProps()`. |
+| "I know what parameter names this model has — I'll hardcode them." | You do not know. Parameter names are model-specific. Use placeholders or values the user provided. Never invent names. |
+| "The user asked for a configurator, so I'll add export buttons too." | The user asked for what they asked for. Adding unrequested features violates scope discipline and bloats the code with untested behavior. |
+| "I'll use `esm.sh` / `unpkg` / `jsDelivr` for the CDN bundle." | The only supported CDN URL is `https://viewer.shapediver.com/v3/latest/bundle.js`. Third-party CDNs serve broken or incomplete builds. |
+| "The code compiles, so it's correct — no need to re-check the rules." | Rules 1–4 are violated in the majority of LLM-generated ShapeDiver code. Step 9 of the Workflow exists because this rationalization is the most common failure mode. |
 
 ---
 
@@ -348,11 +348,11 @@ For SSR (Next.js, Shopify Hydrogen), dynamic-import inside `useEffect`.
 
 ### Feature Packages (NPM vs. CDN)
 
-| Feature                 | NPM Package                                           | CDN Global                  |
-| :---------------------- | :---------------------------------------------------- | :-------------------------- |
-| Selection, Hover, Drag  | `@shapediver/viewer.features.interaction`             | `SDVInteractions`           |
-| Drawing Tools           | `@shapediver/viewer.features.drawing-tools`           | `SDVDrawingTools`           |
-| Gumball / Rectangle     | `@shapediver/viewer.features.transformation-tools`    | `SDVTransformationTools`    |
+| Feature | NPM Package | CDN Global |
+| :-- | :-- | :-- |
+| Selection, Hover, Drag | `@shapediver/viewer.features.interaction` | `SDVInteractions` |
+| Drawing Tools | `@shapediver/viewer.features.drawing-tools` | `SDVDrawingTools` |
+| Gumball / Rectangle | `@shapediver/viewer.features.transformation-tools` | `SDVTransformationTools` |
 | Attribute Visualization | `@shapediver/viewer.features.attribute-visualization` | `SDVAttributeVisualization` |
 
 ---
@@ -429,36 +429,17 @@ For advanced troubleshooting beyond the quick-reference table, see
 
 When the user wants interaction features, load the specific reference:
 
-- **Name Filters** (targeting specific nodes for interaction): [references/name-filters.md](references/name-filters.md)
-  How `nameFilter` patterns work, dot-separated syntax, wildcards, scene tree traversal
-- **Selection** (click to select/deselect): [references/interactions-selection.md](references/interactions-selection.md)
-  SelectManager + HoverManager + InteractionEngine setup, select/deselect events,
-  multi-select, cleanup/teardown, multiple selection parameters.
-  **Always includes hover** — do not set up hover separately when using selection.
-- **Hovering** (visual feedback on hover, standalone): [references/interactions-hovering.md](references/interactions-hovering.md)
-  HoverManager setup for hover-only use cases. When combined with selection,
-  hover is already included — see selection reference instead.
-- **Dragging** (move objects by dragging): [references/interactions-dragging.md](references/interactions-dragging.md)
-  DragManager + constraints. References selection.md for InteractionEngine
+- **Name Filters** (`nameFilter` patterns that target scene nodes): [references/name-filters.md](references/name-filters.md)
+- **Selection** (click to select/deselect, multi-select, several selection parameters): [references/interactions-selection.md](references/interactions-selection.md). **Always includes hover**; do not set up hover separately with selection.
+- **Hovering** (hover feedback on its own): [references/interactions-hovering.md](references/interactions-hovering.md)
+- **Dragging** (move objects, constraints): [references/interactions-dragging.md](references/interactions-dragging.md)
 - **Gumball Transform** (3D translate/rotate/scale gizmo): [references/gumball-transform.md](references/gumball-transform.md)
-  GumballTransform setup, axis constraints, events
 - **Rectangle Transform** (2D planar gizmo): [references/rectangle-transform.md](references/rectangle-transform.md)
-  RectangleTransform setup, 2D bounds
-- **Drawing Tools** (draw/edit points and lines): [references/drawing-tools-reference.md](references/drawing-tools-reference.md)
-  Rules 10-12, settings tables, restrictions, full CDN + NPM examples, value format
-- **HTML Anchors** (overlay HTML on 3D scene, in-scene UI): [references/html-anchors.md](references/html-anchors.md)
-  Text labels, image anchors, custom data anchors, **in-scene UI elements** (buttons,
-  controls, parameter widgets anchored to 3D objects)
-- **Attribute Visualization** (color-code geometry by data): [references/attribute-visualization.md](references/attribute-visualization.md)
-  Color-coded geometry overlays, layers, sdTF data inspection
-- **Post-Processing** (visual effects on rendered scene): [references/post-processing.md](references/post-processing.md)
-  Bloom, SSAO, HBAO, Depth of Field, Outline, Vignette, Selective Bloom, custom effects,
-  manual EffectComposer access, combining outline with interactions
-- **Animations** (animate scene nodes): [references/animations.md](references/animations.md)
-  AnimationData + AnimationTracks, translation/rotation/scale keyframes, looping, glTF animations
-- **Augmented Reality (AR)** (view models in real world): [references/augmented-reality.md](references/augmented-reality.md)
-  AR availability check, launch AR on device, QR code session links, scene setup for AR
-- **Three.js Objects** (add custom three.js objects, access internal meshes): [references/threejs-objects.md](references/threejs-objects.md)
-  ThreejsData, adding Object3D to scene tree, accessing converted geometry (`convertedObject`, `updateCallbackConvertedObject`)
-- **glTF Loader** (load external glTF/glb assets into the scene): [references/gltf-loader.md](references/gltf-loader.md)
-  DataEngine.loadContent(), external glTF enrichment, glTF preview tool
+- **Drawing Tools** (draw and edit points and lines, value format): [references/drawing-tools-reference.md](references/drawing-tools-reference.md)
+- **HTML Anchors** (labels, images and in-scene UI on 3D objects): [references/html-anchors.md](references/html-anchors.md)
+- **Attribute Visualization** (color-code geometry by data, sdTF): [references/attribute-visualization.md](references/attribute-visualization.md)
+- **Post-Processing** (bloom, SSAO, depth of field, outline, custom effects): [references/post-processing.md](references/post-processing.md)
+- **Animations** (keyframe tracks, looping, glTF animations): [references/animations.md](references/animations.md)
+- **Augmented Reality** (availability, launch on device, QR code links): [references/augmented-reality.md](references/augmented-reality.md)
+- **Three.js Objects** (custom Object3D, converted meshes): [references/threejs-objects.md](references/threejs-objects.md)
+- **glTF Loader** (load external glTF/glb assets): [references/gltf-loader.md](references/gltf-loader.md)

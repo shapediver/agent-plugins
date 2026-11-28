@@ -46,12 +46,12 @@ before a script: whether a call prompts is the user's client setting for `run_cs
   equivalent: it is then code nobody has checked. A long `DATA` line or a script longer than
   you need is fine. Say which script you ran and what it changed.
 
-  | Script | What it does |
-  | :-- | :-- |
-  | `scripts/read.cs` | Read-only. Prints the Rhino, Grasshopper and ShapeDiver plugin versions, the JSON each App component publishes, every runtime warning and error, and, for guids you list under `data`, the data of a parameter or of a component's inputs and outputs. The default `DATA` reads versions, App JSON and messages. |
-  | `scripts/values.cs` | Sets stored values: Panel text, Boolean Toggle, Number Slider value or range. Object guid to value. |
-  | `scripts/inputs.cs` | Adds inputs to a component whose inputs grow with the "+" (App, Addition, ...): component guid to a number of inputs, or `"all"`. Never removes one. |
-  | `scripts/props.cs` | Sets a nickname, enabled, preview, and a parameter's graft, flatten, simplify, reverse or expression (for a component's inputs and outputs by nickname). |
+| Script | What it does |
+| :-- | :-- |
+| `scripts/read.cs` | Read-only. Prints the Rhino, Grasshopper and ShapeDiver plugin versions, the JSON each App component publishes, every runtime warning and error, and, for guids you list under `data`, the data of a parameter or of a component's inputs and outputs. The default `DATA` reads versions, App JSON and messages. |
+| `scripts/values.cs` | Sets stored values: Panel text, Boolean Toggle, Number Slider value or range. Object guid to value. |
+| `scripts/inputs.cs` | Adds inputs to a component whose inputs grow with the "+" (App, Addition, ...): component guid to a number of inputs, or `"all"`. Never removes one. |
+| `scripts/props.cs` | Sets a nickname, enabled, preview, and a parameter's graft, flatten, simplify, reverse or expression (for a component's inputs and outputs by nickname). |
 
   Each writing script records one Grasshopper undo step when it changed something, so one
   Undo in Grasshopper reverts it.
@@ -106,14 +106,14 @@ All of the following must be true before you edit anything. Check them in order.
 fails, stop, tell the user which one, and guide them through `references/prerequisites.md`.
 There is no fallback without Rhino.
 
-| # | Prerequisite                                              | How to check                                                                      |
-| :- | :------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| 1 | **Rhino 8** (or newer) is open with Grasshopper available | Ask the user. Rhino MCP supports Rhino 8 and newer only.            |
-| 2 | **Rhino MCP** is available: built into Rhino 9; on Rhino 8 the `Rhino-MCP-Platform` package | Ask the user. The Rhino command `MCPStart` exists.                                |
-| 3 | The MCP server is **running**                             | Ask the user. `MCPStart` reports that the server is ready.                        |
-| 4 | Your AI client is **connected** to Rhino MCP              | The `g1_*` tools appear in your tool list. `run_csharp` may be missing, blocked or set to prompt by the client; when it is missing or blocked, no library script runs, and you say what that leaves undone. |
-| 5 | The **ShapeDiver plugin** is installed in Rhino           | Search for ShapeDiver App Builder components with `g1_search_components`.         |
-| 6 | The target Grasshopper document is open and active         | List the canvas with `g1_get_canvas_graph`, or the user says to start a new one.  |
+| # | Prerequisite | How to check |
+| :-- | :-- | :-- |
+| 1 | **Rhino 8** (or newer) is open with Grasshopper available | Ask the user. Rhino MCP supports Rhino 8 and newer only. |
+| 2 | **Rhino MCP** is available: built into Rhino 9; on Rhino 8 the `Rhino-MCP-Platform` package | Ask the user. The Rhino command `MCPStart` exists. |
+| 3 | The MCP server is **running** | Ask the user. `MCPStart` reports that the server is ready. |
+| 4 | Your AI client is **connected** to Rhino MCP | The `g1_*` tools appear in your tool list. `run_csharp` may be missing, blocked or set to prompt by the client; when it is missing or blocked, no library script runs, and you say what that leaves undone. |
+| 5 | The **ShapeDiver plugin** is installed in Rhino | Search for ShapeDiver App Builder components with `g1_search_components`. |
+| 6 | The target Grasshopper document is open and active | List the canvas with `g1_get_canvas_graph`, or the user says to start a new one. |
 
 Items 1 to 3 are things only the user can do inside Rhino. Do not install or configure
 anything without asking. Item 4 may involve editing the AI client's MCP config, which is
@@ -156,16 +156,10 @@ newer plugin is fine. Read the version, then trust the installed components over
 The type definitions are the source of truth for JSON. Read them from the public repos
 **every run**, because the plugin and App Builder move independently.
 
-- **Default is "latest":** the newest GitHub release of `shapediver/AppBuilderSdk`
-  (for example `gh release list --repo shapediver/AppBuilderSdk`). Read the types at the
-  `src/shared` commit that release pins. `src/shared` is the public
-  `shapediver/AppBuilderShared` submodule. One way to resolve the pinned commit:
-  `gh api "repos/shapediver/AppBuilderSdk/contents/src/shared?ref=<release tag>" --jq .sha`.
-- **Without a shell**, fetch the same from the GitHub API: the release tag is `tag_name` in
-  `https://api.github.com/repos/shapediver/AppBuilderSdk/releases/latest`, the pinned commit
-  is `sha` in `https://api.github.com/repos/shapediver/AppBuilderSdk/contents/src/shared?ref=<release tag>`,
-  and the files are at `https://raw.githubusercontent.com/shapediver/AppBuilderShared/<sha>/<path>`.
-  If your fetch tool summarizes pages, ask it for the type definitions you need verbatim.
+- **Default is "latest":** the newest GitHub release of `shapediver/AppBuilderSdk`, with
+  the types at the `src/shared` commit that release pins (`src/shared` is the public
+  `shapediver/AppBuilderShared` submodule). How to find the tag, the pinned commit and the
+  files, with or without a shell: `references/appbuilder-types.md`.
 - Use `staging` or `development` **only when the user names that branch.**
 - Widget, container, toolbar, and control types live in `AppBuilderShared`
   under `features/appbuilder/config/` (`appbuilder.ts` for the TypeScript types,
@@ -185,12 +179,12 @@ For each piece of the app, search the installed components with the MCP tools
 (`g1_search_components`, then `g1_describe_component`). Never rely on a remembered
 component list. The plugin version on the user's machine decides what exists.
 
-| Situation                                                                   | Action                                                                                              |
-| :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| A component exists and exposes every setting the user needs                 | Use that component. Parameters always come from the Parameter Control component, never from JSON.   |
-| A component exists but a setting is missing                                 | See "Missing setting" below.                                                                        |
-| No component exists for the widget, container, or item                     | Build the JSON for that piece only (Step 4) and wire it into an existing generic input.             |
-| The document needs a root field the installed App component has no input for | Switch to the AppBuilder data output (Step 5).                                                    |
+| Situation | Action |
+| :-- | :-- |
+| A component exists and exposes every setting the user needs | Use that component. Parameters always come from the Parameter Control component, never from JSON. |
+| A component exists but a setting is missing | See "Missing setting" below. |
+| No component exists for the widget, container, or item | Build the JSON for that piece only (Step 4) and wire it into an existing generic input. |
+| The document needs a root field the installed App component has no input for | Switch to the AppBuilder data output (Step 5). |
 
 **Missing setting.** Some typed components drop keys they do not model. This applies to
 the plain props of widgets such as the Text widget. Containers and tabs keep unknown
@@ -334,26 +328,27 @@ placed. Re-solve afterwards and re-check the JSON.
 
 - `references/prerequisites.md`: install and connect steps for Rhino, the ShapeDiver plugin and Rhino MCP.
 - `references/grasshopper-recipes.md`: verified recipes, such as the toolbar with a parameter.
+- `references/appbuilder-types.md`: finding the release, the pinned `src/shared` commit and the type files, with or without a shell.
 - `references/supported-versions.md`: the App Builder features new in plugin 1.33 and 1.34 (the notes were written for those versions).
 
 ---
 
 ## Anti-Rationalization Table
 
-| You will think…                                                           | Why it is wrong                                                                                                                  |
-| :------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------- |
-| "I'll write the parameter control as JSON, it is short."                  | The Parameter Control component exists. Use it, then Parse JSON, so the definition stays in sync with the plugin.                |
-| "I remember which widgets have components."                               | The list changes with every plugin release. Search the installed plugin on every run.                                            |
-| "I'll put the JSON in a Panel and cast it."                               | A pasted text block does not follow the components it duplicates. Build JSON with Construct JSON and Parse JSON.                 |
-| "ReJson will serialize the component output."                             | It serializes .NET properties, not `type` and `props`. Use Parse JSON.                                                           |
-| "Merge will combine my values for Construct JSON."                        | Merge flattens everything into one branch. Use Entwine to keep one branch per address.                                           |
-| "I can add the missing setting by typing it into the typed component."    | Typed widget props drop unknown keys. Use a custom-properties input or Merge JSON if they exist, otherwise report the gap.       |
-| "The App component has three inputs, so sessions need a data output."      | That was true before 1.34. Describe the installed App component first, add its inputs with `scripts/inputs.cs`, and use its Sessions, Agent or Action Slots inputs when they exist.   |
-| "I'll keep the App component and add a second AppBuilder data output."    | Two sources publish the same output name. Remove the App component first, after asking.                                          |
-| "g1_connect worked, so the toolbar is wired in."                          | It replaces existing sources by default. Pass `replace: false` and re-read the graph.                                            |
-| "The canvas looks messy, I'll clean everything up."                       | Tidy only what you placed. The user's other objects are theirs.                                                                  |
-| "I know the toolbar schema from last time."                               | Fields change per release. Read the types at the chosen ref every run.                                                           |
-| "The user said development is fine, I'll default to it."                  | The default is the latest release. Use `staging` or `development` only when the user names it.                                  |
+| You will think… | Why it is wrong |
+| :-- | :-- |
+| "I'll write the parameter control as JSON, it is short." | The Parameter Control component exists. Use it, then Parse JSON, so the definition stays in sync with the plugin. |
+| "I remember which widgets have components." | The list changes with every plugin release. Search the installed plugin on every run. |
+| "I'll put the JSON in a Panel and cast it." | A pasted text block does not follow the components it duplicates. Build JSON with Construct JSON and Parse JSON. |
+| "ReJson will serialize the component output." | It serializes .NET properties, not `type` and `props`. Use Parse JSON. |
+| "Merge will combine my values for Construct JSON." | Merge flattens everything into one branch. Use Entwine to keep one branch per address. |
+| "I can add the missing setting by typing it into the typed component." | Typed widget props drop unknown keys. Use a custom-properties input or Merge JSON if they exist, otherwise report the gap. |
+| "The App component has three inputs, so sessions need a data output." | That was true before 1.34. Describe the installed App component first, add its inputs with `scripts/inputs.cs`, and use its Sessions, Agent or Action Slots inputs when they exist. |
+| "I'll keep the App component and add a second AppBuilder data output." | Two sources publish the same output name. Remove the App component first, after asking. |
+| "g1_connect worked, so the toolbar is wired in." | It replaces existing sources by default. Pass `replace: false` and re-read the graph. |
+| "The canvas looks messy, I'll clean everything up." | Tidy only what you placed. The user's other objects are theirs. |
+| "I know the toolbar schema from last time." | Fields change per release. Read the types at the chosen ref every run. |
+| "The user said development is fine, I'll default to it." | The default is the latest release. Use `staging` or `development` only when the user names it. |
 
 ---
 

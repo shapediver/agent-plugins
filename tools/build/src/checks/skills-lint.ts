@@ -1,6 +1,8 @@
 // Skills lint (M0 implementation plan, WP4):
 // - SKILL.md frontmatter: `name` equals the folder name, `description` present
 //   and at most 1024 characters, `license` present;
+// - the SKILL.md body (after the frontmatter) at most 24000 bytes: Antigravity
+//   loads only that much (agy 1.5.17, `agy plugin validate`);
 // - no client-specific tool prefixes;
 // - every relative markdown link inside skills/ resolves and stays inside skills/;
 // - no executable files inside skills;
@@ -18,6 +20,8 @@ import type { CheckContext, CheckResult } from "./types.ts";
 
 export const SKILLS_DIR = `${PLUGIN_DIR}/skills`;
 export const MAX_DESCRIPTION_LENGTH = 1024;
+/** Antigravity loads only the first 24000 bytes of a SKILL.md body (agy 1.5.17); move detail to references/. */
+export const MAX_BODY_BYTES = 24000;
 /** Tool-name prefixes that tie a skill to one client. */
 export const FORBIDDEN_TOOL_PREFIXES = ["mcp__", "shapediver_shapediver-local_"];
 /** File names clients load as instructions (compared case-insensitively). */
@@ -66,10 +70,15 @@ function lintFrontmatter(skillsRoot: string, folder: string, errors: string[]): 
     errors.push(`${shown}: missing`);
     return;
   }
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(readFileSync(file, "utf8"));
+  const text = readFileSync(file, "utf8");
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
   if (match === null) {
     errors.push(`${shown}: missing YAML frontmatter`);
     return;
+  }
+  const bodyBytes = Buffer.byteLength(text.slice(match[0].length).trim());
+  if (bodyBytes > MAX_BODY_BYTES) {
+    errors.push(`${shown}: body is ${bodyBytes} bytes; at most ${MAX_BODY_BYTES} (Antigravity loads no more); move detail to references/`);
   }
   let frontmatter: unknown;
   try {
