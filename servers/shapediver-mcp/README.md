@@ -31,3 +31,11 @@ The OAuth client id in `src/config.ts` is the platform's existing public "Generi
 Open items marked `TODO(grasshopper-plugin)` remain: the discovery file format and the capability manifest location (`src/local/discovery.ts`, `src/grasshopper/manifest.ts`), and the port range in `src/egress.ts`.
 
 `SHAPEDIVER_LOCAL_DISCOVERY_DIR` is a test override. Pointing it at a folder of discovery files turns local compute on. Users do not set it.
+
+## MCP Inspector check
+
+2026-11-28, `@modelcontextprotocol/inspector` 2.15.0 in CLI mode against the bundle (`node plugins/shapediver/server/index.mjs`, no `SHAPEDIVER_*` variables): `tools/list` returns the 13 tools, each with a description and a JSON input schema; every tool is `readOnlyHint: true`, `destructiveHint: false`, except `export_computation_log` (`readOnlyHint: false`, `idempotentHint: false`, needs `confirm: true`). `resources/list` returns `shapediver://grasshopper/capabilities` and `shapediver://grasshopper/version-notes` (`application/json`); reading one answers `available: false` until the Grasshopper plugin publishes its manifest. `tools/call whoami` answers `connected: false`, `reason: credentials_absent`, with the client-timing message. Rerun after any change to tools or annotations:
+
+```bash
+npx --yes @modelcontextprotocol/inspector@2.15.0 --cli node plugins/shapediver/server/index.mjs --method tools/list
+```

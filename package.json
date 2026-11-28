@@ -26,6 +26,7 @@
     "eval:antigravity": "node tools/evals/src/antigravity.ts",
     "eval:tasks:claude": "node tools/evals/src/claude-tasks.ts",
     "eval:rhino-scripts": "node tools/evals/src/rhino-scripts.ts",
+    "secret-scan": "node tools/evals/src/secret-scan.ts",
     "build:server": "npm run build --workspace servers/shapediver-mcp",
     "smoke:server": "node servers/shapediver-mcp/scripts/smoke.ts",
     "mcpb:pack": "node tools/build/src/mcpb.ts"
