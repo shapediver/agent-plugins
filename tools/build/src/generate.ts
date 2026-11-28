@@ -10,8 +10,8 @@ import { deepMerge, getPath, isJsonObject, orderKeys, readJsonObject, toJsonText
 import type { JsonObject, JsonValue } from "./json.ts";
 import {
   CLAUDE_HOOKS,
+  ANTIGRAVITY_MCP,
   CLAUDE_MCP,
-  GROK_MCP,
   MCPB_MANIFEST,
   OVERRIDES_DIR,
   PLUGIN_DIR,
@@ -45,12 +45,13 @@ const CODEX_POLICY = { installation: "AVAILABLE", authentication: "ON_USE" } as 
 /** The local stdio server (main plan, fixed names). */
 export const LOCAL_SERVER = "shapediver-local";
 
-/** Plugin-root variable of the portable `mcp.json`. */
+/** Plugin-root variable of the portable `mcp.json`; Codex, Vibe and Antigravity expand it. */
 const PORTABLE_ROOT = "${PLUGIN_ROOT}";
-/** Claude Code does not expand `${PLUGIN_ROOT}` (Claude delta, section 2). */
+/**
+ * Claude Code does not expand `${PLUGIN_ROOT}` (Claude delta, section 2). Grok Build expands
+ * `${CLAUDE_PLUGIN_ROOT}` too, so the shared `.mcp.json` uses it.
+ */
 const CLAUDE_ROOT = "${CLAUDE_PLUGIN_ROOT}";
-/** Grok Build expands `${GROK_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_ROOT}` in MCP configs, not `${PLUGIN_ROOT}`. */
-const GROK_ROOT = "${GROK_PLUGIN_ROOT}";
 /** MCP Bundle: absolute path of the unpacked bundle. */
 const MCPB_ROOT = "${__dirname}";
 
@@ -112,8 +113,6 @@ export const KEY_SETTINGS: readonly KeySetting[] = [
 
 /** Claude's hook file, referenced only from the Claude manifest (never `hooks/hooks.json`). */
 export const CLAUDE_HOOKS_REF = `./${CLAUDE_HOOKS.slice(PLUGIN_DIR.length + 1)}`;
-/** Grok Build manifest value that points at its own MCP file instead of Claude's `.mcp.json`. */
-export const GROK_MCP_REF = `./${GROK_MCP.slice(PLUGIN_DIR.length + 1)}`;
 
 /** Plugin-root paths that several clients load automatically; the generator never writes them. */
 export const FORBIDDEN_PLUGIN_PATHS = ["hooks/hooks.json", "agents/", "commands/", "rules/", "bin/"] as const;
@@ -133,7 +132,7 @@ const OUTPUTS: readonly OutputSpec[] = [
   { path: `${PLUGIN_DIR}/.antigravity-plugin/plugin.json`, render: renderAntigravityPlugin },
   { path: `${PLUGIN_DIR}/.grok-plugin/plugin.json`, render: renderGrokPlugin },
   { path: ".grok-plugin/marketplace.json", render: renderGrokMarketplace },
-  { path: GROK_MCP, render: renderGrokMcp },
+  { path: ANTIGRAVITY_MCP, render: renderAntigravityMcp },
   { path: MCPB_MANIFEST, render: renderMcpbManifest },
 ];
 
@@ -147,6 +146,7 @@ function renderClaudePlugin(inputs: GeneratorInputs): JsonObject {
   identity(inputs.source);
   const derived = pick(inputs.source, ["name", "version", "description", "author", "homepage", "repository", "license"]);
   derived.userConfig = keySettingsConfig({ bundle: false });
+  derived.mcpServers = claudeServers(inputs);
   derived.hooks = CLAUDE_HOOKS_REF;
   return orderKeys(applyOverride(derived, inputs.overrides.claude, "claude"), [
     "name",
@@ -158,6 +158,7 @@ function renderClaudePlugin(inputs: GeneratorInputs): JsonObject {
     "repository",
     "license",
     "userConfig",
+    "mcpServers",
     "hooks",
   ]);
 }
@@ -187,17 +188,36 @@ function userConfigEnv(): JsonObject {
   return env;
 }
 
-/** Claude `.mcp.json`: the portable servers with `${CLAUDE_PLUGIN_ROOT}`; the local server gets the key settings (M1–M2). */
-function renderClaudeMcp(inputs: GeneratorInputs): JsonObject {
+/**
+ * Claude's servers, inline in `.claude-plugin/plugin.json`: the portable servers with
+ * `${CLAUDE_PLUGIN_ROOT}`; the local server gets the key settings (M1–M2). Claude Code starts
+ * this entry and not the `.mcp.json` entry of the same name (checked with Claude Code 2.1.285,
+ * 2026-11-28: one `shapediver-local`, with the key settings).
+ */
+function claudeServers(inputs: GeneratorInputs): JsonObject {
   const servers = mcpServers(inputs.mcp, CLAUDE_ROOT, { keepType: true });
   const local = localServer(servers);
   local.env = { ...(isJsonObject(local.env) ? local.env : {}), ...userConfigEnv() };
-  return { mcpServers: servers };
+  return servers;
 }
 
-/** Grok Build MCP file: the same servers in Grok's `.mcp.json` format, without Claude's `${user_config.*}` references. */
-function renderGrokMcp(inputs: GeneratorInputs): JsonObject {
-  return { mcpServers: mcpServers(inputs.mcp, GROK_ROOT, { keepType: false }) };
+/**
+ * `.mcp.json`: the portable servers with `${CLAUDE_PLUGIN_ROOT}` and no key settings. Grok Build
+ * loads it, because it reads the root `plugin.json` and never `.grok-plugin/plugin.json`
+ * (grok 1.0.92, 2026-11-28); Claude Code reads it too, but starts the manifest's entry instead.
+ */
+function renderClaudeMcp(inputs: GeneratorInputs): JsonObject {
+  return { mcpServers: mcpServers(inputs.mcp, CLAUDE_ROOT, { keepType: true }) };
+}
+
+/**
+ * Antigravity's `mcp_config.json`: agy reads `.antigravity-plugin/plugin.json`, which wins over the
+ * root `plugin.json`, and then loads MCP servers only from `mcp_config.json` (agy 1.5.17,
+ * 2026-11-28). It expands `${PLUGIN_ROOT}`. No key settings: Antigravity's plugin variables are
+ * not documented as masked or stored securely, so it gets no account access before M3.
+ */
+function renderAntigravityMcp(inputs: GeneratorInputs): JsonObject {
+  return { mcpServers: mcpServers(inputs.mcp, PORTABLE_ROOT, { keepType: false }) };
 }
 
 /**
@@ -252,9 +272,11 @@ function renderMcpbManifest(inputs: GeneratorInputs): JsonObject {
   if (local.command !== "node" || args[0] !== `${MCPB_ROOT}/${SERVER_ENTRY}`) {
     throw new Error(`${SOURCE_MCP}: "${LOCAL_SERVER}" must run node ${PORTABLE_ROOT}/${SERVER_ENTRY} to be packed as .mcpb`);
   }
+  // The bundle is the local server only, so it carries the server's fixed name; `shapediver`
+  // is reserved for the M3 remote server (main plan, fixed names; M1 plan, WP7).
   const manifest: JsonObject = {
     manifest_version: "0.3",
-    name: source.name,
+    name: LOCAL_SERVER,
     display_name: displayName(inputs),
     version: source.version,
   };
@@ -345,11 +367,15 @@ function renderAntigravityPlugin(inputs: GeneratorInputs): JsonObject {
   ]);
 }
 
+/**
+ * Grok's own manifest, metadata only. Grok reads the root `plugin.json` first, so it does not
+ * read this file while that exists (grok 1.0.92, 2026-11-28); it stays as Grok's layer from M0
+ * and carries no MCP override (Grok takes its servers from `.mcp.json`).
+ */
 function renderGrokPlugin(inputs: GeneratorInputs): JsonObject {
   identity(inputs.source);
   const derived = pick(inputs.source, ["name", "version", "description"]);
-  derived.mcpServers = GROK_MCP_REF;
-  return orderKeys(applyOverride(derived, inputs.overrides.grok, "grok"), ["name", "version", "description", "mcpServers"]);
+  return orderKeys(applyOverride(derived, inputs.overrides.grok, "grok"), ["name", "version", "description"]);
 }
 
 /** Grok Build marketplace for self-hosted installs (Grok Build delta, section 2). */

@@ -23,23 +23,45 @@ test("passes on the repository", async () => {
   assert.deepEqual((await checkMcpConfig({ root: REPO_ROOT })).errors, []);
 });
 
-test("Claude's .mcp.json may reference user_config", async () => {
+test("the Claude manifest may reference user_config", async () => {
   const root = await makeBuiltRepo();
-  assert.match(readFileSync(join(root, "plugins/shapediver/.mcp.json"), "utf8"), /\$\{user_config\.access_key_secret\}/);
+  assert.match(readFileSync(join(root, "plugins/shapediver/.claude-plugin/plugin.json"), "utf8"), /\$\{user_config\.access_key_secret\}/);
+  assert.doesNotMatch(await errors(root), /\.claude-plugin\/plugin\.json/);
+});
+
+test("the generated .mcp.json carries no user_config reference", async () => {
+  const root = await makeBuiltRepo(fixtureSource(), fixtureOverrides(), mcpWithEnv({ LOG_LEVEL: "info" }));
+  assert.doesNotMatch(readFileSync(join(root, "plugins/shapediver/.mcp.json"), "utf8"), /\$\{user_config/);
   assert.doesNotMatch(await errors(root), /\.mcp\.json/);
+});
+
+test("fails when the shared .mcp.json references user_config", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "plugins/shapediver/.mcp.json", {
+    mcpServers: { "shapediver-local": { type: "stdio", command: "node", args: ["x"], env: { SHAPEDIVER_ACCESS_KEY_ID: "${user_config.access_key_id}" } } },
+  });
+  assert.match(await errors(root), /plugins\/shapediver\/\.mcp\.json: references \$\{user_config/);
+});
+
+test("fails when Antigravity's mcp_config.json references user_config", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "plugins/shapediver/mcp_config.json", {
+    mcpServers: { "shapediver-local": { command: "node", args: ["x"], env: { SHAPEDIVER_ACCESS_KEY_ID: "${user_config.access_key_id}" } } },
+  });
+  assert.match(await errors(root), /plugins\/shapediver\/mcp_config\.json: references \$\{user_config/);
+});
+
+test("fails on a literal secret in mcp_config.json", async () => {
+  const root = await makeBuiltRepo();
+  writeJson(root, "plugins/shapediver/mcp_config.json", {
+    mcpServers: { "shapediver-local": { command: "node", args: ["x"], env: { SHAPEDIVER_ACCESS_KEY_SECRET: "plain" } } },
+  });
+  assert.match(await errors(root), /mcp_config\.json \/mcpServers\/shapediver-local\/env\/SHAPEDIVER_ACCESS_KEY_SECRET: secret-like setting/);
 });
 
 test("fails when the portable mcp.json references user_config", async () => {
   const root = await makeBuiltRepo(fixtureSource(), fixtureOverrides(), mcpWithEnv({ SHAPEDIVER_PLATFORM_URL: "${user_config.platform_url}" }));
   assert.match(await errors(root), /plugins\/shapediver\/mcp\.json: references \$\{user_config/);
-});
-
-test("fails when Grok's MCP file references user_config", async () => {
-  const root = await makeBuiltRepo();
-  writeJson(root, "plugins/shapediver/client-config/grok/mcp.json", {
-    mcpServers: { "shapediver-local": { command: "node", args: ["x"], env: { SHAPEDIVER_ACCESS_KEY_ID: "${user_config.access_key_id}" } } },
-  });
-  assert.match(await errors(root), /client-config\/grok\/mcp\.json: references \$\{user_config/);
 });
 
 test("fails on a literal value under a secret-like env name", async () => {

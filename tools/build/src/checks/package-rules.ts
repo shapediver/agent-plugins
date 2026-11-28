@@ -35,7 +35,7 @@ const PATH_KEYS = new Set([
   "path",
 ]);
 
-const ROOT_VARIABLES = ["${PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}", "${GROK_PLUGIN_ROOT}"];
+const ROOT_VARIABLES = ["${PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}"];
 
 /** A whole-value `${user_config.KEY}` reference is a setting, not a path. */
 const USER_CONFIG_REFERENCE = /^\$\{user_config\.[A-Za-z_][A-Za-z0-9_]*\}$/;
@@ -58,14 +58,15 @@ const MARKETPLACES_WITH_VERSION = [".claude-plugin/marketplace.json", ".grok-plu
 /**
  * Everything allowed at the plugin root in this milestone. Anything else (a server bundle,
  * an MCP file, hooks, a later skill's files) fails the check until the plan adds it.
- * M1 adds the server bundle, the MCP files, the per-client MCP config and Claude's hooks.
+ * M1 adds the server bundle, the MCP files (portable `mcp.json`, the shared `.mcp.json` that
+ * Claude Code and Grok Build read, Antigravity's `mcp_config.json`) and Claude's hooks.
  */
 export const PLUGIN_ROOT_ENTRIES: ReadonlySet<string> = new Set([
   "plugin.json",
   "mcp.json",
   ".mcp.json",
+  "mcp_config.json",
   "server",
-  "client-config",
   "client-hooks",
   "README.md",
   "PRIVACY.md",

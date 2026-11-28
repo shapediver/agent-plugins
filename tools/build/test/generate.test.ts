@@ -17,6 +17,7 @@ import {
 import type { GeneratorInputs } from "../src/generate.ts";
 import { deepMerge } from "../src/json.ts";
 import type { JsonObject } from "../src/json.ts";
+import { ANTIGRAVITY_MCP, CLAUDE_MCP } from "../src/paths.ts";
 import { fixtureMcp, fixtureOverrides, fixtureSource, makeFixtureRepo, writeJson } from "./fixtures.ts";
 
 function inputs(version?: string, mcp: JsonObject = fixtureMcp()): GeneratorInputs {
@@ -47,7 +48,7 @@ describe("outputs", () => {
       "plugins/shapediver/.claude-plugin/plugin.json",
       "plugins/shapediver/.grok-plugin/plugin.json",
       "plugins/shapediver/.mcp.json",
-      "plugins/shapediver/client-config/grok/mcp.json",
+      "plugins/shapediver/mcp_config.json",
     ]);
   });
 
@@ -64,6 +65,7 @@ describe("outputs", () => {
       "repository",
       "license",
       "userConfig",
+      "mcpServers",
       "hooks",
     ]);
     assert.deepEqual({ ...manifest, userConfig: undefined }, {
@@ -76,8 +78,26 @@ describe("outputs", () => {
       repository: "https://github.com/shapediver/agent-plugins",
       license: "MIT",
       userConfig: undefined,
+      mcpServers: {
+        "shapediver-local": {
+          type: "stdio",
+          command: "node",
+          args: ["${CLAUDE_PLUGIN_ROOT}/server/index.mjs"],
+          env: USER_CONFIG_ENV,
+        },
+      },
       hooks: "./client-hooks/claude/hooks.json",
     });
+  });
+
+  test("Claude manifest's shapediver-local env has exactly the three key mappings", () => {
+    const manifest = output("plugins/shapediver/.claude-plugin/plugin.json") as { mcpServers: Record<string, { env: JsonObject }> };
+    assert.deepEqual(Object.keys(manifest.mcpServers["shapediver-local"]?.env ?? {}), [
+      "SHAPEDIVER_ACCESS_KEY_ID",
+      "SHAPEDIVER_ACCESS_KEY_SECRET",
+      "SHAPEDIVER_PLATFORM_URL",
+    ]);
+    assert.deepEqual(manifest.mcpServers["shapediver-local"]?.env, USER_CONFIG_ENV);
   });
 
   test("Claude userConfig: optional fields, the secret sensitive, platform URL defaulted", () => {
@@ -97,44 +117,47 @@ describe("outputs", () => {
     assert.match(String(userConfig.access_key_secret?.description), /never in a chat/);
   });
 
-  test("Claude .mcp.json maps every userConfig key to the server variables", () => {
-    assert.deepEqual(output("plugins/shapediver/.mcp.json"), {
+  test("Claude .mcp.json is client-neutral: CLAUDE_PLUGIN_ROOT, type kept, no key mapping", () => {
+    const text = generate(inputs()).get(CLAUDE_MCP) ?? "";
+    assert.deepEqual(JSON.parse(text), {
       mcpServers: {
         "shapediver-local": {
           type: "stdio",
           command: "node",
           args: ["${CLAUDE_PLUGIN_ROOT}/server/index.mjs"],
-          env: USER_CONFIG_ENV,
         },
       },
     });
-    const { userConfig } = output("plugins/shapediver/.claude-plugin/plugin.json") as { userConfig: Record<string, unknown> };
-    for (const setting of KEY_SETTINGS) assert.ok(setting.key in userConfig, setting.key);
+    assert.doesNotMatch(text, /\$\{user_config/);
+    assert.doesNotMatch(text, /\$\{PLUGIN_ROOT\}/);
   });
 
   test("Claude .mcp.json has no $schema", () => {
     assert.equal((output("plugins/shapediver/.mcp.json") as JsonObject).$schema, undefined);
   });
 
-  test("Grok MCP file: same server, Grok root variable, no Claude references", () => {
-    const text = generate(inputs()).get("plugins/shapediver/client-config/grok/mcp.json") ?? "";
+  test("mcp_config.json: Antigravity's file keeps PLUGIN_ROOT, no type, no key mapping", () => {
+    const text = generate(inputs()).get(ANTIGRAVITY_MCP) ?? "";
     assert.deepEqual(JSON.parse(text), {
-      mcpServers: { "shapediver-local": { command: "node", args: ["${GROK_PLUGIN_ROOT}/server/index.mjs"] } },
+      mcpServers: { "shapediver-local": { command: "node", args: ["${PLUGIN_ROOT}/server/index.mjs"] } },
     });
-    assert.doesNotMatch(text, /user_config|CLAUDE_PLUGIN_ROOT|\$\{PLUGIN_ROOT\}/);
+    assert.doesNotMatch(text, /user_config|CLAUDE_PLUGIN_ROOT|GROK_PLUGIN_ROOT|"type"/);
   });
 
-  test("Grok manifest points at the Grok MCP file", () => {
-    assert.equal((output("plugins/shapediver/.grok-plugin/plugin.json") as JsonObject).mcpServers, "./client-config/grok/mcp.json");
+  test("Grok manifest has no mcpServers", () => {
+    assert.equal((output("plugins/shapediver/.grok-plugin/plugin.json") as JsonObject).mcpServers, undefined);
   });
 
-  test("source env is kept and the Claude mapping is added on top", () => {
+  test("source env is kept; the Claude manifest adds the three mappings on top", () => {
     const mcp = fixtureMcp();
     ((mcp.mcpServers as JsonObject)["shapediver-local"] as JsonObject).env = { LOG_LEVEL: "info" };
-    const claude = JSON.parse(generate(inputs(undefined, mcp)).get("plugins/shapediver/.mcp.json") ?? "{}");
-    assert.deepEqual(claude.mcpServers["shapediver-local"].env, { LOG_LEVEL: "info", ...USER_CONFIG_ENV });
-    const grok = JSON.parse(generate(inputs(undefined, mcp)).get("plugins/shapediver/client-config/grok/mcp.json") ?? "{}");
-    assert.deepEqual(grok.mcpServers["shapediver-local"].env, { LOG_LEVEL: "info" });
+    const outputs = generate(inputs(undefined, mcp));
+    const claude = JSON.parse(outputs.get(CLAUDE_MCP) ?? "{}");
+    assert.deepEqual(claude.mcpServers["shapediver-local"].env, { LOG_LEVEL: "info" });
+    const manifest = JSON.parse(outputs.get("plugins/shapediver/.claude-plugin/plugin.json") ?? "{}");
+    assert.deepEqual(manifest.mcpServers["shapediver-local"].env, { LOG_LEVEL: "info", ...USER_CONFIG_ENV });
+    const antigravity = JSON.parse(outputs.get(ANTIGRAVITY_MCP) ?? "{}");
+    assert.deepEqual(antigravity.mcpServers["shapediver-local"].env, { LOG_LEVEL: "info" });
   });
 
   test("refuses a non-stdio server until M3", () => {
@@ -150,7 +173,7 @@ describe("outputs", () => {
   test("MCP Bundle manifest", () => {
     assert.deepEqual(output("packaging/mcpb/manifest.json"), {
       manifest_version: "0.3",
-      name: "shapediver",
+      name: "shapediver-local",
       display_name: "ShapeDiver",
       version: "1.2.3",
       description: "Fixture description.",
@@ -276,7 +299,6 @@ describe("outputs", () => {
       name: "shapediver",
       version: "1.2.3",
       description: "Fixture description.",
-      mcpServers: "./client-config/grok/mcp.json",
     });
   });
 

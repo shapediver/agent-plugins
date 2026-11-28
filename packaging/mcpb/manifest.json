@@ -1,6 +1,6 @@
 {
   "manifest_version": "0.3",
-  "name": "shapediver",
+  "name": "shapediver-local",
   "display_name": "ShapeDiver",
   "version": "0.1.0",
   "description": "Build with ShapeDiver from your AI assistant: App Builder apps in Grasshopper, embedded viewers, and code for the ShapeDiver Platform and Geometry Backend APIs.",

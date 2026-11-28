@@ -3,7 +3,7 @@
     "shapediver-local": {
       "command": "node",
       "args": [
-        "${GROK_PLUGIN_ROOT}/server/index.mjs"
+        "${PLUGIN_ROOT}/server/index.mjs"
       ]
     }
   }

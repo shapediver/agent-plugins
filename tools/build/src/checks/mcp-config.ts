@@ -1,8 +1,9 @@
 // MCP configuration and client hook rules (main plan, "Architecture" and
 // "Repository and package layout"; Claude and Grok Build deltas, section 2):
-// - `${user_config.*}` appears only in Claude's `.mcp.json` and the `.mcpb`
-//   manifest; never in the portable `mcp.json`, Grok's MCP file or any other
-//   manifest, because other clients cannot expand it;
+// - `${user_config.*}` appears only in the Claude manifest (its inline
+//   `mcpServers`) and the `.mcpb` manifest; never in the portable `mcp.json`,
+//   the shared `.mcp.json` (Grok Build reads it), Antigravity's
+//   `mcp_config.json` or any other manifest, because other clients cannot expand it;
 // - no `env` or `headers` value in any MCP configuration is a literal secret:
 //   under a secret-like name only a `${...}` reference is allowed, and no value
 //   may look like a token;
@@ -15,15 +16,15 @@ import { join, posix } from "node:path";
 import { GENERATED_PATHS } from "../generate.ts";
 import { isJsonObject } from "../json.ts";
 import type { JsonValue } from "../json.ts";
-import { CLAUDE_HOOKS, CLAUDE_MCP, GROK_MCP, MCPB_MANIFEST, PLUGIN_DIR, SOURCE_MANIFEST, SOURCE_MCP } from "../paths.ts";
+import { ANTIGRAVITY_MCP, CLAUDE_HOOKS, CLAUDE_MCP, MCPB_MANIFEST, PLUGIN_DIR, SOURCE_MANIFEST, SOURCE_MCP } from "../paths.ts";
 import { result } from "./types.ts";
 import type { CheckContext, CheckResult } from "./types.ts";
 
-/** The only files that may reference `${user_config.*}`. */
-export const USER_CONFIG_ALLOWED = [CLAUDE_MCP, MCPB_MANIFEST];
-/** Files whose `env` and `headers` values are checked for literal secrets. */
-export const MCP_CONFIGS = [SOURCE_MCP, CLAUDE_MCP, GROK_MCP, MCPB_MANIFEST];
 export const CLAUDE_MANIFEST = `${PLUGIN_DIR}/.claude-plugin/plugin.json`;
+/** The only files that may reference `${user_config.*}`. */
+export const USER_CONFIG_ALLOWED = [CLAUDE_MANIFEST, MCPB_MANIFEST];
+/** Files whose `env` and `headers` values are checked for literal secrets. */
+export const MCP_CONFIGS = [SOURCE_MCP, CLAUDE_MCP, ANTIGRAVITY_MCP, CLAUDE_MANIFEST, MCPB_MANIFEST];
 /** Prefix every Claude hook path must start with, relative to the plugin root. */
 export const CLAUDE_HOOKS_PREFIX = "./client-hooks/claude/";
 

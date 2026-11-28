@@ -38,6 +38,12 @@ test("fails on a version that is not semantic", async () => {
   assert.match((await checkPackageRules({ root })).errors.join("\n"), /is not a semantic version/);
 });
 
+test("fails on the Grok client-config folder, which M1 removed", async () => {
+  const root = await makeBuiltRepo();
+  writeFile(plugin(root), "client-config/grok/mcp.json", "{}\n");
+  assert.match((await checkPackageRules({ root })).errors.join("\n"), /plugins\/shapediver\/client-config: not part of the package/);
+});
+
 test("a nested bin/ folder is allowed", async () => {
   const root = await makeBuiltRepo();
   writeFile(plugin(root), "skills/x/bin/tool.md", "x\n");
@@ -130,7 +136,7 @@ test("checkPath accepts plugin-root variables and rejects escapes", () => {
   const root = "/repo/plugins/shapediver";
   assert.equal(checkPath("${CLAUDE_PLUGIN_ROOT}/server/index.mjs", root, root), undefined);
   assert.equal(checkPath("${PLUGIN_ROOT}", root, root), undefined);
-  assert.equal(checkPath("${GROK_PLUGIN_ROOT}/server/index.mjs", root, root), undefined);
+  assert.match(checkPath("${GROK_PLUGIN_ROOT}/server/index.mjs", root, root) ?? "", /must start with \.\/ or \$\{PLUGIN_ROOT\} or \$\{CLAUDE_PLUGIN_ROOT\}/);
   assert.equal(checkPath("./plugins/shapediver", "/repo", root), undefined);
   assert.match(checkPath("${PLUGIN_ROOT}/../x", root, root) ?? "", /outside/);
   assert.match(checkPath("/abs/path", root, root) ?? "", /must start with/);

@@ -31,7 +31,9 @@ const env: Record<string, string> = {};
 for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith("SHAPEDIVER_")) env[k] = v;
 
 const client = new Client({ name: "shapediver-smoke", version: "0.0.0" });
-await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], env, stderr: "inherit" }));
+// SMOKE_NODE runs the bundle on another Node binary (CI: Node 20, the plugin's minimum runtime).
+const node = process.env.SMOKE_NODE ?? process.execPath;
+await client.connect(new StdioClientTransport({ command: node, args: [server], env, stderr: "inherit" }));
 try {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name);

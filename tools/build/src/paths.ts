@@ -11,10 +11,13 @@ export const PLUGIN_DIR = "plugins/shapediver";
 export const SOURCE_MANIFEST = `${PLUGIN_DIR}/plugin.json`;
 /** Source MCP configuration (Agent Plugins format), repository-relative. */
 export const SOURCE_MCP = `${PLUGIN_DIR}/mcp.json`;
-/** Generated Claude MCP configuration, repository-relative. */
+/**
+ * Generated `.mcp.json`, repository-relative. Claude Code and Grok Build both read it; it carries
+ * no `${user_config.*}`, because Grok cannot expand it (Grok delta, open questions).
+ */
 export const CLAUDE_MCP = `${PLUGIN_DIR}/.mcp.json`;
-/** Generated Grok Build MCP configuration, repository-relative. */
-export const GROK_MCP = `${PLUGIN_DIR}/client-config/grok/mcp.json`;
+/** Generated Antigravity MCP configuration (its native `mcp_config.json`), repository-relative. */
+export const ANTIGRAVITY_MCP = `${PLUGIN_DIR}/mcp_config.json`;
 /** Source Claude hook file, repository-relative. Only the Claude manifest references it. */
 export const CLAUDE_HOOKS = `${PLUGIN_DIR}/client-hooks/claude/hooks.json`;
 /** Generated MCP Bundle manifest for Claude Desktop, repository-relative (outside the plugin). */

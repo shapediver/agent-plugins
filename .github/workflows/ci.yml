@@ -33,11 +33,18 @@ jobs:
       # MCP server shapediver-local: bundle, then start it over stdio and list its tools.
       - run: npm run build:server
       - run: npm run smoke:server
-      # The bundle must also load on Node 20, the plugin's minimum runtime.
+      # The bundle must also run on Node 20, the plugin's minimum runtime: the status command,
+      # and the stdio smoke against the same bundle (the smoke script itself needs Node 24,
+      # so it starts the bundle with the Node 20 binary given in SMOKE_NODE).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 20
       - run: node plugins/shapediver/server/index.mjs status
+      - run: echo "SMOKE_NODE=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm run smoke:server
 
   client-validate:
     name: Client validation and install checks
@@ -60,6 +67,9 @@ jobs:
       # The Codex package has no install script; marketplace add and plugin add need no login.
       - run: npm install --global "@openai/codex@${CODEX_VERSION}"
       - run: claude --version && codex --version
+      - run: npm ci
+      # The install checks expect the bundled server, which is gitignored (M1 plan, WP2).
+      - run: npm run build:server
       - run: npm run validate:clients
       # Antigravity and Grok Build CLIs are not installable here yet; their checks run on a
       # developer machine before each release (M0 plan, WP4 and WP11).

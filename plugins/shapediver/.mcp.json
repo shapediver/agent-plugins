@@ -5,12 +5,7 @@
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/server/index.mjs"
-      ],
-      "env": {
-        "SHAPEDIVER_ACCESS_KEY_ID": "${user_config.access_key_id}",
-        "SHAPEDIVER_ACCESS_KEY_SECRET": "${user_config.access_key_secret}",
-        "SHAPEDIVER_PLATFORM_URL": "${user_config.platform_url}"
-      }
+      ]
     }
   }
 }

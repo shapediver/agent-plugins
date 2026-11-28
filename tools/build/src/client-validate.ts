@@ -23,13 +23,20 @@ interface ClientRun {
 }
 
 /**
- * Findings that are part of the design. Our package has a root `plugin.json` for the
- * Agent Plugins clients and `.antigravity-plugin/plugin.json` for Antigravity; agy 1.5.17
- * reads the second and reports the first as ignored (main plan, package layer).
+ * Findings that are part of the design (agy 1.5.17, 2026-11-28). Our package has a root
+ * `plugin.json` for the Agent Plugins clients and `.antigravity-plugin/plugin.json` for
+ * Antigravity; agy reads the second and reports the first as ignored. Antigravity takes its
+ * MCP servers from `mcp_config.json`, so it reports the other clients' MCP files as never
+ * loaded: `.mcp.json` (Claude Code, Grok Build) and `mcp.json` (Codex, Vibe).
  */
 export const ANTIGRAVITY_APPROVED: readonly { file: string; message: RegExp }[] = [
   { file: "plugin.json", message: /^ignored: \.antigravity-plugin\/plugin\.json takes precedence$/ },
+  { file: ".mcp.json", message: /^never loaded: this is Claude Code's file name\. Move the servers to mcp_config\.json$/ },
+  { file: "mcp.json", message: /^never loaded: mcp\.json is read only for Agent Plugins plugins\b/ },
 ];
+
+/** MCP servers Antigravity must load: exactly `shapediver-local`, from `mcp_config.json`. */
+export const ANTIGRAVITY_MCP_SERVERS = 1;
 
 /**
  * Unapproved findings in `agy plugin validate --json` output. agy 1.5.17 prints
@@ -48,6 +55,10 @@ export function antigravityWarnings(stdout: string): string[] {
   const root = report as Record<string, unknown>;
   const found: string[] = [];
   const text = (item: unknown): string => (typeof item === "string" ? item : JSON.stringify(item));
+  const components = typeof root.components === "object" && root.components !== null ? (root.components as Record<string, unknown>) : {};
+  if (components.mcpServers !== ANTIGRAVITY_MCP_SERVERS) {
+    found.push(`error: agy loads ${JSON.stringify(components.mcpServers ?? null)} MCP servers, expected ${ANTIGRAVITY_MCP_SERVERS} (shapediver-local from mcp_config.json)`);
+  }
   if (Array.isArray(root.warnings)) found.push(...root.warnings.map((item) => `warning: ${text(item)}`));
   for (const key of ["findings", "diagnostics", "issues"]) {
     const list = root[key];
