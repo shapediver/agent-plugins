@@ -18,7 +18,8 @@ Antigravity has its own manifest schema (`https://antigravity.google/schemas/v1/
 
 | File | Content |
 | --- | --- |
-| Portable core (root `plugin.json`, `mcp.json`, `skills/`) | Read as an Agent Plugins package |
+| Portable core (root `plugin.json`, `mcp.json`, `skills/`) | `skills/` loads; the root `plugin.json` and `mcp.json` are ignored while `.antigravity-plugin/plugin.json` exists |
+| `plugins/shapediver/mcp_config.json` (generated) | `shapediver-local` with `${PLUGIN_ROOT}`, no key settings; Antigravity loads MCP servers only from this file |
 | `plugins/shapediver/.antigravity-plugin/plugin.json` (generated) | `displayName`, `logo`, `suggestedPrompts`; Antigravity's documented location for multi-provider repositories |
 
 Rules specific to Antigravity:
@@ -65,7 +66,7 @@ Rules specific to Antigravity:
 
 ## 8. Acceptance tests
 
-Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --json` with no finding except the approved precedence warning (`npm run validate:clients`), skill routing, local compute verification, Rhino MCP connection; account connection, "list my models" and upload flow (M1 only if configuration variables are verified secure, otherwise from M3).
+Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --json` with exactly one MCP server and no finding except the approved ones: the precedence warning and "never loaded" for `.mcp.json` and `mcp.json` (`npm run validate:clients`), skill routing, local compute verification, Rhino MCP connection; account connection, "list my models" and upload flow (M1 only if configuration variables are verified secure, otherwise from M3).
 
 ## 9. Open questions
 
@@ -74,6 +75,8 @@ Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub 
 - [x] Facts from agy 1.5.20 (Windows 11 ARM64, 2026-11-30): `agy plugin install <folder>` copies the plugin to `%USERPROFILE%\.gemini\config\plugins\<name>`; the App lists it with the plugin's SVG logo; `--print` takes the prompt as its value (`--print="<prompt>"`) and refuses `--print --mode …`, which the eval runner already avoids; in print mode the agent has no question dialog and asks in text.
 - [x] Does `agy plugin install` take a GitHub URL, as the install matrix and dashboard tab say? → Yes, checked on 2026-12-01 after the v0.1.0 release (agy 1.5.17, macOS, an isolated home): `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver` clones the repository and installs 0.1.0 with all 11 skills to `~/.gemini/config/plugins/shapediver`. Before the release it answered "install target must be a directory", while the repository was private.
 - [ ] Format and storage of configuration variables; are they masked and kept out of plain-text config?
+- [x] Where Antigravity reads MCP servers → only `mcp_config.json` at the plugin root while `.antigravity-plugin/plugin.json` exists; `mcp.json` only with the `enable-agent-plugins-spec` flag on. `${PLUGIN_ROOT}` expands in `args`, `cwd` and `env`. `agy plugin install` of the generated layout lists `shapediver-local` (agy 1.5.17, temporary `HOME`, 2026-11-28). Not yet checked: the server starting in a session (needs the agy login).
+- [x] Format and storage of configuration variables → a per-server `variables` array in `mcp_config.json` with `name`, `title`, `description`, `link`; the plugin stays off until the user fills them in through a setup dialog. The docs say nothing about masking or storage (2026-11-28). Decision: Antigravity gets no account access before M3 (M1 plan, D15); the server inherits the agent's environment, so method B still works there.
 - [ ] Redirect URI for OAuth sign-in.
 - [ ] Does the App's agent have a shell tool for `Yak`?
 - [ ] Partner marketplace requirements.

@@ -20,7 +20,8 @@ Claude Code does not implement Agent Plugins. It ignores the root `plugin.json` 
 | File | Generated from | Content |
 | --- | --- | --- |
 | `plugins/shapediver/.claude-plugin/plugin.json` | Root `plugin.json` + `tools/build/overrides/claude.json` | `name`, `displayName`, `version`, `description`, `author`, `homepage`, `repository`, `license`, `userConfig` (M1), `dependencies` on `rhino-mcp@McNeel` (to verify), `hooks: "./client-hooks/claude/hooks.json"` |
-| `plugins/shapediver/.mcp.json` | Root `mcp.json` | Claude format (no `$schema`); paths use `${CLAUDE_PLUGIN_ROOT}`; M1–M2 `env` maps `${user_config.*}` to the server's variables; from M3 the mapping is dropped and account tools come from the connector |
+| `plugins/shapediver/.mcp.json` | Root `mcp.json` | Claude format (no `$schema`); paths use `${CLAUDE_PLUGIN_ROOT}`; no key settings, because Grok Build reads this file too |
+| `mcpServers` in `.claude-plugin/plugin.json` | Root `mcp.json` | The same servers; M1–M2 `env` maps `${user_config.*}` to the server's variables. Claude Code starts this entry, not the `.mcp.json` entry of the same name (checked 2026-11-28). From M3 the mapping is dropped and account tools come from the connector |
 | `plugins/shapediver/client-hooks/claude/hooks.json` | Hand-written | SessionStart status hook (section 6) |
 | `.claude-plugin/marketplace.json` (repo root) | Root `plugin.json` | Marketplace `shapediver`, one entry pointing at `./plugins/shapediver` |
 
@@ -29,7 +30,7 @@ Rules specific to Claude:
 - Only `plugin.json` goes inside `.claude-plugin/`; components stay at the plugin root.
 - No top-level `bin/` directory anywhere in the plugin; claude.ai and Cowork refuse to install plugins that have one.
 - Claude Code does not expand `${PLUGIN_ROOT}` (tracked in anthropics/claude-code#93250), so the generated `.mcp.json` uses `${CLAUDE_PLUGIN_ROOT}`.
-- Grok Build also reads `.mcp.json`; the [Grok Build delta](grok-build-delta.md) redirects Grok to its own file so it never sees the `${user_config.*}` references.
+- Grok Build also reads `.mcp.json` ([Grok Build delta](grok-build-delta.md)), so `.mcp.json` carries no `${user_config.*}`; the key mapping lives only in the Claude manifest.
 - Validate with `claude plugin validate --strict`.
 
 ## 3. Install and dashboard button
@@ -61,7 +62,7 @@ Checked on 2026-12-01 after the v0.1.0 release (claude.ai, German UI), installed
 
 ## 4. Account connection
 
-**M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The generated `.mcp.json` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell.
+**M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The Claude manifest's inline `mcpServers` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell. Later changes: `/plugin configure shapediver@shapediver` inside a session, or `claude plugin configure shapediver@shapediver --values-stdin` in a shell (a JSON object on stdin, so the key is never on a command line). Checked 2026-11-28 with Claude Code 2.1.285 and dummy values: the secret went to the keychain, the key ID to `settings.json`, and the server received both.
 
 **M1, Claude Desktop chat.** The same server packaged as `.mcpb` with `user_config` entries marked sensitive.
 
