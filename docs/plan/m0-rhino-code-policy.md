@@ -256,7 +256,7 @@ Each commit passes `npm test`, `npm run check` and `npm run typecheck` on its ow
 - M4: directory treatment of skill text that runs code without its own ask (main plan open questions).
 - Optional, unscheduled: a checked C# lane (Roslyn inside Rhino, ranked below the M2 tools, needs a red-team suite); recorded next to the McNeel asks.
 - Other teams: the Grasshopper plugin and McNeel asks (main plan, M2 dependencies and next steps).
-- Branch: the commits are on `task/SS-10660-rhino-code-policy`; the managed rule wants work on `task/SS-10660`, so they land there before any push or pull request (owner's call, R18).
+- Branch: the work was done on `task/SS-10660-rhino-code-policy` and landed on `task/SS-10660` on 2026-11-28, as the managed rule wants (R18).
 
 ## Risks of this change
 
