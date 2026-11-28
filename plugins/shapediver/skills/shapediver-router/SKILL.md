@@ -90,11 +90,12 @@ Rules:
 | Add or change App Builder containers, widgets or parameter controls in the open Grasshopper document through McNeel's Rhino MCP, or answer which App Builder component or JSON shape to use there | `shapediver-appbuilder-grasshopper` |
 
 The two account skills use the ShapeDiver account tools. Hand over even when you are not
-sure the account is connected: the act skill calls the tools and explains access when they
-answer "not connected".
+sure the account is connected: the act skill calls the tools and explains access itself when
+they answer "not connected". Do not read `shapediver-setup` for an account request; only a
+request to install, connect or check goes there.
 
-**Account access depends on the client** (say it in plain words, without milestone codes or
-dates, and follow `shapediver-setup` for the steps):
+**Account access depends on the client** (for requests without an act skill below, say it
+yourself in plain words, without milestone codes or dates):
 
 - **Claude Code:** now, with the key entered in the dialog that appears on `/plugin install`
   inside a session.

@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "ShapeDiver",
         "shortDescription": "Parametric 3D configurators",
-        "longDescription": "Skills for building with ShapeDiver: embed ShapeDiver models in websites with the Viewer, build App Builder apps, author App Builder setups in Grasshopper, and write code against the ShapeDiver Platform and Geometry Backend APIs. For designers and developers who publish Grasshopper models with ShapeDiver. This version has no access to your ShapeDiver account: the assistant writes code and guides you, and it never asks for access keys in the chat. Access to your own models arrives in a later release.",
+        "longDescription": "Skills for building with ShapeDiver: embed ShapeDiver models in websites with the Viewer, build App Builder apps, author App Builder setups in Grasshopper, and write code against the ShapeDiver Platform and Geometry Backend APIs. For designers and developers who publish Grasshopper models with ShapeDiver. In ChatGPT and Codex the assistant cannot reach your ShapeDiver account yet and gets access later through a browser sign-in. It never asks for access keys in the chat. Access to your own models arrives in a later release.",
         "developerName": "ShapeDiver",
         "category": "Design",
         "capabilities": [

@@ -11,6 +11,19 @@ ShapeDiver for AI assistants. The plugin gives Claude, ChatGPT and Codex, and Go
 /plugin install shapediver@shapediver
 ```
 
+When the install asks for your access key ID and secret, enter them in Claude Code's own dialog. Claude Code keeps the secret in your operating system's secure storage and the key ID in Claude's settings. If you leave them empty, the account tools answer "not connected". Skills and local compute still work.
+
+To enter or change the key later, run one of these:
+
+- in a session: `/plugin configure shapediver@shapediver`;
+- in a shell: `claude plugin configure shapediver@shapediver --values-stdin`. The command reads a JSON object with the two values from standard input, so the key never appears on the command line.
+
+**Create a key.** In the ShapeDiver dashboard, choose "Create key for AI assistants" if it is offered. Otherwise create an API token under Settings > Developers with read-only scopes and an expiry of 90 days. Enter the key only in the client's secure prompt. Never paste a key into a chat. To revoke a key, go back to the same place.
+
+### Claude Desktop
+
+Install the ShapeDiver extension file (`.mcpb`) from the [GitHub releases](https://github.com/shapediver/agent-plugins/releases) or from the ShapeDiver dashboard. Its install dialog asks for the access key ID and secret. Create the key as described above.
+
 ### claude.ai
 
 In Customize > Plugins, add the marketplace `shapediver/agent-plugins`, then install ShapeDiver.
@@ -31,9 +44,9 @@ agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapedive
 
 The Antigravity App picks up the plugin automatically.
 
-## What works now (M0)
+## What works now
 
-M0 ships skills only. There is no server and no account access yet. The assistant can:
+Skills work in every client. The assistant can:
 
 - write App Builder setups;
 - author App Builder apps in your open Grasshopper document through McNeel's Rhino MCP;
@@ -41,6 +54,22 @@ M0 ships skills only. There is no server and no account access yet. The assistan
 - give setup guidance.
 
 Code the assistant writes for you (Viewer, backend and App Builder code) calls ShapeDiver's APIs only when you run it, with your own key, from your own environment.
+
+**Account tools** work in Claude Code and Claude Desktop, once you have entered your key (see Install). The assistant can:
+
+- list your models and read their inputs and outputs;
+- compute and export a model;
+- read saved states, embed links and credit usage;
+- read computation statistics, computation logs and session analytics, and write a performance report on one of your models;
+- list notifications.
+
+Compute and export may use ShapeDiver credits of the model owner's account. Use the credit usage tool to check them.
+
+In ChatGPT and Codex, Antigravity, Vibe, Grok Build, Cowork, and claude.ai on the web and on mobile, the account tools load and answer "not connected". Access to your account comes later, through a browser sign-in.
+
+**Local compute** runs a Grasshopper document on your own machine, at 127.0.0.1, and uses no credits. It needs a release of the ShapeDiver Grasshopper plugin with local compute, which is not out yet.
+
+The account tools and local compute run on Node.js 20 or newer. The server is bundled with the plugin and downloads nothing at runtime.
 
 ## Grasshopper: code in Rhino
 
@@ -64,12 +93,12 @@ With `run_csharp` denied or missing, the skill does not switch to `run_python`; 
 
 ## Coming next
 
-- **M1:** account tools in Claude Code and Claude Desktop. You enter your key only in the client's secure prompt, never in the chat.
-- **M3:** browser sign-in for every client, so each client can use your account without a key.
+- Upload and publish models, after you confirm each step.
+- Browser sign-in for every client, so each client can use your account without a key.
 
 ## Privacy
 
-The plugin itself sends no data in M0. See [PRIVACY.md](PRIVACY.md) for details, and the [ShapeDiver privacy policy](https://www.shapediver.com/privacy).
+The skills send no data themselves. The local server sends requests only to ShapeDiver and to `127.0.0.1`, with your own key, and only in clients with account access. See [PRIVACY.md](PRIVACY.md) for details, and the [ShapeDiver privacy policy](https://www.shapediver.com/privacy).
 
 ## Licence
 

@@ -19,7 +19,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { filterCases, isCorrect, loadCases, pluginSkills } from "./cases.ts";
-import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli } from "./cli-common.ts";
+import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli, withoutShapeDiverVariables } from "./cli-common.ts";
 import { estimateCostUsd, parseCodexEvents, stopReason } from "./codex-events.ts";
 import { providerConfigToml, providerFor } from "./codex-provider.ts";
 import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
@@ -29,7 +29,7 @@ const PLUGIN_ID = "shapediver@shapediver";
 const RUN_TIMEOUT_MS = 300_000;
 
 function codex(args: readonly string[], options: SpawnSyncOptions): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync("codex", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...options });
+  const result = spawnSync("codex", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...options, env: withoutShapeDiverVariables(options.env ?? process.env) });
   if (result.error !== undefined && (result.error as NodeJS.ErrnoException).code === "ENOENT") {
     throw new Error("codex is not installed (https://developers.openai.com/codex/cli)");
   }
@@ -62,7 +62,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   try {
     const home = join(temp, "codex-home");
     mkdirSync(home);
-    const env = { ...process.env, CODEX_HOME: home };
+    const env = { ...withoutShapeDiverVariables(process.env), CODEX_HOME: home };
     if (provider !== undefined) {
       writeFileSync(join(home, "config.toml"), providerConfigToml(provider, options.model));
       console.error(`codex: model provider ${provider.name}, model ${options.model ?? provider.defaultModel}`);

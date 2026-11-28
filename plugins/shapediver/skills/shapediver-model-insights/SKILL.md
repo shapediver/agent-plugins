@@ -20,9 +20,11 @@ license: MIT
 
 # ShapeDiver Model Insights
 
-> **Prerequisite:** This skill assumes you have already read and followed the
-> `shapediver-router` skill, which sends analysis requests about the user's own models and
-> account here. If you arrived here directly, stop — read `shapediver-router` first.
+> **Before you start:** This skill analyses the user's own models and account now, through the
+> ShapeDiver tools. If the user wants code they will run themselves (for example a script
+> that reads computation logs), use `shapediver-router` instead. If it is unclear which skill
+> fits, read `shapediver-router` first. Never ask the user to paste a key, secret or token
+> into the chat.
 
 You measure how the user's ShapeDiver models perform and are used, explain it in plain words,
 and write a report with conclusions and recommendations. It works for one model, several
@@ -93,7 +95,9 @@ Do not start the analysis until the models and the period are clear.
 1. Call the first tool. If it returns "not connected" or the tools are missing, explain
    access as `shapediver-models` Step 1 does (Claude Code: key dialog on `/plugin install`
    inside a session; Claude Desktop: the extension's install dialog; other clients later
-   through a browser sign-in; details in `shapediver-setup`), and offer the build route.
+   through a browser sign-in), and offer the build route. Do not open `shapediver-setup` on
+   your own; in Claude Code or Claude Desktop offer the connection steps, and a yes is a setup
+   request for `shapediver-setup`.
 2. If a tool reports a missing scope or no analytics access, say which data is missing and
    continue with what works (for example credit metrics need `user-model-sessions-read` or
    `organization-model-sessions-read`; computation log and session analytics need analytics

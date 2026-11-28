@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { filterCases, loadCases, pluginSkills, readJsonFile } from "./cases.ts";
 import { gradersFor, parseClaudeReport, writeClaudeCases } from "./claude-cases.ts";
-import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli } from "./cli-common.ts";
+import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli, withoutShapeDiverVariables } from "./cli-common.ts";
 import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
 
 const CLIENT = "claude";
@@ -69,7 +69,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error(
       `claude: ${cases.length} case(s), ${options.runs} run(s) each, model ${options.model ?? "account default"}, cost cap $${options.maxCostUsd}`,
     );
-    const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "inherit", "inherit"] });
+    const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "inherit", "inherit"], env: withoutShapeDiverVariables(process.env) });
     if (child.error !== undefined) throw new Error(`could not start claude: ${child.error.message}`);
     if (!existsSync(reportFile)) {
       console.error(`claude plugin eval exited with ${child.status} and wrote no report`);

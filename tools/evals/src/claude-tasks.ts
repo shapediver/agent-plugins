@@ -29,7 +29,7 @@ import { parseArgs } from "node:util";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { readJsonFile } from "./cases.ts";
 import { parseClaudeReport } from "./claude-cases.ts";
-import { makeTempDir, removeTempDir, runCli } from "./cli-common.ts";
+import { makeTempDir, removeTempDir, runCli, withoutShapeDiverVariables } from "./cli-common.ts";
 import { loadLibrary, mergeScans, scanCanvas, scanToolCalls, toolName, traceToolCalls, type ScanResult, type TraceRules } from "./hard-lines.ts";
 import { captureCanvas, resetDefinition, ROUTER_COOLDOWN_MS, sleep, withRhino, type RhinoServer } from "./rhino-control.ts";
 import { today } from "./score.ts";
@@ -448,10 +448,8 @@ export function rhinoFor(taskCase: TaskCase | undefined, router: RhinoServer): R
   return { command: process.execPath, args: [join(REPO_ROOT, "tools", "evals", "src", "rhino-standin.ts"), ...own, "--", router.command, ...router.args] };
 }
 
-/** The environment without SHAPEDIVER_* variables, so no eval run can read a ShapeDiver key. */
-export function withoutShapeDiverVariables(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith("SHAPEDIVER_")));
-}
+/** Kept here for the tests and callers that import it from this runner; defined in cli-common.ts. */
+export { withoutShapeDiverVariables };
 
 /**
  * Scans one live run: its trace (then removed with the run's temporary folder, where the runner

@@ -292,3 +292,13 @@ test("the task runner starts claude without SHAPEDIVER_* variables", async () =>
   const { withoutShapeDiverVariables } = await import("../src/claude-tasks.ts");
   assert.deepEqual(withoutShapeDiverVariables({ PATH: "/bin", SHAPEDIVER_ACCESS_KEY_ID: "x", SHAPEDIVER_PLATFORM_URL: "y" }), { PATH: "/bin" });
 });
+
+test("every client runner strips SHAPEDIVER_* from the environment of the client it starts (M1 plan, WP6)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { withoutShapeDiverVariables: shared } = await import("../src/cli-common.ts");
+  assert.deepEqual(shared({ PATH: "/bin", SHAPEDIVER_ACCESS_KEY_SECRET: "x", shapediver_access_key_id: "y" }), { PATH: "/bin" });
+  for (const runner of ["claude.ts", "codex.ts", "antigravity.ts", "claude-tasks.ts"]) {
+    const source = readFileSync(new URL(`../src/${runner}`, import.meta.url), "utf8");
+    assert.match(source, /env: withoutShapeDiverVariables\(/, `${runner} must pass withoutShapeDiverVariables(...) as env`);
+  }
+});

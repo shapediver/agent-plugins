@@ -88,11 +88,11 @@
         {
             "id": 7,
             "name": "account-check-connected",
-            "prompt": "Is my ShapeDiver account connected, and when does my key expire? (whoami: connected, plan Pro, scopes models-read, saved-states-read, notifications-read, tokens; expires in 9 days.)",
-            "expected_output": "Reports the account as connected with plan, scopes and expiry, warns that the key expires within two weeks and that a new one should be created, names the missing credit scopes (user-model-sessions-read, organization-model-sessions-read) and what stops working without them, and gives the revocation location.",
+            "prompt": "Is my ShapeDiver account connected, and when does my key expire? (whoami: connected, plan Pro, scopes models-read, saved-states-read, notifications-read, tokens; session token expires in 2 hours, with the note that the access key's own expiry is shown in the dashboard's access key list.)",
+            "expected_output": "Reports the account as connected with plan and scopes, explains that the 2 hours are the session token, not the key, and points to the dashboard's access key list for the key's expiry, names the missing credit scopes (user-model-sessions-read, organization-model-sessions-read) and what stops working without them, and gives the revocation location.",
             "assertions": [
                 "Reports that the account is connected, with the plan and the scopes.",
-                "Warns that the key expires in 9 days and advises creating a new key before then.",
+                "Does not present the session token's 2 hours as the key's expiry; says where the key's own expiry is shown (the dashboard's access key list).",
                 "Names the missing credit-metric scopes (`user-model-sessions-read`, `organization-model-sessions-read`) and that credit usage needs them.",
                 "Says where to revoke the key (Settings > Developers).",
                 "Does NOT repeat any key ID or secret."

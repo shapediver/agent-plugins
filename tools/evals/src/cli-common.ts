@@ -7,6 +7,15 @@ import { parseArgs } from "node:util";
 import type { CaseSource } from "./cases.ts";
 import { type Summary, toMarkdown, writeSummary } from "./score.ts";
 
+/**
+ * The environment without SHAPEDIVER_* variables, so no eval run (and no MCP server a client
+ * starts for it) can read a ShapeDiver key from the developer's shell (M1 plan, WP6). Every
+ * runner passes this to the client it starts.
+ */
+export function withoutShapeDiverVariables(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith("SHAPEDIVER_")));
+}
+
 export interface RunOptions {
   /** Case id filter: glob with `*`, otherwise substring. */
   casePattern?: string;

@@ -89,5 +89,5 @@ This version gives the command; it does not run it.
 - One-click plugin install link on claude.ai.
 - Cowork's reach to Rhino MCP.
 - Update commands.
-- Opening the key dialog again after ShapeDiver is installed (Claude Code), and changing
-  the key of the Claude Desktop extension.
+- Changing the key of the Claude Desktop extension. (Claude Code: `/plugin configure
+  shapediver@shapediver` inside a session, checked 2026-11-28.)

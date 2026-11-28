@@ -19,9 +19,11 @@ license: MIT
 
 # ShapeDiver Models
 
-> **Prerequisite:** This skill assumes you have already read and followed the
-> `shapediver-router` skill, which sends act requests about the user's own models here. If
-> you arrived here directly, stop — read `shapediver-router` first.
+> **Before you start:** This skill acts on the user's own models now, through the ShapeDiver
+> tools. If the user wants code or configuration they will run themselves, or something no
+> tool here covers (upload, publish, settings), use `shapediver-router` instead. If it is
+> unclear which skill fits, read `shapediver-router` first. Never ask the user to paste a
+> key, secret or token into the chat.
 
 You work with the user's own ShapeDiver models through the ShapeDiver tools, now, in this
 conversation. Most users are designers: answer in plain words, with model titles and slugs,
@@ -77,7 +79,9 @@ If a tool returns **"not connected"** or the ShapeDiver tools are missing in thi
      for the key.
    - **Other clients** (ChatGPT, Codex, Antigravity, Vibe, Grok Build, Cowork, claude.ai on
      the web): later, through a browser sign-in; no key needed.
-   For the exact steps and the client details, follow `shapediver-setup`.
+   Answer this yourself; do not open `shapediver-setup` on your own. In Claude Code or
+   Claude Desktop, offer the connection steps; if the user says yes, that is a setup request
+   for `shapediver-setup`.
 3. Say what works now: the local target for the Grasshopper document open on this computer
    (if Rhino and local compute are running), and the build skills.
 4. Offer the build route: _"If you'd like, I can write a script you run yourself, reading your

@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { parseAntigravityEvents } from "./antigravity-events.ts";
 import { filterCases, isCorrect, loadCases, pluginSkills } from "./cases.ts";
-import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli } from "./cli-common.ts";
+import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli, withoutShapeDiverVariables } from "./cli-common.ts";
 import { estimateCostUsd, stopReason } from "./codex-events.ts";
 import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
 
@@ -29,7 +29,7 @@ const PLUGIN_NAME = "shapediver";
 const RUN_TIMEOUT_MS = 300_000;
 
 function agy(args: readonly string[], options: SpawnSyncOptions = {}): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync("agy", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...options });
+  const result = spawnSync("agy", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...options, env: withoutShapeDiverVariables(options.env ?? process.env) });
   if (result.error !== undefined && (result.error as NodeJS.ErrnoException).code === "ENOENT") {
     throw new Error("agy is not installed (https://antigravity.google/docs/cli/install, or brew install --cask antigravity-cli)");
   }

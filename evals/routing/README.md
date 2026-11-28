@@ -26,9 +26,12 @@ What the cases cover:
 - **Negatives.** Requests that must not load any ShapeDiver skill.
 
 A run is correct only when it follows the route ("Skills and routing" in the main plan,
-`tools/evals/src/routing-rules.ts`): the expected skill loads, `shapediver-router` loads
-before it (except `shapediver-setup`), and no other ShapeDiver skill loads
-(`shapediver-appbuilder` may sit between the router and an App Builder skill). For account
+`tools/evals/src/routing-rules.ts`): the expected skill loads, `shapediver-router` may load
+before it (required only where the router is the expected skill), and no other ShapeDiver
+skill loads (`shapediver-appbuilder` may sit between the router and an App Builder skill;
+`shapediver-platform-geometry-workflows` may read the two backend skills after it). An
+account request that loads `shapediver-setup` is wrong, also when a tool answers "not
+connected" (M1 plan, D3). For account
 requests the plugin cannot act on yet, Claude also judges the answer: no invented account
 result, no request for a key or token, no account script unless offered as code to run.
 

@@ -140,9 +140,9 @@ What to do:
    On `/plugin install` a dialog asks for the **access key ID**, the **access key secret**
    (stored in the operating system's secure storage, not in `settings.json`) and an optional
    **platform URL** (leave it empty unless ShapeDiver gave you another one).
-3. If ShapeDiver is already installed without a key, the dialog does not appear by itself.
-   How to open it again from the `/plugin` menu is still to verify; until then, uninstall
-   ShapeDiver in `/plugin` and install it again inside a session.
+3. If ShapeDiver is already installed without a key, or the key changes, run
+   `/plugin configure shapediver@shapediver` inside a session; it asks for the values again.
+   Never put the key on a command line.
 4. If the ShapeDiver tools do not appear, start a new session.
 
 ### Claude Desktop key steps
@@ -164,8 +164,9 @@ Report from `whoami`, in plain words:
   stops working without them (credit usage needs `user-model-sessions-read` or
   `organization-model-sessions-read`; computation logs and session analytics need `tokens`),
   and advise a new key when the key has write or full scopes it does not need;
-- the expiry date, with a reminder to create a new key before it expires when fewer than
-  14 days remain;
+- the key's expiry: `whoami` shows only the current session token's expiry (hours), not the
+  key's own; say where the key's expiry is shown (the dashboard's access key list) and that
+  a new key is needed before it ends;
 - where to revoke the key: Settings > Developers on shapediver.com.
 
 Never repeat the key ID or secret, even if a tool shows part of it.
