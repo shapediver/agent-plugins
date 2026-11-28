@@ -145,7 +145,8 @@ newer plugin is fine. Read the version, then trust the installed components over
      with Yak, then a Rhino restart. The commands are in `references/prerequisites.md`,
      section "Update the ShapeDiver plugin" (PowerShell on Windows, a shell on macOS).
      Run Yak only after the user explicitly approves it, and only in a client with a shell
-     tool. Otherwise give the command for the user to run and wait for them.
+     tool. Otherwise give the command for the user to run and wait for them. Do not edit
+     the canvas until the plugin is updated or the user says to go on without it.
 3. If Rhino MCP is not connected, say so. Use `references/supported-versions.md` as the
    fallback for the version facts, and point to `shapediver-setup` for connecting Rhino MCP.
 

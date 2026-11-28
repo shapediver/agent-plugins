@@ -3,17 +3,17 @@ name: shapediver-router
 description: >
   Use this skill at the start of any ShapeDiver request that is not plugin or
   account setup: turning a Grasshopper model into a web configurator, embedding
-  or building an App Builder app, writing Viewer, Platform API or Geometry
-  Backend code, editing an App Builder app in the open Grasshopper document, or
-  asking the assistant to work with the user's own ShapeDiver models and account
-  (list my models, why is my model slow, compute, analyse, upload). Decides
-  whether the user wants the assistant to act now or wants code and
-  configuration they run themselves, says when account access arrives, gathers
-  non-secret identifiers such as a slug or model view URL, and hands over to
-  exactly one skill. Activate whenever the user mentions ShapeDiver,
+  or building an App Builder app, choosing between App Builder, the Viewer API
+  or a fork, writing Viewer, Platform API or Geometry Backend code, editing an
+  App Builder app in the open Grasshopper document, or having the assistant work
+  with the user's own ShapeDiver models and account (list my models, why is my
+  model slow, compute, analyse, upload). Decides whether the user wants the
+  assistant to act now or wants code they run themselves, says when account
+  access arrives, gathers non-secret identifiers such as a slug, and hands over
+  to exactly one skill. Activate whenever the user mentions ShapeDiver,
   Grasshopper-to-web, a parametric 3D product configurator, the Platform API or
-  headless model computation. Do NOT use this skill for installing or updating
-  the plugin, connecting the ShapeDiver account or Rhino MCP, or checking that
+  headless model computation. Do NOT use it for installing or updating the
+  plugin, connecting the ShapeDiver account or Rhino MCP, or checking that
   connection; use `shapediver-setup`.
 license: MIT
 ---

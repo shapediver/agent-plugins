@@ -41,19 +41,25 @@ Notes:
 
 ### Update the ShapeDiver plugin
 
-Run these only after the user approves, then restart Rhino.
+Run these only after the user approves, then restart Rhino. Use the Rhino version the user
+has (8 or 9); the paths are for a default install.
 
-PowerShell on Windows (default Rhino 8 install):
+PowerShell on Windows:
 
 ```powershell
 & "C:\Program Files\Rhino 8\System\Yak.exe" install ShapeDiver
+& "C:\Program Files\Rhino 9\System\Yak.exe" install ShapeDiver
 ```
 
 Shell on macOS:
 
 ```sh
 "/Applications/Rhino 8.app/Contents/Resources/bin/yak" install ShapeDiver
+"/Applications/Rhino 9.app/Contents/Resources/bin/yak" install ShapeDiver
 ```
+
+The Rhino 9 path on macOS was checked on 2026-11-28; the Rhino 9 path on Windows follows the
+Rhino 8 layout and is not checked yet.
 
 ## 3. Rhino MCP
 
