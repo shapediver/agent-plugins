@@ -65,7 +65,7 @@ Code the assistant writes for you (Viewer, backend and App Builder code) calls S
 
 Compute and export may use ShapeDiver credits of the model owner's account. Use the credit usage tool to check them.
 
-In ChatGPT and Codex, Antigravity, Vibe, Grok Build, Cowork, and claude.ai on the web and on mobile, the account tools load and answer "not connected". Access to your account comes later, through a browser sign-in.
+On claude.ai on the web and on mobile the local server does not run, so the account tools are not there. Cowork runs it only in sessions on your own computer and never asks for the key, so its account tools answer "not connected". Both get account access later, with a browser sign-in. In the ChatGPT desktop app and Codex, Antigravity, Vibe and Grok Build, the local server runs, but its account tools answer "not connected" until a browser sign-in is available.
 
 **Local compute** runs a Grasshopper document on your own machine, at 127.0.0.1, and uses no credits. It needs a release of the ShapeDiver Grasshopper plugin with local compute, which is not out yet.
 

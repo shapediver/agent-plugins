@@ -11,7 +11,7 @@ description: >
   to their client; or asking which button to use on the ShapeDiver dashboard.
   Also the onboarding step right after the plugin is installed, and whenever the
   user pastes a ShapeDiver access key, secret or token into the chat (never
-  use it; it must be revoked). Do NOT use
+  use it; it must be revoked). Not for a "not connected" message alone. Do NOT use
   this skill for building apps, viewers, App Builder setups or backend code,
   or for working with models (look up, compute, analyse, author in
   Grasshopper, upload); use `shapediver-router`.
@@ -20,9 +20,10 @@ license: MIT
 
 # ShapeDiver Setup
 
-> **Entry:** This skill may be entered directly: from the router, from a ShapeDiver
-> tool's "not connected" message, or as the onboarding step right after install (Codex
-> runs it automatically). It handles setup only. For anything that is not setup
+> **Entry:** Use this skill for a request to install, connect or check ShapeDiver in
+> the client, or when the user says yes to the connection steps an act skill offered.
+> It is also the onboarding step right after install (Codex runs it automatically).
+> A "not connected" message from a tool alone does not start it. It handles setup only. For anything that is not setup
 > (building an app, viewer or backend integration, or working with models), hand over
 > to `shapediver-router`.
 
@@ -38,7 +39,7 @@ tells the user what to do. The one tool it calls is the account check `whoami` (
 | Stage | What the user gets | Clients |
 | :-- | :-- | :-- |
 | Skills | Skills for App Builder, Viewer, backend code and Grasshopper authoring | Every client |
-| Local connector (this version) | Account tools (models, compute, export, analysis) with a key stored in the client's own secure prompt | Claude Code, Claude Desktop chat; Antigravity only if its configuration variables are verified to be stored securely |
+| Local connector (this version) | Account tools (models, compute, export, analysis) with a key stored in the client's own secure prompt | Claude Code, Claude Desktop chat. Antigravity has no account connection until the browser sign-in arrives |
 | Hosted connector (planned) | Account tools through a browser sign-in | Every client, including web and mobile |
 
 Describe the stages to the user in plain words ("available now in Claude Code", "a browser
@@ -117,7 +118,7 @@ Account access depends on the client, not on the user:
 | :-- | :-- |
 | Claude Code | Now: a key dialog (`userConfig`) that appears on `/plugin install` inside a session, not on `claude plugin install` in a shell |
 | Claude Desktop chat | Now: the ShapeDiver extension (`.mcpb`), whose install dialog asks for the key |
-| Antigravity | Only if its configuration variables are verified to be masked and stored securely; otherwise later with the browser sign-in |
+| Antigravity | No account connection until the browser sign-in arrives. Its plugin variables are not documented as masked or stored securely, so the plugin asks for no key |
 | ChatGPT and Codex, Vibe, Grok Build, Cowork, claude.ai web and mobile | Later, with the browser sign-in of the hosted connector; no key at all |
 
 What to do:
@@ -150,8 +151,9 @@ What to do:
 1. Create the key (Step 4).
 2. On the ShapeDiver dashboard, use **Download for Claude Desktop**. Open the downloaded
    `.mcpb` file: Claude Desktop shows its install dialog.
-3. Enter the access key ID and secret there (both marked sensitive) and, only if ShapeDiver
-   gave you one, the platform URL. Confirm the install.
+3. Enter the access key ID and the access key secret there. Only the secret is masked and
+   kept in secure storage; the key ID is not. Enter the platform URL only if ShapeDiver
+   gave you one. Confirm the install.
 4. The exact menu for changing the key later is still to verify; until then, remove the
    extension and install the `.mcpb` again.
 

@@ -8,7 +8,7 @@ Wave 1. Antigravity 2.0 (I/O 2026) replaced Gemini CLI, which stopped serving co
 
 | Surface | Skills | Account tools | Rhino MCP | Install path |
 | --- | --- | --- | --- | --- |
-| Antigravity App (desktop) | Yes | `shapediver-local` with configuration variables if verified secure, otherwise none before M3; remote server (M3) | Yes, manual config (section 5) | Customizations > Marketplace (M4), or via CLI |
+| Antigravity App (desktop) | Yes | `shapediver-local` without key settings; no account access before M3 (D15); remote server (M3) | Yes, manual config (section 5) | Customizations > Marketplace (M4), or via CLI |
 | Antigravity CLI (`agy`) | Yes | Same as App | Yes, manual config | `agy plugin install <GitHub URL>` |
 | IDE extensions (VS Code, Visual Studio, Eclipse) and Antigravity IDE | Yes | Same as App | To verify | Plugin folder in `~/.gemini/config/plugins/` |
 
@@ -38,7 +38,7 @@ Rules specific to Antigravity:
 
 ## 4. Account connection
 
-**M1.** Antigravity prompts for configuration variables a plugin declares (such as an API token): a CLI install leaves the plugin disabled until the setup dialog has collected them. Declare `SHAPEDIVER_ACCESS_KEY_ID` and `SHAPEDIVER_ACCESS_KEY_SECRET` this way. The declaration format (native `mcp_config.json` vs. Agent Plugins package) and whether values are masked and stored securely are to verify. Only if both are confirmed does Antigravity get account access in M1; otherwise it has no account access before M3, and skills, Rhino authoring and local compute work without an account.
+**M1 (decided 2026-11-28, D15): no account access before M3.** Antigravity's plugin variables exist (a per-server `variables` array in `mcp_config.json`), but the docs do not say whether they are masked or stored securely, so the plugin declares no key variables. The plugin ships `mcp_config.json` with `shapediver-local` and no key settings. The server inherits the agent's environment, so the environment method still works there, but the plugin does not document it as an account path. Skills, Rhino authoring and local compute work without an account.
 
 **M3.** A plugin that uses OAuth without required variables installs enabled and opens browser sign-in when its server connects. The redirect URI Antigravity uses must be registered on the platform (to verify).
 
@@ -59,14 +59,14 @@ Rules specific to Antigravity:
 | Milestone | Antigravity-specific work | Exit |
 | --- | --- | --- |
 | M0 | `.antigravity-plugin/plugin.json`; `agy plugin validate` in CI; dashboard button | Installs from the GitHub URL in CLI and appears in the App on Windows and macOS; routing evals pass |
-| M1 | Configuration variables, only if verified to be masked and stored securely | If verified: "list my models" in under 10 minutes from the dashboard; otherwise skills and local compute work without an account |
-| M2 | Rhino MCP setup guidance | On Windows and Apple Silicon macOS: end-to-end Grasshopper flow if configuration variables are verified; otherwise the local loop (authoring, local compute, upload readiness), with upload and publish from M3 |
+| M1 | None for account access (D15). `shapediver-local` in `mcp_config.json` without key settings | Skills and local compute work without an account; the server answers "not connected" for account tools |
+| M2 | Rhino MCP setup guidance | On Windows and Apple Silicon macOS: the local loop (authoring, local compute, upload readiness), with upload and publish from M3 |
 | M3 | OAuth redirect URI registered | Sign-in opens on first connect |
 | M4 | Partner marketplace application; MCP App | Listed in `antigravity-plugins-partners` |
 
 ## 8. Acceptance tests
 
-Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --json` with exactly one MCP server and no finding except the approved ones: the precedence warning and "never loaded" for `.mcp.json` and `mcp.json` (`npm run validate:clients`), skill routing, local compute verification, Rhino MCP connection; account connection, "list my models" and upload flow (M1 only if configuration variables are verified secure, otherwise from M3).
+Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --json` with exactly one MCP server and no finding except the approved ones: the precedence warning and "never loaded" for `.mcp.json` and `mcp.json` (`npm run validate:clients`), skill routing, local compute verification, Rhino MCP connection; account connection, "list my models" and upload flow (from M3).
 
 ## 9. Open questions
 

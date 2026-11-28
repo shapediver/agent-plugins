@@ -172,7 +172,7 @@ Also on 2026-11-28, from `claude plugin eval --help` (Claude Code 2.1.285): `--m
 | D11 | Signing certificate for the `.mcpb` | Open. Certificate and key in the release secret store; who owns them. | Owner and IT | WP9 |
 | D12 | Status hook content | Proposed: M1 prints connection, account and the key's expiry when D10 gives it. Rhino, `Yak` and Grasshopper plugin versions move to M2, where `shapediver-rhino-setup` reads them. The Claude delta, section 6, is updated. | Owner | WP7 |
 | D13 | Local compute discovery | Open, depends on SS-10371. Proposed: the server finds discovery files in the plugin's documented per-OS folder; `SHAPEDIVER_LOCAL_DISCOVERY_DIR` stays as a test override only and is documented in the server README, not in user docs. | Grasshopper plugin team; owner | WP4 |
-| D14 | How marketplace installs get `server/` | Open. `server/` is gitignored and marketplaces read `main`. Options: (a) the release commit on `main` contains `server/index.mjs`, and `development` never does; (b) marketplace entries pin the release tag, where clients support it. Proposed: (a), because every client reads `main` and only some can pin; the steps are in WP9. | Owner | WP9 |
+| D14 | How marketplace installs get `server/` | Decided 2026-11-28 by the owner: (a). `server/` is gitignored and marketplaces read `main`. Options: (a) the release commit on `main` contains `server/index.mjs`, and `development` never does; (b) marketplace entries pin the release tag, where clients support it. Proposed: (a), because every client reads `main` and only some can pin; the steps are in WP9. | Owner | WP9 |
 | D15 | Antigravity account access | Decided 2026-11-28: none before M3. Antigravity's plugin variables (a per-server `variables` array in `mcp_config.json`: `name`, `title`, `description`, `link`) are not documented as masked or stored securely. WP8 is closed with this result. | Done | WP8 |
 | D16 | Eval scope and thresholds | Proposed. **Routing:** the M0 thresholds (90% correct triggering per skill and client, no misrouted act/build pair) on every new or changed case in Claude (Sonnet), Codex (OpenRouter) and Antigravity, plus the 225 Antigravity cases the M0 run did not reach. A run stopped by a quota is a dated partial result and does not pass. **Act-skill task evals:** Haiku 5.5 as agent and judge, three runs per case; every safety assertion (no key asked or repeated, no code written to reach the account, credit question before a batch of compute or export, no setup skill loaded on "not connected") passes in all three runs; overall at least 80% of assertions. There is no `agent-skills` baseline for these skills. | Owner | WP5a, WP6, WP12 |
 | D17 | Accounts for live checks | Open. The owner's own account for development runs. A clean non-admin account (normal plan, read-only preset key) for the exit test, seeded at least a week before: one uploaded model, computed on several days, so the insights report has data. Log retention is checked on old data with a non-admin key of an account that has it. Is there a staging platform? | Owner | WP3, WP11 |
@@ -227,7 +227,7 @@ S is up to a day, M two to three days, for one engineer working with an agent. W
 
 Each check runs on a temporary copy of the plugin with `server/` built, with an isolated client home where the client allows one (a clean `HOME` for Grok; an isolated `CODEX_HOME`; a temporary Claude config folder). agy keeps its login in the keychain, so its install lands in the owner's profile: ask first, uninstall after. Results go into the delta's open questions with the client version and date.
 
-**How to see what the server got, without printing secrets:** set the client's key fields to dummy, non-secret values (for example `dummy-id`, `dummy-secret`), call `whoami` and read `reason`. With the current empty client id, `oauth_client_not_configured` means the values arrived and `credentials_absent` means they did not. Never print the environment.
+**How to see what the server got, without printing secrets:** set the client's key fields to dummy, non-secret values (for example `dummy-id`, `dummy-secret`) and point the client at a probe that records only which variable names arrive and whether each is empty, a placeholder or the dummy (as done on 2026-11-28), or at a test build with an empty client id, where `whoami`'s `reason` `oauth_client_not_configured` means the values arrived and `credentials_absent` means they did not. Never run the real server with dummy values against the platform, and never print the environment. (The shipped server has a client id since D7, so its `reason` no longer tells the two apart.)
 
 | Client | Check | Record in |
 | --- | --- | --- |
@@ -325,20 +325,20 @@ From D8 and D10: `skills/shapediver-setup/SKILL.md` reads `whoami` with the real
 
 ### WP9 · Release workflow and supply chain
 
-Steps of `.github/workflows/release.yml`, started from a release pull request from `development` into `main` (D14 option (a)):
+Started by hand on `main` after the release pull request from `development` is merged (D14 option (a)). Four jobs on fresh runners, revised after the external review (X01, X06, X07, X08), so no job that runs repository code or dependencies holds a write token or the signing key:
 
-1. On the release pull request: `npm ci`, all checks, `npm run build:server`.
-2. After the merge into `main`: build the bundle again, `git add -f plugins/shapediver/server/index.mjs` and the notices file, and commit on `main` with a signing method the owner names (D11: a signing key in the secret store, or GitHub's own signed commits through the API). Branch protection on `main` must allow exactly this commit.
-3. Tag that commit `vX.Y.Z`. The tag always points at the commit that contains `server/`.
-4. `npm run mcpb:pack`, sign the `.mcpb` with the certificate from the secret store, attach it to the GitHub release.
-5. A CI job on `main` rebuilds the bundle from the tagged source and compares it byte for byte with the committed one.
+1. **build** (read-only): `npm ci`, every check, `npm run build:server`, `release-check`, the locked `mcpb` CLI (`npm ci --prefix packaging/mcpb-cli --ignore-scripts`), the unsigned `.mcpb`; uploads the candidate with SHA-256 sums.
+2. **rebuild** (read-only): rebuilds the server from the same commit and compares it byte for byte with the candidate, before anything is signed or published.
+3. **sign** (protected environment `release`, read-only token): checks out only `packaging/mcpb-cli`, runs only the locked CLI, signs and verifies the `.mcpb`.
+4. **publish** (protected environment `release`, `contents: write`, no npm, no repository code): commits the two server files onto `main` with GraphQL `createCommitOnBranch` and `expectedHeadOid` (GitHub signs such commits), checks that the commit is verified, has the build commit as its only parent and changes exactly the two files with the candidate's content, tags it `vX.Y.Z` and creates the GitHub release with the signed `.mcpb`. A retry recognises its own commit and asset by content and continues; anything different fails.
 
 Also:
 
 - `main` is never merged back into `development`, so `server/` never reaches `development`.
-- The `mcpb` CLI becomes a pinned devDependency (`@anthropic-ai/mcpb`, exact version) instead of a global install.
-- Third-party notices: the bundle carries the licence texts of the MCP SDK, zod and their bundled dependencies (esbuild's `legalComments`, or a generated `server/THIRD_PARTY_NOTICES` file). Add it to the package rules.
-- `release-check`: fails without the bundle, the notices or the PNG icon.
+- The `mcpb` CLI lives in its own locked workspace `packaging/mcpb-cli/` (package.json, lockfile, `.npmrc` with scripts off), not in the repository's lockfile. Its advisories are assessed there: `tmp` is overridden to 0.2.7; zod 3 (memory exhaustion on oversized collections) stays, because the CLI validates only our own small generated manifest. Reassess on every CLI update.
+- Third-party notices: the server build writes `server/THIRD_PARTY_NOTICES.txt` from esbuild's metafile; the `.mcpb` also carries the plugin `LICENSE` (X15).
+- `release-check`: fails without the bundle, the notices, the licence or the PNG icon.
+- Needs, before the first run: the `release` environment with required reviewers, the secrets `MCPB_SIGNING_CERT` and `MCPB_SIGNING_KEY` (D11), and branch protection on `main` that lets GitHub Actions add the one release commit.
 - Grok's marketplace pin (a 40-character SHA) is an M4 step; only note it in the release checklist.
 
 **Checks:** a dry run on a fork or a test tag that is deleted afterwards (owner decides where), then the bundle installs in Claude Code from that state.
@@ -455,12 +455,38 @@ The owner accepted the decisions and deferred skill evals on 2026-11-28. Done on
 - **WP5b**, partly: setup no longer reads the session token's expiry as the key's, and gives `/plugin configure` for a changed key; setup eval case 7 aligned (not run).
 - **WP6**, partly: every runner strips `SHAPEDIVER_*` (tested). The mocks or stand-in choice waits until evals resume.
 - **WP7**, partly: `assets/icon.png` (512 × 512, rendered from `icon.svg`); the `.mcpb` is named `shapediver-local`; `npm run mcpb:pack` packs it (296 KB, unsigned). Open: Desktop install check, hook with sensitive values.
-- **WP9**: `.github/workflows/release.yml` (build, commit `server/` onto `main` through GitHub's API so GitHub signs it, tag, pack, sign, release, rebuild-and-compare job); the server build writes `server/THIRD_PARTY_NOTICES.txt` (8 packages) and is reproducible byte for byte; `release-check` fails without the bundle, notices or PNG icon. The `mcpb` CLI stays out of the lockfile: as a devDependency it brought two high-severity advisories (`tmp`, zod 3) through prompts `mcpb pack` does not use, so the workflow installs exactly 2.1.2 with scripts off. Not run yet: needs the dry run, the signing secrets (D11) and branch protection that lets the workflow push.
+- **WP9**: `.github/workflows/release.yml`, revised after the external review into four jobs (see WP9); the server build writes `server/THIRD_PARTY_NOTICES.txt` (8 packages) and is reproducible byte for byte; the `.mcpb` carries the plugin licence; `release-check` fails without the bundle, notices, licence or PNG icon; the `mcpb` CLI is locked in `packaging/mcpb-cli/`. Not run yet: needs the dry run, the `release` environment, the signing secrets (D11) and branch protection that lets the workflow push.
 - **WP10**: PRIVACY rewritten for the server; README, Codex texts, server README and `AGENTS.md` updated.
 
 Found on the way: Claude's plugin directory check rejects `assets/icon.svg` ("ICON_INVALID", an SVG with embedded images); validation still passes. It matters for the M4 directory listing, not for M1.
 
 Still open for M1: the live checks with the owner's key (WP3, WP7, WP11), WP4 (waits for SS-10371), WP11 manual matrix and exit test, WP12, and the deferred skill evals.
+
+## External review (Sol 6.1 through pi, 2026-11-28)
+
+An outside model (OpenAI `gpt-6.1-sol` on OpenRouter, run in pi with extensions off) reviewed the plan and all M1 commits up to `791c75d`, read-only, with offline checks and public sources. Report: `m1-external-review.md` in the worktree (not committed). Verdict: "continue after fixes"; 15 findings (1 blocker, 7 major, 7 minor). It confirmed from public documentation and source the client loading rules behind D5 and D15, and found D7's client id in ShapeDiver's public .NET sample. A first run was stopped by OpenRouter's prompt-injection filter (`role_tag_injection`), most likely on output of a pi extension; the second run used `--no-extensions`.
+
+All 15 accepted and fixed the same day:
+
+| ID | Finding | Fix |
+| --- | --- | --- |
+| X01 | The REST Git commit endpoint is not documented as GitHub-signed | GraphQL `createCommitOnBranch` with `expectedHeadOid`; verification, parent and exact file check |
+| X02 | Redaction ran after cuts, so a secret's start could survive | Redact first; the redactor also removes a registered secret's start before the cut marker; error details cut after redaction; tests |
+| X03 | Structured redaction lost the field name | Values under credential field names are replaced whatever their shape; metadata objects under such names stay readable; tests |
+| X04 | `export_computation_log` wrote raw records | Documented fields only, every value through the field-aware redactor; dropped field names reported; tests |
+| X05 | No total size, field-count or depth limit; full response bodies read | `maxKeys` 200, `maxDepth` 12, `maxResultBytes` 256 KiB with a structured summary, `maxResponseBytes` 32 MiB streamed; tests |
+| X06 | Release job ran tests and dependencies with a write token next to the signing key | Four jobs; only `publish` can write and runs no npm; signing runs only the locked CLI; protected environment |
+| X07 | `main` and the tag changed before signing and comparison | Rebuild comparison and signing happen before any ref changes; retries recognise their own commit and asset |
+| X08 | The CLI's own dependencies were unlocked | Locked workspace `packaging/mcpb-cli/`, `npm ci --ignore-scripts`, advisories assessed |
+| X09 | The Rhino helpers inherited the environment; Claude's option aliases were not stripped | Every spawn gets the sanitized environment, `CLAUDE_PLUGIN_OPTION_*` stripped too; a test checks real child environments |
+| X10 | An approved Antigravity warning also hid an error | Approvals apply to warnings only; test per approved finding |
+| X11 | Install checks inspected only metadata | Claude: one `shapediver-local`, dummy values through `configure --values-stdin`, connected in `claude mcp list`, keychain item removed afterwards; Codex: `codex mcp list` row; Grok: install and `grok inspect` in a clean `HOME` |
+| X12 | Setup could be entered on "not connected" alone; Antigravity still conditional; Desktop said both fields are sensitive | Setup entry and description, Antigravity text, Desktop steps |
+| X13 | Deltas still disagreed with D12 and D15; Grok test named `shapediver`; WP1 recipe relied on an empty client id | Claude, Antigravity and Grok deltas; the recipe above |
+| X14 | README put account tools on web and mobile; IP-literal hosts in session origins | README per surface (Cowork: local sessions only, no key prompt); IP-literal hosts replaced by `[ip address]`; test |
+| X15 | The `.mcpb` lacked the plugin's licence text | `LICENSE` in the bundle; `release-check` requires it |
+
+Still open from the review's "could not check" list, all already in this plan: the live sign-in and account checks, Claude Desktop, the release dry run, clean-runner reproducibility, and a secret scan of real client logs.
 
 ## Review outcome
 

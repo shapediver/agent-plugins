@@ -64,7 +64,7 @@ Checked on 2026-12-01 after the v0.1.0 release (claude.ai, German UI), installed
 
 **M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The Claude manifest's inline `mcpServers` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell. Later changes: `/plugin configure shapediver@shapediver` inside a session, or `claude plugin configure shapediver@shapediver --values-stdin` in a shell (a JSON object on stdin, so the key is never on a command line). Checked 2026-11-28 with Claude Code 2.1.285 and dummy values: the secret went to the keychain, the key ID to `settings.json`, and the server received both.
 
-**M1, Claude Desktop chat.** The same server packaged as `.mcpb` with `user_config` entries marked sensitive.
+**M1, Claude Desktop chat.** The same server packaged as `.mcpb`. `user_config` holds the key ID and the secret; only the secret is marked sensitive.
 
 **Cowork and claude.ai web.** No per-user key prompt; header-based keys are an org-owner beta only. Account tools arrive with M3.
 
@@ -85,7 +85,7 @@ Checked on 2026-12-01 after the v0.1.0 release (claude.ai, German UI), installed
 
 ## 6. Client-only features
 
-- **SessionStart hook** (Claude Code, Cowork): read-only; prints connection status, token expiry, Rhino, `Yak` and ShapeDiver plugin versions. Lives at `client-hooks/claude/hooks.json`, never at `hooks/hooks.json`, because Codex and Grok Build auto-load that path and Codex refuses public plugins with hooks.
+- **SessionStart hook** (Claude Code, Cowork): read-only. In M1 it prints the connection status, the account and the key's expiry when the platform gives it (D10, D12). Rhino, `Yak` and ShapeDiver plugin versions move to M2, where `shapediver-rhino-setup` reads them. Lives at `client-hooks/claude/hooks.json`, never at `hooks/hooks.json`, because Codex and Grok Build auto-load that path and Codex refuses public plugins with hooks.
 - **MCP App** `show_model` (M4) renders in claude.ai and Claude Desktop.
 - **Organizations** (M5): Team and Enterprise owners install the plugin by default or sync it from a repository; Enterprise Managed Auth for enterprise ShapeDiver customers.
 - **Claude Tag** (Slack) and scheduled reports (M5), for example a weekly model statistics report.
@@ -95,7 +95,7 @@ Checked on 2026-12-01 after the v0.1.0 release (claude.ai, German UI), installed
 | Milestone | Claude-specific work | Exit |
 | --- | --- | --- |
 | M0 | Claude layer and repo-root marketplace; dashboard tab with buttons 1 and 2 | Installs from the marketplace in Claude Code and via Customize > Plugins on claude.ai; routing evals pass |
-| M1 | `userConfig`; signed `.mcpb`; SessionStart hook; button 3 | Dashboard to "list my models" in under 10 minutes in Claude Code and Claude Desktop; no secret in any transcript |
+| M1 | `userConfig`; signed `.mcpb`; SessionStart hook (connection, account, key expiry); button 3 | Dashboard to "list my models" in under 10 minutes in Claude Code and Claude Desktop; no secret in any transcript |
 | M2 | `rhino-mcp` dependency active; `Yak` step in Claude Code | End-to-end Grasshopper flow passes on Windows and Apple Silicon macOS |
 | M3 | Connector link (button 4); OAuth redirect URIs registered | claude.ai web user connects with one click plus sign-in; Cowork gets account tools |
 | M4 | Anthropic directory submission for plugin and connector; pre-submission checklists | Both listings approved |

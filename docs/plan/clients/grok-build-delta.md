@@ -62,7 +62,7 @@ None planned. Grok supports commands, agents, hooks and LSP servers, but ShapeDi
 
 ## 8. Acceptance tests
 
-Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok inspect` shows one `shapediver` server with no Claude placeholders, skill routing, "not connected" message before M3, local compute verification, Rhino MCP connection; from M3: account connection, "list my models", upload flow.
+Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok inspect` shows one `shapediver-local` server (`shapediver` is the M3 remote) with no Claude placeholders, skill routing, "not connected" message before M3, local compute verification, Rhino MCP connection; from M3: account connection, "list my models", upload flow.
 
 ## 9. Open questions
 

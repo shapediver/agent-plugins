@@ -5,7 +5,7 @@ appear in the App.
 
 | Surface | Skills | Account access | Rhino MCP |
 | :-- | :-- | :-- | :-- |
-| Antigravity App (desktop) | Yes | Configuration variables only if verified secure; otherwise browser sign-in with the hosted connector | Yes, manual config |
+| Antigravity App (desktop) | Yes | None yet; account access comes with the hosted connector's browser sign-in | Yes, manual config |
 | Antigravity CLI (`agy`) | Yes | Same as the App | Yes, manual config |
 | IDE extensions (VS Code, Visual Studio, Eclipse) and Antigravity IDE | Yes | Same as the App | To verify |
 
@@ -38,11 +38,11 @@ Marketplace in the App instead.
 
 ## Account access
 
-- Antigravity asks for configuration variables a plugin declares, in a setup dialog.
-  Whether those values are masked and stored securely is **to verify**. Only if that is
-  confirmed does Antigravity get a key prompt with the local connector.
-- Until then: no account access; it arrives with the hosted connector's browser sign-in.
-  Do not point the user to **Create key for AI assistants** for Antigravity.
+- Antigravity has no account connection until the browser sign-in arrives. The plugin
+  asks for no key. Antigravity's plugin variables are not documented as masked or stored
+  securely, so they are not used for the key.
+- Do not point the user to **Create key for AI assistants** for Antigravity, and do not
+  suggest putting a key into a file, an environment variable or a config file.
 - What works now without an account: the skills, Grasshopper authoring through Rhino MCP,
   and local work.
 
@@ -69,6 +69,5 @@ This version gives the command; it does not run it.
 ## To verify
 
 - Detecting Antigravity from the environment.
-- Whether configuration variables are masked and stored securely.
 - Shell tool in the App; Rhino MCP in the IDE extensions.
 - Update commands.

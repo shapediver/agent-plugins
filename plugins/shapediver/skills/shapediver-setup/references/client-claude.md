@@ -49,7 +49,7 @@ asks for the key.
   access key secret (stored in the operating system's secure storage, not in
   `settings.json`) and an optional platform URL. The user types them there, never in the chat.
 - **Claude Desktop chat (local connector):** the `.mcpb` install dialog asks for the same
-  values, marked sensitive.
+  values. Only the access key secret is masked and kept in secure storage; the key ID is not.
 - **Cowork and claude.ai web and mobile:** no per-user key prompt. Account tools arrive
   with the hosted connector's browser sign-in. Cowork does not prompt for the key dialog,
   even in local sessions.
