@@ -1,0 +1,146 @@
+name: Release
+
+# Release workflow (M1 plan, WP9 and D14). Started by hand on `main` after the release pull
+# request from `development` is merged:
+#   1. checks, then build the bundled server and its third-party notices;
+#   2. commit `plugins/shapediver/server/` onto `main` through GitHub's API, so GitHub signs the
+#      commit (the server folder is gitignored and never reaches `development`; `main` is never
+#      merged back);
+#   3. tag that commit `vX.Y.Z` (version from plugins/shapediver/plugin.json);
+#   4. pack the Claude Desktop `.mcpb`, sign it with the certificate from the secret store, and
+#      attach it to the GitHub release;
+#   5. rebuild the bundle from the tag and compare it byte for byte with the committed one.
+# Needs: branch protection on `main` that lets this workflow push its one commit; secrets
+# MCPB_SIGNING_CERT and MCPB_SIGNING_KEY (PEM). Not run yet: first run is a dry run on a fork
+# or a test tag (M1 plan, WP9).
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Jira issue key for the release commit title, for example SS-10661
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # The mcpb CLI stays out of the lockfile; this exact version is installed with scripts off.
+  MCPB_CLI_VERSION: 2.1.2
+
+jobs:
+  release:
+    name: Build, commit, tag, pack and sign
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ inputs.issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Issue key and version
+        id: version
+        run: |
+          [[ "$ISSUE" =~ ^[A-Z][A-Z0-9]+-[0-9]+$ ]] || { echo "issue must look like SS-1234"; exit 1; }
+          version=$(node -p "require('./plugins/shapediver/plugin.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version $version is not X.Y.Z"; exit 1; }
+          if gh api "repos/$REPO/git/ref/tags/v$version" >/dev/null 2>&1; then echo "tag v$version exists"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check
+      - run: npm run build:server
+      - run: npm run release-check
+      - name: Commit the bundled server onto main (signed by GitHub) and tag it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD)
+          remote=$(gh api "repos/$REPO/git/ref/heads/main" -q .object.sha)
+          [ "$base" = "$remote" ] || { echo "main moved since checkout ($remote); rerun"; exit 1; }
+          blob() {
+            jq -n --rawfile content <(base64 -w0 "$1") '{content: $content, encoding: "base64"}' \
+              | gh api "repos/$REPO/git/blobs" --input - -q .sha
+          }
+          server=$(blob plugins/shapediver/server/index.mjs)
+          notices=$(blob plugins/shapediver/server/THIRD_PARTY_NOTICES.txt)
+          base_tree=$(gh api "repos/$REPO/git/commits/$base" -q .tree.sha)
+          tree=$(jq -n --arg base "$base_tree" --arg server "$server" --arg notices "$notices" '{base_tree: $base, tree: [
+              {path: "plugins/shapediver/server/index.mjs", mode: "100644", type: "blob", sha: $server},
+              {path: "plugins/shapediver/server/THIRD_PARTY_NOTICES.txt", mode: "100644", type: "blob", sha: $notices}]}' \
+            | gh api "repos/$REPO/git/trees" --input - -q .sha)
+          commit=$(jq -n --arg msg "$ISSUE Release v$VERSION: bundled shapediver-local server" --arg tree "$tree" --arg parent "$base" \
+              '{message: $msg, tree: $tree, parents: [$parent]}' \
+            | gh api "repos/$REPO/git/commits" --input - -q .sha)
+          verified=$(gh api "repos/$REPO/git/commits/$commit" -q .verification.verified)
+          [ "$verified" = "true" ] || { echo "GitHub did not sign the release commit"; exit 1; }
+          gh api -X PATCH "repos/$REPO/git/refs/heads/main" -f sha="$commit" -F force=false >/dev/null
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$commit" >/dev/null
+          echo "release commit $commit tagged v$VERSION"
+      - name: Pack the .mcpb
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mcpb" --ignore-scripts --no-audit --no-fund "@anthropic-ai/mcpb@$MCPB_CLI_VERSION"
+          PATH="$RUNNER_TEMP/mcpb/node_modules/.bin:$PATH" npm run mcpb:pack
+      - name: Sign the .mcpb
+        env:
+          MCPB_SIGNING_CERT: ${{ secrets.MCPB_SIGNING_CERT }}
+          MCPB_SIGNING_KEY: ${{ secrets.MCPB_SIGNING_KEY }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          [ -n "$MCPB_SIGNING_CERT" ] && [ -n "$MCPB_SIGNING_KEY" ] || { echo "signing secrets missing"; exit 1; }
+          umask 077
+          keys=$(mktemp -d "$RUNNER_TEMP/sign.XXXXXX")
+          trap 'rm -rf "$keys"' EXIT
+          printf '%s\n' "$MCPB_SIGNING_CERT" > "$keys/cert.pem"
+          printf '%s\n' "$MCPB_SIGNING_KEY" > "$keys/key.pem"
+          export PATH="$RUNNER_TEMP/mcpb/node_modules/.bin:$PATH"
+          mcpb sign "dist/shapediver-$VERSION.mcpb" --cert "$keys/cert.pem" --key "$keys/key.pem"
+          mcpb verify "dist/shapediver-$VERSION.mcpb"
+      - name: GitHub release with the .mcpb
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "dist/shapediver-$VERSION.mcpb" --repo "$REPO" --verify-tag \
+            --title "v$VERSION" --notes "ShapeDiver plugin v$VERSION. Claude Desktop: download shapediver-$VERSION.mcpb and open it."
+
+  verify-bundle:
+    name: Committed bundle matches a rebuild from the tag
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.release.outputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Rebuild and compare
+        run: |
+          set -euo pipefail
+          committed=$(mktemp -d)
+          cp plugins/shapediver/server/index.mjs plugins/shapediver/server/THIRD_PARTY_NOTICES.txt "$committed/"
+          npm run build:server
+          cmp "$committed/index.mjs" plugins/shapediver/server/index.mjs
+          cmp "$committed/THIRD_PARTY_NOTICES.txt" plugins/shapediver/server/THIRD_PARTY_NOTICES.txt

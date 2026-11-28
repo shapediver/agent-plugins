@@ -1,9 +1,12 @@
 // Release check (`npm run release-check`, not part of `npm run check`):
-// fails while tools/build/placeholder-assets.txt lists files or the source manifest has no licence.
+// fails while tools/build/placeholder-assets.txt lists files, the source manifest has no licence, or the
+// Claude Desktop bundle cannot be assembled: the built server, its third-party notices, the
+// PNG icon and a fresh .mcpb manifest (M1 plan, WP9). Run `npm run build:server` first.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readJsonObject } from "../json.ts";
+import { bundleProblems } from "../mcpb.ts";
 import { PLUGIN_DIR, SOURCE_MANIFEST } from "../paths.ts";
 import { result } from "./types.ts";
 import type { CheckContext, CheckResult } from "./types.ts";
@@ -30,5 +33,6 @@ export async function checkRelease(context: CheckContext): Promise<CheckResult> 
   if (typeof source.license !== "string" || source.license.trim() === "") {
     out.errors.push(`${SOURCE_MANIFEST}: "license" missing`);
   }
+  for (const problem of bundleProblems(context.root)) out.errors.push(`.mcpb: ${problem}`);
   return out;
 }

@@ -9,22 +9,24 @@ import { fixtureSource, makeBuiltRepo, writeFile } from "./fixtures.ts";
 async function completeRepo(): Promise<string> {
   const root = await makeBuiltRepo(fixtureSource("4.5.6"));
   writeFile(root, "plugins/shapediver/server/index.mjs", "// server\n");
+  writeFile(root, "plugins/shapediver/server/THIRD_PARTY_NOTICES.txt", "notices\n");
   writeFile(root, "plugins/shapediver/assets/icon.png", "png\n");
   return root;
 }
 
-test("bundle holds the manifest, the server entry point and the icon", () => {
+test("bundle holds the manifest, the server entry point, its licence notices and the icon", () => {
   assert.deepEqual(
     bundleFiles().map((file) => file.to),
-    ["manifest.json", "server/index.mjs", "icon.png"],
+    ["manifest.json", "server/index.mjs", "server/THIRD_PARTY_NOTICES.txt", "icon.png"],
   );
 });
 
-test("reports a missing server and icon without failing on them elsewhere", async () => {
+test("reports a missing server, notices and icon without failing on them elsewhere", async () => {
   const problems = bundleProblems(await makeBuiltRepo());
-  assert.equal(problems.length, 2);
+  assert.equal(problems.length, 3);
   assert.match(problems[0] ?? "", /server\/index\.mjs is missing/);
-  assert.match(problems[1] ?? "", /icon\.png is missing; MCP Bundles need a PNG icon/);
+  assert.match(problems[1] ?? "", /THIRD_PARTY_NOTICES\.txt is missing/);
+  assert.match(problems[2] ?? "", /icon\.png is missing; MCP Bundles need a PNG icon/);
 });
 
 test("reports a stale manifest", async () => {
@@ -37,7 +39,7 @@ test("assembles the bundle folder and names the file after the version", async (
   const root = await completeRepo();
   assert.deepEqual(bundleProblems(root), []);
   const out = mkdtempSync(join(tmpdir(), "sd-mcpb-"));
-  assert.deepEqual(assembleBundle(root, out), ["manifest.json", "server/index.mjs", "icon.png"]);
+  assert.deepEqual(assembleBundle(root, out), ["manifest.json", "server/index.mjs", "server/THIRD_PARTY_NOTICES.txt", "icon.png"]);
   assert.equal(readFileSync(join(out, "manifest.json"), "utf8"), readFileSync(join(root, "packaging/mcpb/manifest.json"), "utf8"));
   assert.equal(readFileSync(join(out, "server/index.mjs"), "utf8"), "// server\n");
   assert.equal(bundleFileName(root), "shapediver-4.5.6.mcpb");

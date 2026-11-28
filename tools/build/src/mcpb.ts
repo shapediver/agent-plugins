@@ -17,6 +17,11 @@ import { MCPB_MANIFEST, PLUGIN_DIR, REPO_ROOT } from "./paths.ts";
 
 /** The `mcpb` CLI release this script is tested with (npm package @anthropic-ai/mcpb). */
 export const MCPB_CLI_VERSION = "2.1.2";
+/**
+ * The CLI stays out of the repository's lockfile: its interactive-prompt dependencies carry
+ * advisories (tmp, zod 3) that `mcpb pack` does not use. The release workflow installs this
+ * exact version with scripts disabled into a temporary prefix (M1 plan, WP9).
+ */
 export const MCPB_INSTALL_COMMAND = `npm install --global --ignore-scripts @anthropic-ai/mcpb@${MCPB_CLI_VERSION}`;
 /** Bundle staging folder and output folder, repository-relative (both git-ignored via dist/). */
 export const BUNDLE_DIR = "dist/mcpb";
@@ -34,9 +39,13 @@ export function bundleFiles(): BundleFile[] {
   return [
     { from: MCPB_MANIFEST, to: "manifest.json" },
     { from: `${PLUGIN_DIR}/${SERVER_ENTRY}`, to: SERVER_ENTRY },
+    { from: `${PLUGIN_DIR}/${SERVER_NOTICES}`, to: SERVER_NOTICES },
     { from: `${PLUGIN_DIR}/assets/${MCPB_ICON}`, to: MCPB_ICON },
   ];
 }
+
+/** Licences of the packages bundled in the server, written by the server build (M1 plan, WP9). */
+export const SERVER_NOTICES = "server/THIRD_PARTY_NOTICES.txt";
 
 /** Reasons the bundle cannot be assembled from `root`; an empty list means it can. */
 export function bundleProblems(root: string): string[] {
@@ -51,9 +60,13 @@ export function bundleProblems(root: string): string[] {
   if (!existsSync(join(root, server))) {
     problems.push(`${server} is missing; build the server (servers/shapediver-mcp) into the plugin first`);
   }
+  const notices = `${PLUGIN_DIR}/${SERVER_NOTICES}`;
+  if (!existsSync(join(root, notices))) {
+    problems.push(`${notices} is missing; npm run build:server writes it with the bundle`);
+  }
   const icon = `${PLUGIN_DIR}/assets/${MCPB_ICON}`;
   if (!existsSync(join(root, icon))) {
-    problems.push(`${icon} is missing; MCP Bundles need a PNG icon (assets/ has only SVG placeholders so far)`);
+    problems.push(`${icon} is missing; MCP Bundles need a PNG icon`);
   }
   return problems;
 }
