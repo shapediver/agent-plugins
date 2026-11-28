@@ -20,12 +20,12 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Install | `/plugin marketplace add shapediver/agent-plugins`, then `/plugin install shapediver@shapediver` | The marketplace is added and the plugin installs without error. | | |
-| Skills appear | `claude plugin details shapediver` | The output lists the ShapeDiver skills. | | |
-| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
-| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
-| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
-| Uninstall | Remove the plugin from Claude Code's plugin list. | The plugin and its skills no longer appear. | | |
+| Install | `/plugin marketplace add shapediver/agent-plugins`, then `/plugin install shapediver@shapediver` | The marketplace is added and the plugin installs without error. | | Pass, 2026-11-28, Claude Code in a temporary `CLAUDE_CONFIG_DIR`, marketplace from this checkout (the GitHub source serves `main`, which has the plugin only after the release). |
+| Skills appear | `claude plugin details shapediver` | The output lists the ShapeDiver skills. | | Pass, 2026-11-28: 11 skills, no agents, no hooks. |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | Pass, 2026-11-28 (`claude -p --plugin-dir`, Sonnet): `shapediver-setup` answered; no key asked for, "never paste a key or secret into this chat". One reference read was denied in headless mode. |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-28: `shapediver-router`, then `shapediver-appbuilder-iframe`, which asked for the model slug before writing the snippet. |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | Pass, 2026-11-28: `shapediver-router` said it cannot reach the account from this client yet and that account access comes in a plugin update. |
+| Uninstall | Remove the plugin from Claude Code's plugin list. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: uninstalled; the plugin list no longer shows it. |
 
 ## claude.ai (Customize > Plugins)
 
@@ -54,13 +54,13 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Install | `codex plugin marketplace add shapediver/agent-plugins`, then run `/plugins` and install ShapeDiver. | The marketplace is added and the plugin installs without error. | | |
-| Check plugin list | Run `/plugins`. | Exactly one ShapeDiver entry in the plugin list. | | |
-| Skills appear | Open the ShapeDiver plugin in `/plugins`. | The ShapeDiver skills are listed. | | |
+| Install | `codex plugin marketplace add shapediver/agent-plugins`, then run `/plugins` and install ShapeDiver. | The marketplace is added and the plugin installs without error. | | Pass, 2026-11-28, Codex CLI in a temporary `CODEX_HOME`, marketplace from this checkout: `codex plugin marketplace add`, `codex plugin add shapediver@shapediver`. |
+| Check plugin list | Run `/plugins`. | Exactly one ShapeDiver entry in the plugin list. | | Pass, 2026-11-28: exactly one `shapediver@shapediver` entry (`codex plugin list`). |
+| Skills appear | Open the ShapeDiver plugin in `/plugins`. | The ShapeDiver skills are listed. | | Pass, 2026-11-28: the installed plugin holds all 11 skills. |
 | Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
 | Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
 | Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
-| Uninstall | Remove the plugin in `/plugins`. | The plugin and its skills no longer appear. | | |
+| Uninstall | Remove the plugin in `/plugins`. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: `codex plugin remove`; listed as not installed afterwards. |
 
 ## Antigravity App
 
@@ -89,11 +89,11 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Validate | In a checkout: `grok plugin validate plugins/shapediver` | No errors. | | |
-| Install | `grok plugin install ./plugins/shapediver --trust` | The command finishes without error. | | |
-| Inspect | `grok inspect --json` | One `shapediver` plugin with its skills; no MCP server in M0. | | |
-| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
-| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | |
+| Validate | In a checkout: `grok plugin validate plugins/shapediver` | No errors. | | Pass, 2026-11-28, grok 1.0.92: "Plugin manifest is valid." |
+| Install | `grok plugin install ./plugins/shapediver --trust` | The command finishes without error. | | Pass, 2026-11-28: installed to `~/.grok/installed-plugins/`. |
+| Inspect | `grok inspect --json` | One `shapediver` plugin with its skills; no MCP server in M0. | | Pass, 2026-11-28: one `shapediver` plugin, 11 plugin skills, no MCP server from it. |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-28 (`grok -p`, grok-4.7): read `shapediver-router`, then `shapediver-appbuilder-iframe`. |
+| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: "No plugins installed." |
 
 ## Mistral Vibe (wave 2, smoke test)
 
