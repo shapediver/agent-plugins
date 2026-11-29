@@ -97,6 +97,7 @@ describe("account and model tools", () => {
     assert.deepEqual(body["filters"]?.["title[%]|slug[%]"], ["%chair%", "%chair%"]);
     assert.equal(body["filters"]?.["status[=]"], "done");
     assert.equal(body["filters"]?.["created_at[>=]"], Date.UTC(2026, 0, 1) / 1000);
+    assert.deepEqual(body["sorters"], { created_at: "desc" } as never);
     assert.equal(body["limit"], 5 as never);
     assert.equal(data["next_offset"], "abc");
     assert.deepEqual((data["models"] as Array<Record<string, unknown>>)[0]?.["backend_system"], { alias: "sdr8euc1", model_view_url: BACKEND });

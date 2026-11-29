@@ -90,7 +90,7 @@ export const whoami = defineTool({
 export const listModels = defineTool({
   name: "list_models",
   title: "List models",
-  description: `Searches the user's ShapeDiver model library. Returns id, slug, title, status, creation time and backend system per model, and next_offset for the next page. ${ownerFilterNote} ${SKILL} ${DATA_NOTE}`,
+  description: `Searches the user's ShapeDiver model library. Newest first. Returns id, slug, title, status, creation time and backend system per model, and next_offset for the next page. ${ownerFilterNote} ${SKILL} ${DATA_NOTE}`,
   input: {
     query: z.string().trim().min(1).max(100).optional().describe("Text in the title or slug"),
     status: z.enum(["start", "waiting", "confirmed", "done", "pending", "denied", "error_upload", "error"]).optional(),
@@ -112,7 +112,7 @@ export const listModels = defineTool({
       if (args.status) filters["status[=]"] = args.status;
       if (args.created_after) filters["created_at[>=]"] = unixSeconds(parseTime(args.created_after));
       if (args.created_before) filters["created_at[<]"] = unixSeconds(parseTime(args.created_before));
-      const body: Rec = { filters, embed: ["backend_system"], limit: args.limit ?? 20, strict_limit: true };
+      const body: Rec = { filters, sorters: { created_at: "desc" }, embed: ["backend_system"], limit: args.limit ?? 20, strict_limit: true };
       if (args.offset) body["offset"] = args.offset;
       const page = await platform.queryPage("/api/v1/models/query", body);
       return { data: { models: page.result.map(modelSummary), next_offset: page.nextOffset } };
