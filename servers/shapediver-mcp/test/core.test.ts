@@ -56,6 +56,12 @@ describe("redaction", () => {
     assert.match(out, /\/api\/v2\/ticket\/\[redacted\]/);
   });
 
+  it("does not treat a path ending in token as a secret field", () => {
+    const r = new Redactor();
+    assert.equal(r.redact("HTTP 0 for POST /oauth/token: request timed out"), "HTTP 0 for POST /oauth/token: request timed out");
+    assert.match(r.redact(`{"token": "abc123"} token=abc123`), /^\{"token": "\[redacted\]"\} token="\[redacted\]"$/);
+  });
+
   it("redacts deep values and keys", () => {
     const r = new Redactor();
     r.add("secret-xyz-1");

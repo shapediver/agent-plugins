@@ -55,7 +55,8 @@ export const LIMITS = {
 /** Network timeouts in milliseconds. */
 export const TIMEOUTS = {
   request: 90_000,
-  status: 3_000,
+  /** The session-start status line; the hook process itself is killed after 8 s. */
+  status: 6_000,
   /** Longest time compute and export wait for delayed results. */
   computeWait: 120_000,
 } as const;

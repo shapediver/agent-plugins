@@ -36,6 +36,10 @@ export async function statusLines(options: ContextOptions, timeoutMs: number = T
     return [ctx.redactor.redact(`ShapeDiver: connected as ${account}`), `ShapeDiver: session token expires ${expires}`];
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
+    // A slow sign-in is not a missing connection: the account tools sign in again when first used.
+    if (/timed out/i.test(reason)) {
+      return [`ShapeDiver: connection not checked (the sign-in took longer than ${timeoutMs / 1000} s); the account tools sign in when first used`];
+    }
     return [ctx.redactor.redact(`ShapeDiver: not connected (sign-in failed: ${reason})`.slice(0, 300))];
   }
 }

@@ -399,7 +399,7 @@ export const getCreditUsage = defineTool({
           models = await Promise.all([...new Set(args.models)].map((m) => platform.ownModel(m)));
         } else {
           const ownerFilter =
-            args.scope === "organization" ? { "organization_id[:]": filters["organization_id"] } : { "user_id[:]": me.id };
+            args.scope === "organization" ? { "organization_id[=]": filters["organization_id"] } : { "user_id[=]": me.id };
           const page = await platform.queryPage("/api/v1/models/query", { filters: ownerFilter, embed: ["backend_system"], limit: LIMITS.maxModels, strict_limit: true });
           models = page.result;
         }

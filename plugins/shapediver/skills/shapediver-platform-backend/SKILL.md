@@ -201,7 +201,7 @@ Geometry Backend
 Domain query/create pattern:
 
 ```ts
-const domains = await client.domains.query({ filters: { "name[:]": "localhost:3000" }, limit: 5 });
+const domains = await client.domains.query({ filters: { "name[=]": "localhost:3000" }, limit: 5 });
 if (domains.data.result.length === 0) await client.domains.create({ name: "localhost:3000" });
 ```
 

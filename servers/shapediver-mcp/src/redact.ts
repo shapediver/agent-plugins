@@ -15,7 +15,7 @@ const PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g, REDACTED],
   // Secret-looking JSON or form fields.
   [
-    /(["']?(?:access_token|refresh_token|id_token|token|ticket|backend_ticket|author_ticket|password|key_secret|client_secret|secret)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,&}]+)/gi,
+    /((?<![\w/.-])["']?(?:access_token|refresh_token|id_token|token|ticket|backend_ticket|author_ticket|password|key_secret|client_secret|secret)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,&}]+)/gi,
     `$1"${REDACTED}"`,
   ],
   // Ticket path segments of the Geometry Backend (`/api/v2/ticket/<ticket>`).

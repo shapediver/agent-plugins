@@ -54,7 +54,7 @@ export class ApiError extends Error {
     if (this.status === 401) return "Authentication failed: the access key may be invalid, expired or revoked.";
     if (this.status === 403) return "Permission denied: the access key may lack a scope, or the account has no permission on this resource.";
     if (this.status === 404) return "Not found: check the id or slug; the model may have been deleted or its slug moved to a new upload.";
-    if (this.status === 500) return "Server error: retry with a shorter period or smaller page.";
+    if (this.status === 500) return "Server error on the ShapeDiver side. For a log or analytics query, a shorter period or a smaller page may help; otherwise do not repeat the same request, and report the error if it persists.";
     return "";
   }
 }

@@ -81,7 +81,7 @@ describe("status command", () => {
     const started = Date.now();
     const lines = await statusLines({ env: CONNECTED_ENV, clientId: "test-client", fetch: hang.fetch }, 100);
     assert.ok(Date.now() - started < 1000);
-    assert.match(lines[0] ?? "", /^ShapeDiver: not connected \(sign-in failed/);
+    assert.match(lines[0] ?? "", /^ShapeDiver: connection not checked \(the sign-in took longer than 0.1 s\); the account tools sign in when first used$/);
   });
 
   it("redacts the reason of a failed sign-in", async () => {

@@ -93,13 +93,20 @@ describe("account and model tools", () => {
     const mock = connectedAccount().on("POST", /\/api\/v1\/models\/query$/, ok({ result: [OWN_MODEL], pagination: { next_offset: "abc" } }));
     const { data } = await call(mock, "list_models", { query: "chair", status: "done", created_after: "2026-01-01", limit: 5 });
     const body = mock.callsTo(/models\/query/)[0]?.body as Record<string, Record<string, unknown>>;
-    assert.deepEqual(body["filters"]?.["user_id[:]|organization_id[:]"], [USER_ID, ORG_ID]);
+    assert.deepEqual(body["filters"]?.["user_id[=]|organization_id[=]"], [USER_ID, ORG_ID]);
     assert.deepEqual(body["filters"]?.["title[%]|slug[%]"], ["%chair%", "%chair%"]);
-    assert.equal(body["filters"]?.["status[:]"], "done");
-    assert.equal(body["filters"]?.["created_at[>:]"], Date.UTC(2026, 0, 1) / 1000);
+    assert.equal(body["filters"]?.["status[=]"], "done");
+    assert.equal(body["filters"]?.["created_at[>=]"], Date.UTC(2026, 0, 1) / 1000);
     assert.equal(body["limit"], 5 as never);
     assert.equal(data["next_offset"], "abc");
     assert.deepEqual((data["models"] as Array<Record<string, unknown>>)[0]?.["backend_system"], { alias: "sdr8euc1", model_view_url: BACKEND });
+  });
+
+  it("list_models never returns the ticket fields a model record carries", async () => {
+    const withTickets = { ...OWN_MODEL, ticket: "ticket-secret-1", backend_ticket: "ticket-secret-2", author_ticket: "ticket-secret-3" };
+    const mock = connectedAccount().on("POST", /\/api\/v1\/models\/query$/, ok({ result: [withTickets], pagination: {} }));
+    const { data } = await call(mock, "list_models", {});
+    assert.ok(!JSON.stringify(data).includes("ticket-secret"));
   });
 
   it("get_model returns check, settings, statistics and compute limits; tokens stay in their origin", async () => {

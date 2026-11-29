@@ -104,13 +104,13 @@ export const listModels = defineTool({
     withPlatform(ctx, async (platform) => {
       const me = await platform.me();
       const filters: Rec =
-        me.organizationId !== null ? { "user_id[:]|organization_id[:]": [me.id, me.organizationId] } : { "user_id[:]": me.id };
+        me.organizationId !== null ? { "user_id[=]|organization_id[=]": [me.id, me.organizationId] } : { "user_id[=]": me.id };
       if (args.query) {
         const like = `%${args.query.replace(/[%_]/g, "")}%`;
         filters["title[%]|slug[%]"] = [like, like];
       }
-      if (args.status) filters["status[:]"] = args.status;
-      if (args.created_after) filters["created_at[>:]"] = unixSeconds(parseTime(args.created_after));
+      if (args.status) filters["status[=]"] = args.status;
+      if (args.created_after) filters["created_at[>=]"] = unixSeconds(parseTime(args.created_after));
       if (args.created_before) filters["created_at[<]"] = unixSeconds(parseTime(args.created_before));
       const body: Rec = { filters, embed: ["backend_system"], limit: args.limit ?? 20, strict_limit: true };
       if (args.offset) body["offset"] = args.offset;
