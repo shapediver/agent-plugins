@@ -31,7 +31,7 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Install | In Customize > Plugins, add the marketplace `shapediver/agent-plugins`, then install ShapeDiver. | The marketplace is added and the plugin installs without error. | | |
+| Install | In Customize > Plugins, add the marketplace `shapediver/agent-plugins`, then install ShapeDiver. | The marketplace is added and the plugin installs without error. | | Deferred to after the release, 2026-11-29: the add-marketplace dialog drops `#development` and reads `main`, which has no plugin before the release, and the private repository needs the Claude GitHub App. Run this table against the public repository after the release (Claude delta, section 3). |
 | Skills appear | Open the ShapeDiver plugin in Customize > Plugins. | The ShapeDiver skills are listed. | | |
 | Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
 | Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |

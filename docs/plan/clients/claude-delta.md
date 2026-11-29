@@ -43,6 +43,12 @@ Buttons on the dashboard's "Use ShapeDiver with Claude" tab, in the order they b
 
 No documented deep link installs a plugin in one click on claude.ai; ask Anthropic's directory team during M4.
 
+Checked on 2026-11-29 (claude.ai, Team plan, German UI):
+
+- **Personal: Customize > Plugins > add marketplace** takes a GitHub `owner/repo` or a Git URL, with an optional auto-sync. It drops a `#ref` from the URL and reads the default branch, so it can only offer what is on `main`. A private repository needs the Claude GitHub App on it.
+- **Organization: Admin settings > Plugins & Skills > Marketplaces > sync from GitHub** lists only private and internal repositories; a public one must be forked into a private repository first. Anything added there is offered to the whole organization.
+- So button 2 works only after the release, when `main` holds the plugin and the repository is public, and organizations that want it centrally fork it.
+
 ## 4. Account connection
 
 **M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The generated `.mcp.json` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell.
