@@ -64,6 +64,8 @@ Checked on 2026-12-01 after the v0.1.0 release (claude.ai, German UI), installed
 
 **M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The Claude manifest's inline `mcpServers` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell. Later changes: `/plugin configure shapediver@shapediver` inside a session, or `claude plugin configure shapediver@shapediver --values-stdin` in a shell (a JSON object on stdin, so the key is never on a command line). Checked 2026-11-28 with Claude Code 2.1.285 and dummy values: the secret went to the keychain, the key ID to `settings.json`, and the server received both.
 
+Verified on 2026-11-29 (Claude Code 2.1.332, macOS, live key): the key ID sits in `settings.json` under `pluginConfigs`; the secret sits under `pluginSecrets` in the keychain item of the config folder (`Claude Code-credentials`, with a hash suffix for a `CLAUDE_CONFIG_DIR`). A changed key works from the next session. The dialog cannot clear a value: an empty field keeps the stored one ("unchanged"). Uninstalling removes the key ID and the secret. For a marketplace added from a local folder, Claude Code reads the plugin from that folder: `claude plugin update` reports nothing to update, and changes apply at the next session start.
+
 **M1, Claude Desktop chat.** The same server packaged as `.mcpb`. `user_config` holds the key ID and the secret; only the secret is marked sensitive.
 
 **Cowork and claude.ai web.** No per-user key prompt; header-based keys are an org-owner beta only. Account tools arrive with M3.
@@ -85,7 +87,7 @@ Checked on 2026-12-01 after the v0.1.0 release (claude.ai, German UI), installed
 
 ## 6. Client-only features
 
-- **SessionStart hook** (Claude Code, Cowork): read-only. In M1 it prints the connection status, the account and the key's expiry when the platform gives it (D10, D12). Rhino, `Yak` and ShapeDiver plugin versions move to M2, where `shapediver-rhino-setup` reads them. Lives at `client-hooks/claude/hooks.json`, never at `hooks/hooks.json`, because Codex and Grok Build auto-load that path and Codex refuses public plugins with hooks.
+- **SessionStart hook** (Claude Code, Cowork): read-only. In M1 it prints the connection status, the account and the key's expiry when the platform gives it (D10, D12). Rhino, `Yak` and ShapeDiver plugin versions move to M2, where `shapediver-rhino-setup` reads them. Claude Code adds the hook's output to the model's context and the transcript, not to the screen (verified 2026-11-29). Lives at `client-hooks/claude/hooks.json`, never at `hooks/hooks.json`, because Codex and Grok Build auto-load that path and Codex refuses public plugins with hooks.
 - **MCP App** `show_model` (M4) renders in claude.ai and Claude Desktop.
 - **Organizations** (M5): Team and Enterprise owners install the plugin by default or sync it from a repository; Enterprise Managed Auth for enterprise ShapeDiver customers.
 - **Claude Tag** (Slack) and scheduled reports (M5), for example a weekly model statistics report.

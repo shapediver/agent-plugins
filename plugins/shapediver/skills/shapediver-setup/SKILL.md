@@ -142,8 +142,9 @@ What to do:
    (stored in the operating system's secure storage, not in `settings.json`) and an optional
    **platform URL** (leave it empty unless ShapeDiver gave you another one).
 3. If ShapeDiver is already installed without a key, or the key changes, run
-   `/plugin configure shapediver@shapediver` inside a session; it asks for the values again.
-   Never put the key on a command line.
+   `/plugin configure shapediver@shapediver` inside a session; it asks for the values again,
+   and the new key works from the next session. An empty field keeps the stored value: to
+   remove the key, uninstall the plugin. Never put the key on a command line.
 4. If the ShapeDiver tools do not appear, start a new session.
 
 ### Claude Desktop key steps

@@ -18,6 +18,8 @@ To enter or change the key later, run one of these:
 - in a session: `/plugin configure shapediver@shapediver`;
 - in a shell: `claude plugin configure shapediver@shapediver --values-stdin`. The command reads a JSON object with the two values from standard input, so the key never appears on the command line.
 
+A changed key takes effect in the next session. An empty field in the dialog keeps the stored value, so to remove the key, uninstall the plugin: that removes the key ID and the secret.
+
 **Create a key.** In the ShapeDiver dashboard, choose "Create key for AI assistants" if it is offered. Otherwise create an API token under Settings > Developers with read-only scopes and an expiry of 90 days. Enter the key only in the client's secure prompt. Never paste a key into a chat. To revoke a key, go back to the same place.
 
 ### Claude Desktop
