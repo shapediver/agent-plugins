@@ -20,7 +20,7 @@ Codex reads the portable core directly: root `plugin.json`, `mcp.json` and `skil
 | --- | --- |
 | `plugins/shapediver/plugin.json` | `extensions.com.openai`: `interface` (`displayName` "ShapeDiver", `shortDescription`, `longDescription`, `developerName`, `category`, `capabilities`, `websiteURL`, `privacyPolicyURL`, `termsOfServiceURL`, `defaultPrompt`, `brandColor`, `composerIcon`, `logo`) and `onboardingSkill: "./skills/shapediver-setup/SKILL.md"` |
 | `plugins/shapediver/mcp.json` | M3: the remote `shapediver` server carries `extensions["com.openai"].auth` = `{ "type": "oauth", "client": { "mode": "cimd" } }` (DCR stays the fallback) |
-| `.agents/plugins/marketplace.json` (repo root) | Marketplace `shapediver`, `interface.displayName` "ShapeDiver", entry `shapediver` with `source.path: "./plugins/shapediver"`, `policy.installation: "AVAILABLE"`, `policy.authentication` (to decide: `ON_INSTALL` or first use), `category` |
+| `.agents/plugins/marketplace.json` (repo root) | Marketplace `shapediver`, `interface.displayName` "ShapeDiver", entry `shapediver` with `source.path: "./plugins/shapediver"`, `policy.installation: "AVAILABLE"`, `policy.authentication: "ON_USE"` (Codex accepts `ON_INSTALL` or `ON_USE`; the plugin has no account access in M0), `category: "Design"`. No `version`: Codex's marketplace entry has no such field, so this is the one marketplace entry without the shared version |
 
 Rules specific to Codex:
 
@@ -55,7 +55,7 @@ Rules specific to Codex:
 ## 6. Client-only features
 
 - `onboardingSkill` runs `shapediver-setup` right after install.
-- `defaultPrompt` provides starter prompts, for example "Check this Grasshopper definition for upload", plus "List my ShapeDiver models" from M3, when Codex gets account access.
+- `defaultPrompt` provides starter prompts that work in the current milestone: from M0, for example, "Embed my ShapeDiver model in my website"; "Check this Grasshopper definition for upload" from M2; "List my ShapeDiver models" from M3, when Codex gets account access.
 - `show_model` (M4): ChatGPT renders UI for MCP tools; whether it accepts the same MCP App as Claude and Antigravity is to verify.
 - No hooks, no subagents.
 
@@ -75,11 +75,13 @@ ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketpl
 
 ## 9. Open questions
 
-- [ ] Which marketplace file does Codex use when both `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json` exist?
+- [x] Which marketplace file does Codex use when both `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json` exist? → Codex CLI 0.169.0, checked 2026-11-26 with an isolated `CODEX_HOME`: `codex plugin marketplace add <local checkout>` reads `.agents/plugins/marketplace.json`, `codex plugin list` shows exactly one `shapediver@shapediver` entry, and `codex plugin add` installs it. The ChatGPT desktop app is still to check in the install matrix (WP11).
+- [x] Can the Codex routing evals run without a ChatGPT or OpenAI login? → Yes. Codex CLI 0.169.0, checked 2026-11-27: with an isolated `CODEX_HOME` whose `config.toml` sets an OpenRouter model provider (`wire_api = "responses"`, model `openai/gpt-6.1-sol`, key from `OPENROUTER_API_KEY`), `codex exec --json` runs, reads skills with `cat <path>/SKILL.md` and reports token usage. `npm run eval:codex -- --provider openrouter` does this; the recorded run is a test fixture.
 - [ ] Exact OAuth callback URL, and whether CIMD works with the platform's authorization server.
 - [ ] Does ChatGPT render the same MCP App as Claude for `show_model`?
 - [ ] Does `codex plugin marketplace add mcneel/RhinoAI` work?
 - [ ] Which `category` value fits ShapeDiver?
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 

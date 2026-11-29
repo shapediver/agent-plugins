@@ -63,11 +63,13 @@ Vibe CLI on Windows and Apple Silicon macOS: plugin loads with no warnings in `/
 
 ## 9. Open questions
 
+- [x] Facts from Vibe 3.1.5 (CLI, macOS, 2026-11-28): installed with `uv tool install mistral-vibe`; Vibe detects our package as the Agent Plugins 1.0 format from the root `plugin.json` (`$schema` accepted), and its own loader (`vibe.core.plugins.inspection.inspect_plugin`) reports it valid with 11 skills and no diagnostics; copied into `~/.vibe/plugins/shapediver`, a headless `vibe -p` session lists all 11 skills as `shapediver:<skill>`. API keys are read from the macOS keychain.
 - [ ] Do Vibe Desktop and the VS Code extension load plugins from `~/.vibe/plugins/`?
 - [ ] Does Vibe run natively on Windows (CLI and Desktop)?
 - [ ] Redirect URI for `/mcp login`.
 - [ ] Does Vibe still load `mcp.json` when a server entry carries an `extensions` block (Codex's OAuth declaration, M3)?
 - [ ] Is there or will there be a Vibe plugin marketplace?
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 

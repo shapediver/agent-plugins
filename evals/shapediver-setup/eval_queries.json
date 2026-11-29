@@ -1,0 +1,66 @@
+[
+    {
+        "query": "How do I install the ShapeDiver plugin in Claude Code?",
+        "should_trigger": true
+    },
+    {
+        "query": "connect my ShapeDiver account to Codex",
+        "should_trigger": true
+    },
+    {
+        "query": "is my ShapeDiver account connected? which scopes does my key have and when does it expire?",
+        "should_trigger": true
+    },
+    {
+        "query": "how do I get Rhino MCP working in Antigravity so you can drive Grasshopper",
+        "should_trigger": true
+    },
+    {
+        "query": "which button on the ShapeDiver dashboard should I click for ChatGPT?",
+        "should_trigger": true
+    },
+    {
+        "query": "update the shapediver plugin in grok build",
+        "should_trigger": true
+    },
+    {
+        "query": "where do I enter my ShapeDiver access key for Claude Desktop?",
+        "should_trigger": true
+    },
+    {
+        "query": "I just installed the ShapeDiver plugin, what do I do next?",
+        "should_trigger": true
+    },
+    {
+        "query": "when can I connect my ShapeDiver account in Claude Desktop?",
+        "should_trigger": true
+    },
+    {
+        "query": "write a React viewer for my ShapeDiver model",
+        "should_trigger": false
+    },
+    {
+        "query": "why is my ShapeDiver model so slow to compute?",
+        "should_trigger": false
+    },
+    {
+        "query": "build an App Builder app for my furniture configurator",
+        "should_trigger": false
+    },
+    {
+        "query": "add a Height slider to my App Builder app in the open Grasshopper file",
+        "should_trigger": false
+    },
+    {
+        "query": "write a Node script that lists my ShapeDiver models with the Platform API",
+        "should_trigger": false
+    },
+    {
+        "query": "List my ShapeDiver models.",
+        "should_trigger": false
+    },
+    {
+        "query": "embed my ShapeDiver model in my website",
+        "should_trigger": false
+    }
+]

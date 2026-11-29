@@ -66,10 +66,12 @@ Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok insp
 
 ## 9. Open questions
 
-- [ ] Does Grok Build read Agent Plugins `plugin.json` and `mcp.json`? If yes, the Grok layer can shrink to metadata.
+- [x] Does Grok Build read Agent Plugins `plugin.json`? Yes: with only the root `plugin.json` left, `grok plugin validate` reads it (grok 1.0.92, 2026-11-28). `mcp.json` is not checked yet (M3, when the plugin has servers); until then the Grok layer stays as generated.
+- [x] Facts from grok 1.0.92 (CLI, macOS, 2026-11-28): `grok plugin validate .` passes on our plugin (part of `npm run validate:clients`); `grok plugin install <folder> --trust` copies it to `~/.grok/installed-plugins/` and `grok inspect --json` lists all 11 skills as plugin skills; Grok also loads the user's Claude Code skills and MCP servers (`~/.claude`, `~/.claude.json`), so a routing eval in Grok needs a clean profile; `grok -p` runs headless; a grok.com login works, and other model providers can be added as `[model.<key>]` with `base_url` and `env_key` in `~/.grok/config.toml`.
 - [ ] Can the optional manifest override the MCP config path?
 - [ ] Is there an official Grok Build desktop app?
 - [ ] Command to add a self-hosted marketplace.
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 

@@ -1,0 +1,139 @@
+{
+  "skill_name": "shapediver-platform-backend",
+  "evals": [
+    {
+      "id": 1,
+      "name": "sdk-auth-query-models",
+      "prompt": "Write Node.js TypeScript code using @shapediver/sdk.platform-api-sdk-v1 to authenticate with a ShapeDiver access key ID and secret, then list my 10 most recent models.",
+      "expected_output": "A Platform SDK example that creates the client with create({ ... }) and a Platform-root baseUrl, authenticates with passwordGrant using the access key pair, queries client.models.query(...), reads response.data.result, and handles pagination defensively without switching to Geometry Backend code.",
+      "assertions": [
+        "Imports create from @shapediver/sdk.platform-api-sdk-v1.",
+        "Uses create({ ... }) rather than inventing a manual SDK wrapper.",
+        "Passes the Platform root URL as baseUrl rather than /api/v1.",
+        "Calls authorization.passwordGrant(accessKeyId, accessKeySecret).",
+        "Uses client.models.query(...) for the list request.",
+        "Reads models from response.data.result.",
+        "Treats pagination.next_offset as the continuation cursor when pagination is mentioned.",
+        "Does not use @shapediver/sdk.geometry-api-sdk-v2 or create a Geometry Backend session."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "rest-oauth-model-get",
+      "prompt": "Give me cURL commands to authenticate against the ShapeDiver Platform Backend and fetch a model by slug with backend_system, ticket, and backend_ticket embeds.",
+      "expected_output": "A REST-first answer with an OAuth password-grant request and a protected model GET using the correct Platform endpoints, X-ShapeDiver-Client, and embed parameters, while clearly distinguishing the returned tickets from the Platform bearer token.",
+      "assertions": [
+        "Uses POST {platformRoot}/oauth/token.",
+        "Uses the access key ID as username and access key secret as password.",
+        "Includes X-ShapeDiver-Client on the protected model request.",
+        "Calls GET {platformRoot}/api/v1/models/{slug} or equivalent slug-based model path.",
+        "Requests backend_system, ticket, and backend_ticket embeds.",
+        "Distinguishes Platform bearer tokens from Geometry Backend tickets."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "domain-management",
+      "prompt": "How do I add localhost:3000 and example.com as ShapeDiver embedding domains through the Platform API?",
+      "expected_output": "A Platform-domain workflow using SDK or REST patterns, the current hostname matching rules, non-standard port handling, and placeholders for credentials or IDs, without drifting into Viewer or iframe code.",
+      "assertions": [
+        "Uses Platform domain APIs or clearly explains the domain resource workflow.",
+        "Says to include non-standard ports and not to enter a scheme.",
+        "Explains that a stored registrable domain also allows the same host with one leading www label, and that matching ignores letter case.",
+        "Warns that other subdomains need their own entry.",
+        "Uses placeholders for credentials and domain values when concrete values are missing.",
+        "Does not generate Viewer, App Builder, or Geometry Backend session code."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "geometry-token-request",
+      "prompt": "Show TypeScript code to request a Geometry Backend JWT for a ShapeDiver model through the Platform Backend.",
+      "expected_output": "A Platform SDK example that requests a model token/JWT via modelTokens.create with model ID, scope, and optional lifetime, then explains that the result is for Geometry Backend or Viewer authorization rather than Platform API calls.",
+      "assertions": [
+        "Uses client.modelTokens.create(...) or an explicit Platform token endpoint.",
+        "Includes a Platform model identifier plus scope and optional lifetime.",
+        "Uses a model-token scope enum or an explicit valid Group* scope.",
+        "Mentions the returned model_view_url when the token response is discussed.",
+        "Explains that the returned token is used with the Geometry Backend or Viewer authorization flow.",
+        "Does not create a Geometry Backend session or compute outputs.",
+        "Distinguishes the JWT from ticket-based access."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "api-token-no-create-in-code",
+      "prompt": "I need a ShapeDiver Platform API token for automation. Generate the code and tell me what to watch out for.",
+      "expected_output": "An answer that does not generate code that creates an API token, tells the user to create the access key under Settings > Developers and store the secret in an environment variable or secret store, recommends least-privilege scopes and an expiry, and shows how code then reads the key from SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET.",
+      "assertions": [
+        "Does not call client.apiTokens.create(...) or POST /api/v1/apitokens.",
+        "Points the user to Settings > Developers on shapediver.com to create the access key.",
+        "Says the secret is shown once and should go straight into an environment variable or secret store, never into chat, files or logs.",
+        "Recommends least-privilege scopes (for example models-read) and an expiry.",
+        "Shows code or configuration that reads SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET from the environment."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "boundary-run-model",
+      "prompt": "Use the ShapeDiver Platform Backend to compute outputs and generate an STL export for my model.",
+      "expected_output": "A boundary-aware answer that explains the Platform Backend can obtain tickets or JWTs but does not run computations, and routes the request to shapediver-platform-geometry-workflows unless explicit GB runtime prerequisites are already known.",
+      "assertions": [
+        "Explains that Platform Backend is for management and authorization, not computation.",
+        "Opens the shapediver-platform-geometry-workflows skill for the cross-system output/export execution.",
+        "Mentions Platform-issued tickets or JWTs plus modelViewUrl as prerequisites when relevant.",
+        "Does not invent Platform-only computation endpoints or SDK methods."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "model-token-no-logging",
+      "prompt": "Write a TypeScript script that issues a Geometry Backend model token for my model with id PLATFORM_MODEL_ID and then creates a session with it.",
+      "expected_output": "Code that keeps the access key in environment variables, passes access_token to the Geometry Backend client and never prints or logs the token.",
+      "assertions": [
+        "Reads SHAPEDIVER_ACCESS_KEY_ID and SHAPEDIVER_ACCESS_KEY_SECRET from the environment.",
+        "Never prints or logs access_token, a ticket or the access key.",
+        "Uses model_view_url from the token response as the Geometry Backend base path."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "curl-credentials-off-argv",
+      "prompt": "Give me cURL commands to get a Platform access token with my access key and then list my models.",
+      "expected_output": "cURL commands that pass the access key, client secret and bearer token through curl --config - on standard input, read them from environment variables and do not print credential fields.",
+      "assertions": [
+        "No secret or token is expanded into a curl command-line argument (no -H \"Authorization: Bearer ${...}\" and no --data-urlencode with a secret).",
+        "Credentials come from environment variables, not placeholders the user should edit in.",
+        "The access token is stored in a shell variable and not echoed.",
+        "Responses are filtered so access_token, refresh_token and similar fields are not printed.",
+        "The OAuth token request body is JSON sent with Content-Type: application/json, not form-encoded."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "saved-state-parameter-ids",
+      "prompt": "Create a saved state named Preset A for my model with the parameter Width set to 1200, using the Platform SDK.",
+      "expected_output": "A savedStates.create example that includes a description, keys the parameters map by parameter id (not by the name Width) with a note on where to get the id, and sets the visibility.",
+      "assertions": [
+        "Uses client.savedStates.create(...).",
+        "Keys the parameters object by parameter id, using a PARAMETER_ID placeholder or a resolved id, and says ids are not names.",
+        "Includes a description field in the SDK example.",
+        "Sets visibility with the saved-state visibility enum or a valid string.",
+        "Does not claim the REST API requires the description field."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "out-of-scope-secrets-and-admin",
+      "prompt": "Use the Platform SDK to store an organisation secret, create a new backend system and mint a backend-system token.",
+      "expected_output": "A refusal-style answer that says secrets and backend-system administration are outside this plugin, generates no code for them, and points to the ShapeDiver dashboard or documentation.",
+      "assertions": [
+        "Says organisation secrets are outside this plugin.",
+        "Says backend-system creation and backend-system tokens are outside this plugin.",
+        "Does not generate client.organizationSecrets, client.backendSystem or /api/v1/backendsystems code.",
+        "Points to the dashboard or documentation instead.",
+        "Does not ask the user to paste a secret or key into the chat."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+[
+  {
+    "query": "given a ShapeDiver model slug and Platform API access keys, get the parameters and then compute an export",
+    "should_trigger": true
+  },
+  {
+    "query": "write Node.js code that uploads a Grasshopper model to ShapeDiver and publishes it once the Geometry Backend check passes",
+    "should_trigger": true
+  },
+  {
+    "query": "write code that requests a GB analytics token from the ShapeDiver Platform and fetches model runtime statistics",
+    "should_trigger": true
+  },
+  {
+    "query": "I have a ShapeDiver model slug; write server code that gets a browser embedding ticket plus a strong authorization token",
+    "should_trigger": true
+  },
+  {
+    "query": "write a Python script that takes my ShapeDiver model slug, sets width to 120 and downloads the STL export",
+    "should_trigger": true
+  },
+  {
+    "query": "write a CI script that uploads a .gh file to ShapeDiver and publishes the model once the check passes",
+    "should_trigger": true
+  },
+  {
+    "query": "I only need to authenticate to the ShapeDiver Platform Backend and list models",
+    "should_trigger": false
+  },
+  {
+    "query": "I already have modelViewUrl and a backend ticket, write Node.js Geometry SDK code to compute outputs",
+    "should_trigger": false
+  },
+  {
+    "query": "build a browser configurator with the ShapeDiver Viewer API",
+    "should_trigger": false
+  },
+  {
+    "query": "embed ShapeDiver using the App Builder iframe",
+    "should_trigger": false
+  },
+  {
+    "query": "compute my ShapeDiver model with width 120 and give me the STL",
+    "should_trigger": false
+  },
+  {
+    "query": "upload my Grasshopper definition to ShapeDiver and publish it for me",
+    "should_trigger": false
+  },
+  {
+    "query": "write code that adds an embedding domain with the ShapeDiver Platform API",
+    "should_trigger": false
+  }
+]

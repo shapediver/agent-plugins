@@ -86,7 +86,7 @@ No documented deep link installs a plugin in one click on claude.ai; ask Anthrop
 
 ## 8. Acceptance tests
 
-Run on Windows and Apple Silicon macOS, for each surface in section 1 where the capability exists: install, skill routing (evals), account connection, "list my models", local compute verification, Rhino launch, upload flow. Plus `claude plugin validate --strict` and `claude plugin eval` with and without the plugin in CI.
+Run on Windows and Apple Silicon macOS, for each surface in section 1 where the capability exists: install, skill routing (evals), account connection, "list my models", local compute verification, Rhino launch, upload flow. Plus `claude plugin validate --strict` in CI, and `claude plugin eval` with and without the plugin, locally until evals move into CI (main plan).
 
 ## 9. Open questions
 
@@ -94,6 +94,7 @@ Run on Windows and Apple Silicon macOS, for each surface in section 1 where the 
 - [ ] Will Claude Code adopt Agent Plugins (anthropics/skills discussion #1931)? If so, the generated Claude layer can shrink.
 - [ ] Is there a one-click plugin install link on claude.ai?
 - [ ] Does Cowork reach Rhino MCP in local sessions?
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 

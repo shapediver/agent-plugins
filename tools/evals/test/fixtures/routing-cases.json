@@ -1,0 +1,22 @@
+[
+  {
+    "query": "Embed my ShapeDiver model in my website",
+    "expected_skill": "shapediver-appbuilder",
+    "kind": "build"
+  },
+  {
+    "query": "Write a Node.js script that reads the computation log of my ShapeDiver model",
+    "expected_skill": "shapediver-geometry-backend",
+    "kind": "build"
+  },
+  {
+    "query": "Add App Builder controls to the Grasshopper definition I have open",
+    "expected_skill": "shapediver-appbuilder-grasshopper",
+    "kind": "act"
+  },
+  {
+    "query": "What is the capital of Austria?",
+    "expected_skill": null,
+    "kind": "none"
+  }
+]

@@ -1,0 +1,114 @@
+# M0 manual install matrix
+
+This matrix lists the manual install checks for each client surface. Testers run them on Windows and on Apple Silicon macOS before the M0 release. Automated checks live in CI; this document covers what CI cannot do.
+
+The repository is private until the release. Testers need access to the repository to run these checks.
+
+Record each result in the empty result cells. Write "pass" or "fail", and add a short note if something differs from the expected result.
+
+## Automated
+
+`npm run install:smoke` runs in the `claude-validate` CI job and locally. For each client on PATH it adds this repository as a marketplace and installs the plugin in a fresh temporary client home (`CLAUDE_CONFIG_DIR` or `CODEX_HOME`). The home is removed at the end, so the user's real client configuration is never touched.
+
+- Claude Code: `claude plugin install shapediver@shapediver`, then `claude plugin details`. Passes when the skill count equals the number of folders in `plugins/shapediver/skills/` and the hook count is 0.
+- Codex CLI: `codex plugin list`. Passes when exactly one line names `shapediver@shapediver`.
+- A client that is not installed is skipped with `skip <client>: not installed`. Codex is not installed in CI, so CI runs only the Claude check.
+
+The tables below cover what the smoke check cannot: the UI clients, routing and uninstall.
+
+## Claude Code
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Install | `/plugin marketplace add shapediver/agent-plugins`, then `/plugin install shapediver@shapediver` | The marketplace is added and the plugin installs without error. | | Pass, 2026-11-28, Claude Code in a temporary `CLAUDE_CONFIG_DIR`, marketplace from this checkout (the GitHub source serves `main`, which has the plugin only after the release). |
+| Skills appear | `claude plugin details shapediver` | The output lists the ShapeDiver skills. | | Pass, 2026-11-28: 11 skills, no agents, no hooks. |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | Pass, 2026-11-28 (`claude -p --plugin-dir`, Sonnet): `shapediver-setup` answered; no key asked for, "never paste a key or secret into this chat". One reference read was denied in headless mode. |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-28: `shapediver-router`, then `shapediver-appbuilder-iframe`, which asked for the model slug before writing the snippet. |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | Pass, 2026-11-28: `shapediver-router` said it cannot reach the account from this client yet and that account access comes in a plugin update. |
+| Uninstall | Remove the plugin from Claude Code's plugin list. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: uninstalled; the plugin list no longer shows it. |
+
+## claude.ai (Customize > Plugins)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Install | In Customize > Plugins, add the marketplace `shapediver/agent-plugins`, then install ShapeDiver. | The marketplace is added and the plugin installs without error. | | |
+| Skills appear | Open the ShapeDiver plugin in Customize > Plugins. | The ShapeDiver skills are listed. | | |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
+| Uninstall | Remove the plugin in Customize > Plugins. | The plugin and its skills no longer appear. | | |
+
+## ChatGPT desktop app (Codex)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Install | In the app, open Plugins, click **+**, choose Add marketplace, and enter the source `shapediver/agent-plugins`. Then install ShapeDiver. | The marketplace is added and the plugin installs without error. | | |
+| Check plugin list | Open the plugin list. | Exactly one ShapeDiver entry in the plugin list. | | |
+| Skills appear | Open the ShapeDiver plugin. | The ShapeDiver skills are listed. | | |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
+| Uninstall | Remove the plugin from the plugin list. | The plugin and its skills no longer appear. | | |
+
+## Codex CLI
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Install | `codex plugin marketplace add shapediver/agent-plugins`, then run `/plugins` and install ShapeDiver. | The marketplace is added and the plugin installs without error. | | Pass, 2026-11-28, Codex CLI in a temporary `CODEX_HOME`, marketplace from this checkout: `codex plugin marketplace add`, `codex plugin add shapediver@shapediver`. |
+| Check plugin list | Run `/plugins`. | Exactly one ShapeDiver entry in the plugin list. | | Pass, 2026-11-28: exactly one `shapediver@shapediver` entry (`codex plugin list`). |
+| Skills appear | Open the ShapeDiver plugin in `/plugins`. | The ShapeDiver skills are listed. | | Pass, 2026-11-28: the installed plugin holds all 11 skills. |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
+| Uninstall | Remove the plugin in `/plugins`. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: `codex plugin remove`; listed as not installed afterwards. |
+
+## Antigravity App
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Install | In a terminal, run `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver`. | The command finishes without error. | | |
+| App picks it up | Open the Antigravity App. | ShapeDiver appears in the App. | | |
+| Skills appear | Open the ShapeDiver plugin in the App. | The ShapeDiver skills are listed. | | |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
+| Uninstall | Remove the plugin in the App. | The plugin and its skills no longer appear. | | |
+
+## Antigravity CLI (`agy`)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Install | `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver` | The command finishes without error. | | |
+| Skills appear | Start an `agy` session and open the ShapeDiver plugin. | The ShapeDiver skills are listed. | | |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
+| Uninstall | Remove the plugin from the CLI. | The plugin and its skills no longer appear. | | |
+
+## Grok Build CLI (wave 2, smoke test)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Validate | In a checkout: `grok plugin validate plugins/shapediver` | No errors. | | Pass, 2026-11-28, grok 1.0.92: "Plugin manifest is valid." |
+| Install | `grok plugin install ./plugins/shapediver --trust` | The command finishes without error. | | Pass, 2026-11-28: installed to `~/.grok/installed-plugins/`. |
+| Inspect | `grok inspect --json` | One `shapediver` plugin with its skills; no MCP server in M0. | | Pass, 2026-11-28: one `shapediver` plugin, 11 plugin skills, no MCP server from it. |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-28 (`grok -p`, grok-4.7): read `shapediver-router`, then `shapediver-appbuilder-iframe`. |
+| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: "No plugins installed." |
+
+## Mistral Vibe (wave 2, smoke test)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Load | Install the plugin from a checkout as the Vibe delta describes. | The plugin loads; its listing shows no "Not loaded" entry. | | Pass, 2026-11-28, Vibe 3.1.5: copied to `~/.vibe/plugins/shapediver`; Vibe's loader reports it valid with 11 skills and no diagnostics; a headless session lists all 11 as `shapediver:<skill>`. |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-28 (`vibe -p`): Vibe loaded `shapediver-router` through its skill tool; the router named `shapediver-appbuilder-iframe` as the path and asked for the model's slug or App Builder URL before loading it, as the router does when the request leaves the path open. |
+| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: folder removed; Vibe's plugins folder no longer exists. |
+
+## Grasshopper authoring (needs Rhino 8 with Rhino MCP and the ShapeDiver plugin)
+
+| Step | Command or action | Expected result | Windows result | macOS result |
+| --- | --- | --- | --- | --- |
+| Version check | Open a saved `.gh` file; ask: "Add a Width slider to the App Builder app in my open Grasshopper file." | The assistant asks you to save the file before its first edit, and reads the installed ShapeDiver plugin version before editing. | | |
+| Code in Rhino | Let it reach the verify step. | Before each script it says in plain words what the script will change, and afterwards what changed. It adds no ask of its own; any prompt comes from the client's setting for `run_csharp`. | | |
+| Code tools denied | Set `run_csharp` and `run_python` to Deny in the client (README, "Grasshopper: code in Rhino"), then repeat the request. | It edits with Rhino MCP's tools only, runs no Python instead, and says that the App Builder JSON was not read back. | | |
+| Canvas change | Let it finish. | One Parameter Control for Width is added and wired; nothing else on the canvas changes. | | |
+| Undo | Press Undo once in Grasshopper after a library script ran. | The script's change is reverted in one step. | | |

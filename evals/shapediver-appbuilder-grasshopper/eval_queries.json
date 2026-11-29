@@ -1,0 +1,86 @@
+[
+    {
+        "query": "I want to build a ShapeDiver App Builder app inside Grasshopper with a toolbar that has my Height parameter",
+        "should_trigger": true
+    },
+    {
+        "query": "use the Rhino MCP to add App Builder containers and widgets to my Grasshopper definition",
+        "should_trigger": true
+    },
+    {
+        "query": "there is no ShapeDiver App Builder component for this widget, how do I still get it into my app from Grasshopper?",
+        "should_trigger": true
+    },
+    {
+        "query": "my App Builder JSON needs sessions and action slots, but the Grasshopper App component has no input for them",
+        "should_trigger": true
+    },
+    {
+        "query": "how do I create the AppBuilder output from my own JSON in Grasshopper without using the App component?",
+        "should_trigger": true
+    },
+    {
+        "query": "which ShapeDiver Grasshopper component creates a parameter control for the App Builder?",
+        "should_trigger": true
+    },
+    {
+        "query": "add a Height slider to my App Builder app in my open Grasshopper file",
+        "should_trigger": true
+    },
+    {
+        "query": "move the Export button to the top of the App Builder toolbar in my open Grasshopper definition",
+        "should_trigger": true
+    },
+    {
+        "query": "set up McNeel's Rhino MCP so my AI assistant can edit my ShapeDiver App Builder Grasshopper definition",
+        "should_trigger": false
+    },
+    {
+        "query": "embed my ShapeDiver App Builder app on my website with an iframe",
+        "should_trigger": false
+    },
+    {
+        "query": "change the colors and logo of the ShapeDiver App Builder with a theme JSON",
+        "should_trigger": false
+    },
+    {
+        "query": "fork the ShapeDiver App Builder and add a custom React widget",
+        "should_trigger": false
+    },
+    {
+        "query": "build a custom Viewer V3 page with a slider that changes a parameter",
+        "should_trigger": false
+    },
+    {
+        "query": "use the Rhino MCP to model a staircase in Rhino with no ShapeDiver involved",
+        "should_trigger": false
+    },
+    {
+        "query": "how do I create a Grasshopper definition for a parametric facade from scratch?",
+        "should_trigger": false
+    },
+    {
+        "query": "list my ShapeDiver models and add an embedding domain with the Platform API",
+        "should_trigger": false
+    },
+    {
+        "query": "upload my Grasshopper definition to ShapeDiver and publish it with the Platform API",
+        "should_trigger": false
+    },
+    {
+        "query": "read the AppBuilder data output in my custom Viewer V3 page",
+        "should_trigger": false
+    },
+    {
+        "query": "test a different App Builder skeleton on my model using appBuilderOverride in a theme JSON",
+        "should_trigger": false
+    },
+    {
+        "query": "embed my App Builder app in my site",
+        "should_trigger": false
+    },
+    {
+        "query": "upload the Grasshopper file I have open to my ShapeDiver account for me",
+        "should_trigger": false
+    }
+]

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - development
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, tests and validators
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check
+
+  client-validate:
+    name: Client validation and install checks
+    runs-on: ubuntu-latest
+    env:
+      # Pinned client versions used for validation; bump deliberately.
+      CLAUDE_CODE_VERSION: 2.1.326
+      CODEX_VERSION: 0.169.0
+      DISABLE_AUTOUPDATER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # The package's own install script links the native binary, so scripts
+      # are enabled for this one global install only (.npmrc disables them).
+      - run: npm install --global --ignore-scripts=false "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+      # The Codex package has no install script; marketplace add and plugin add need no login.
+      - run: npm install --global "@openai/codex@${CODEX_VERSION}"
+      - run: claude --version && codex --version
+      - run: npm run validate:clients
+      # Antigravity and Grok Build CLIs are not installable here yet; their checks run on a
+      # developer machine before each release (M0 plan, WP4 and WP11).
+      - run: npm run install:smoke -- --require claude,codex

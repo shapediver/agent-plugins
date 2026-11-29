@@ -64,15 +64,18 @@ Rules specific to Antigravity:
 
 ## 8. Acceptance tests
 
-Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --strict` clean, skill routing, local compute verification, Rhino MCP connection; account connection, "list my models" and upload flow (M1 only if configuration variables are verified secure, otherwise from M3).
+Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub URL, App/CLI sync, `agy plugin validate --json` with no finding except the approved precedence warning (`npm run validate:clients`), skill routing, local compute verification, Rhino MCP connection; account connection, "list my models" and upload flow (M1 only if configuration variables are verified secure, otherwise from M3).
 
 ## 9. Open questions
 
-- [ ] Precedence between root Agent Plugins `plugin.json` and `.antigravity-plugin/plugin.json`.
+- [x] Precedence between root Agent Plugins `plugin.json` and `.antigravity-plugin/plugin.json`: agy 1.5.17 reads `.antigravity-plugin/plugin.json` and reports the root file as "ignored" (a warning, so `--strict` always fails on our layout; `npm run validate:clients` runs `--json` and approves only this finding). Verified 2026-11-28 on macOS.
+- [x] Facts from agy 1.5.17 (CLI, macOS, 2026-11-28): installed with `brew install --cask antigravity-cli` or Google's installer; `agy plugin install <folder>` copies the plugin to `~/.gemini/config/plugins/<name>` and loads all 11 skills; only the first 24000 bytes of a SKILL.md body are loaded (now a skills-lint rule); `agy --print=<prompt> --output-format stream-json` runs headless, and a skill load shows as a finished `read_file` of its SKILL.md, which `npm run eval:antigravity` reads; the login sits in the keychain, so a temporary `HOME` loses it and the runner uses the developer's own agy (it installs the plugin for the run and uninstalls it after).
+- [ ] Does `agy plugin install` take a GitHub URL, as the install matrix and dashboard tab say? agy 1.5.17 answered a non-folder argument with "install target must be a directory" (`agy plugin validate` does take URLs). Check against the public repository at release; otherwise the dashboard command becomes a clone or a marketplace entry.
 - [ ] Format and storage of configuration variables; are they masked and kept out of plain-text config?
 - [ ] Redirect URI for OAuth sign-in.
 - [ ] Does the App's agent have a shell tool for `Yak`?
 - [ ] Partner marketplace requirements.
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 

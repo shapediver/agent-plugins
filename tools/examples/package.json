@@ -1,0 +1,21 @@
+{
+  "name": "shapediver-skill-examples",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinned SDK versions the skills' TypeScript examples are compiled against (npm run check:examples).",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@shapediver/sdk.geometry-api-sdk-v2": "4.4.0",
+    "@shapediver/sdk.platform-api-sdk-v1": "3.0.3",
+    "@shapediver/viewer": "3.22.4",
+    "@shapediver/viewer.features.attribute-visualization": "3.22.4",
+    "@shapediver/viewer.features.drawing-tools": "3.22.4",
+    "@shapediver/viewer.features.interaction": "3.22.4",
+    "@shapediver/viewer.features.transformation-tools": "3.22.4",
+    "@shapediver/viewer.shared.node-tree": "3.22.4",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.1",
+    "@types/three": "0.184.1"
+  }
+}
