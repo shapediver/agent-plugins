@@ -78,12 +78,12 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Install | `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver` | The command finishes without error. | | |
-| Skills appear | Start an `agy` session and open the ShapeDiver plugin. | The ShapeDiver skills are listed. | | |
-| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
-| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
-| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
-| Uninstall | Remove the plugin from the CLI. | The plugin and its skills no longer appear. | | |
+| Install | `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver` | The command finishes without error. | | Pass from a local checkout, 2026-11-30, agy 1.5.17: `agy plugin install <checkout>/plugins/shapediver` at `40b1480` (M0). The GitHub URL is checked after the release. |
+| Skills appear | Start an `agy` session and open the ShapeDiver plugin. | The ShapeDiver skills are listed. | | Pass, 2026-11-30: `agy plugin list --json` shows `shapediver` 0.0.0, enabled, 11 skills. |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | Pass, 2026-11-30, headless (`agy --print --mode plan --model claude-sonnet-4-6`; the Gemini quota was used up): read `shapediver-setup`; no account access in Antigravity yet, never paste a key, offers a script the user runs. |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-30, same: `shapediver-router`, then `shapediver-appbuilder-iframe`; asked for the slug and listed the prerequisites. |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | Pass, 2026-11-30, same: `shapediver-router` only; cannot reach the account from this client, Claude clients in a coming update, other clients later through a browser sign-in; offers a script; no key asked for. |
+| Uninstall | Remove the plugin from the CLI. | The plugin and its skills no longer appear. | | Pass, 2026-11-30: `agy plugin uninstall shapediver`; the list is empty and the plugin folder is gone. |
 
 ## Grok Build CLI (wave 2, smoke test)
 
