@@ -103,7 +103,7 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 | Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-28 (`vibe -p`): Vibe loaded `shapediver-router` through its skill tool; the router named `shapediver-appbuilder-iframe` as the path and asked for the model's slug or App Builder URL before loading it, as the router does when the request leaves the path open. |
 | Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | Pass, 2026-11-28: folder removed; Vibe's plugins folder no longer exists. |
 
-## Grasshopper authoring (needs Rhino 8 with Rhino MCP and the ShapeDiver plugin)
+## Grasshopper authoring (needs Rhino 8 or 9 with Rhino MCP and the ShapeDiver plugin; note the Rhino version in each result)
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
