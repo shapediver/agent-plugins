@@ -100,7 +100,7 @@ Run on Windows and Apple Silicon macOS, for each surface in section 1 where the 
 - [ ] Will Claude Code adopt Agent Plugins (anthropics/skills discussion #1931)? If so, the generated Claude layer can shrink.
 - [ ] Is there a one-click plugin install link on claude.ai?
 - [ ] Does Cowork reach Rhino MCP in local sessions?
-- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Partly answered on 2026-11-30 (Claude Code 2.1.332, default permission mode): every MCP tool asks by default, read-only ones too, and the `run_csharp` prompt shows the full script. Auto mode and the destructive hint are still open. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 
