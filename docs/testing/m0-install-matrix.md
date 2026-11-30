@@ -66,13 +66,13 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Install | In a terminal, run `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver`. | The command finishes without error. | | |
-| App picks it up | Open the Antigravity App. | ShapeDiver appears in the App. | | |
-| Skills appear | Open the ShapeDiver plugin in the App. | The ShapeDiver skills are listed. | | |
-| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | |
-| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | |
-| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | |
-| Uninstall | Remove the plugin in the App. | The plugin and its skills no longer appear. | | |
+| Install | In a terminal, run `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver`. | The command finishes without error. | | Pass from a local checkout, 2026-11-29, agy 1.5.17: `agy plugin install <checkout>/plugins/shapediver` at `40b1480` (M0); 11 skills installed. The GitHub URL is checked after the release (private repository, no plugin on `main`). |
+| App picks it up | Open the Antigravity App. | ShapeDiver appears in the App. | | Pass, 2026-11-29: listed under Customizations > Installed > Plugins with the logo and description; MCP Servers 0. |
+| Skills appear | Open the ShapeDiver plugin in the App. | The ShapeDiver skills are listed. | | Pass, 2026-11-29: the details show the README, the three starter prompts, all 11 skills as commands, version 0.0.0 and the links. The skills use 3,918 of the App's 20,000-token customization budget (19.6%). |
+| Routing, setup | Ask: "How do I connect my ShapeDiver account?" | `shapediver-setup` answers. The assistant never asks for a key. | | Pass, 2026-11-30, Claude Sonnet 4.6 (Thinking) in the App (the Gemini quota was used up until 2026-12-05): read `shapediver-setup/SKILL.md` and `client-antigravity.md`; no account access in Antigravity yet, what works now, no key asked for. Its M0 wording still allows a key dialog if Antigravity's variables prove secure; M1 drops that (D15). |
+| Routing, build | Ask: "Embed my ShapeDiver model in my website" | An App Builder or viewer skill answers. | | Pass, 2026-11-30, same model: the router chose `shapediver-appbuilder-iframe`, asked which kind of embed (iframe, theme, fork, Viewer code) and for the slug, then gave the iframe skill's prerequisites (embedding domain, Allow iframe embedding). |
+| Routing, act | Ask: "List my ShapeDiver models" | The assistant says account access is not available yet and when it arrives. | | Pass with a note, 2026-11-30, same model: cannot reach the account from this client, what works now, offers a script the user runs with their own key, no key asked for. It named only the Claude timing and left out that other clients get access later through a browser sign-in (router Step 2 says both): model drift, for the routing evals. |
+| Uninstall | Remove the plugin in the App. | The plugin and its skills no longer appear. | | Pass, 2026-11-30: removed in the App; `agy plugin list` is empty and `~/.gemini/config/plugins/shapediver` is gone. |
 
 ## Antigravity CLI (`agy`)
 

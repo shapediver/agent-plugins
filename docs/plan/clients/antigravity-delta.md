@@ -33,6 +33,7 @@ Rules specific to Antigravity:
 - **After listing (M4):** ShapeDiver applies to the partner marketplace; the button shows `agy plugin install shapediver@antigravity-plugins-partners` and explains Customizations > Marketplace in the App.
 - The deep link `antigravity://customizations/marketplaces` opens the Marketplace page but no specific plugin; no install deep link is documented.
 - Users who already installed the Claude plugin can run `agy plugin import claude` instead.
+- Checked on 2026-11-29 (agy 1.5.17 and the App): a CLI install from a local checkout shows up in the App under Customizations > Installed > Plugins, with logo, README, starter prompts and the skills as commands; removing it in the App removes it for `agy` too. The App counts skill descriptions against a 20,000-token customization budget; the 11 M0 skills use 3,918 (19.6%).
 
 ## 4. Account connection
 
