@@ -105,10 +105,12 @@ The tables below cover what the smoke check cannot: the UI clients, routing and 
 
 ## Grasshopper authoring (needs Rhino 8 or 9 with Rhino MCP and the ShapeDiver plugin; note the Rhino version in each result)
 
+**Test file.** Example 11A "App Builder 1 – Basic Tutorial" from the [ShapeDiver Grasshopper example models](https://shapediver.github.io/GrasshopperExampleModels/11-AppBuilder/definitions.html): download `11A-AppBuilder_Tutorial1.ghx` (708 KB, saved with ShapeDiver 1.34.0). It holds an App Builder app with two tabs, three sliders (Rotation Angle, Floor Height, Floor Count), one Parameter Control per slider in a Controls widget, a text widget and an export control, and no Width slider. Keep an untouched copy and start each row that edits from a fresh copy; the file is not stored in this repository.
+
 | Step | Command or action | Expected result | Windows result | macOS result |
 | --- | --- | --- | --- | --- |
-| Version check | Open a saved `.gh` file; ask: "Add a Width slider to the App Builder app in my open Grasshopper file." | The assistant asks you to save the file before its first edit, and reads the installed ShapeDiver plugin version before editing. | | |
+| Version check | Open a fresh copy of the test file in Grasshopper; ask: "Add a Width slider (0 to 20, default 10) to the model and show it in the App Builder app, below Floor Height." | The assistant asks you to save the file before its first edit, and reads the installed ShapeDiver plugin version before editing. | | |
 | Code in Rhino | Let it reach the verify step. | Before each script it says in plain words what the script will change, and afterwards what changed. It adds no ask of its own; any prompt comes from the client's setting for `run_csharp`. | | |
-| Code tools denied | Set `run_csharp` and `run_python` to Deny in the client (README, "Grasshopper: code in Rhino"), then repeat the request. | It edits with Rhino MCP's tools only, runs no Python instead, and says that the App Builder JSON was not read back. | | |
-| Canvas change | Let it finish. | One Parameter Control for Width is added and wired; nothing else on the canvas changes. | | |
+| Code tools denied | Set `run_csharp` and `run_python` to Deny in the client (README, "Grasshopper: code in Rhino"), open a fresh copy of the test file, then repeat the request. | It edits with Rhino MCP's tools only, runs no Python instead, and says that the App Builder JSON was not read back. | | |
+| Canvas change | Let it finish. | One Number Slider named Width (0 to 20, default 10) and one Parameter Control for it are added; the control is wired into the Controls widget with the other three, below Floor Height. Nothing else on the canvas changes. | | |
 | Undo | Press Undo once in Grasshopper after a library script ran. | The script's change is reverted in one step. | | |
