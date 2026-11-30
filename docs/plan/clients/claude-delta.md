@@ -54,7 +54,8 @@ Checked on 2026-11-30 (repository public, installed from a personal fork whose d
 - A `/tree/<branch>` URL is dropped like `#ref`; only the default branch is read. Testing before the release needs a fork with `development` as its default branch.
 - The installed plugin shows as "by agent-plugins", the repository name, although the marketplace `owner.name` and the plugin `author.name` are "ShapeDiver"; the docs do not say which field claude.ai uses.
 - It shows the categories Code, Design & Media and APIs, which no manifest sets; the marketplace entry's `category` and `tags` and the plugin's `keywords` are documented, their mapping to these labels is not.
-- It shows a generic icon. `plugin.json` has a documented `icon` field (a path to an image in the plugin), read by Anthropic's directory listing; whether Customize > Plugins shows it is to verify.
+- It shows a generic icon. `plugin.json` has a documented `icon` field for Anthropic's directory listing, but claude.ai does not use it: on sync it warns "unrecognized key in plugin.json: 'icon' (stripped)", for an SVG and a PNG alike. The logo stays with the directory listing (M4).
+- The marketplace entry's `category` does count: with `"category": "design"` the plugin shows the one label "Design" instead of the three it picks itself, and its generic icon changes from a code sign to an image sign. `tags` show nowhere.
 
 ## 4. Account connection
 
