@@ -55,7 +55,7 @@ Checked on 2026-11-30 (repository public, installed from a personal fork whose d
 - The installed plugin shows as "by agent-plugins", the repository name, although the marketplace `owner.name` and the plugin `author.name` are "ShapeDiver"; the docs do not say which field claude.ai uses.
 - It shows the categories Code, Design & Media and APIs, which no manifest sets; the marketplace entry's `category` and `tags` and the plugin's `keywords` are documented, their mapping to these labels is not.
 - It shows a generic icon. `plugin.json` has a documented `icon` field for Anthropic's directory listing, but claude.ai does not use it: on sync it warns "unrecognized key in plugin.json: 'icon' (stripped)", for an SVG and a PNG alike. The logo stays with the directory listing (M4).
-- The marketplace entry's `category` does count: with `"category": "design"` the plugin shows the one label "Design" instead of the three it picks itself, and its generic icon changes from a code sign to an image sign. `tags` show nowhere.
+- The marketplace entry's `category` does count: with `"category": "design"` the plugin shows the one label "Design" instead of the three it picks itself, and its generic icon changes from a code sign to an image sign. `tags` show nowhere. The generator writes the same category as for Codex into the Claude marketplace entry.
 
 ## 4. Account connection
 

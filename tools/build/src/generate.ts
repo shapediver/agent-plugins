@@ -76,6 +76,10 @@ function renderClaudeMarketplace(inputs: GeneratorInputs): JsonObject {
   const entry: JsonObject = { name: source.name, source: `./${PLUGIN_DIR}` };
   if (typeof inputs.source.description === "string") entry.description = inputs.source.description;
   entry.version = source.version;
+  // claude.ai shows the entry's category as the plugin's label and picks its own labels without one
+  // (Claude delta, section 3). Same source value as Codex and Grok, lower-cased as in Grok.
+  const category = getPath(inputs.source, ["extensions", "com.openai", "interface", "category"]);
+  if (typeof category === "string" && category !== "") entry.category = category.toLowerCase();
   return {
     name: MARKETPLACE.name,
     owner: marketplaceOwner(inputs.source),
