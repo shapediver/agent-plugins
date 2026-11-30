@@ -49,6 +49,13 @@ Checked on 2026-11-29 (claude.ai, Team plan, German UI):
 - **Organization: Admin settings > Plugins & Skills > Marketplaces > sync from GitHub** lists only private and internal repositories; a public one must be forked into a private repository first. Anything added there is offered to the whole organization.
 - So button 2 works only after the release, when `main` holds the plugin and the repository is public, and organizations that want it centrally fork it.
 
+Checked on 2026-11-30 (repository public, installed from a personal fork whose default branch is `development`):
+
+- A `/tree/<branch>` URL is dropped like `#ref`; only the default branch is read. Testing before the release needs a fork with `development` as its default branch.
+- The installed plugin shows as "by agent-plugins", the repository name, although the marketplace `owner.name` and the plugin `author.name` are "ShapeDiver"; the docs do not say which field claude.ai uses.
+- It shows the categories Code, Design & Media and APIs, which no manifest sets; the marketplace entry's `category` and `tags` and the plugin's `keywords` are documented, their mapping to these labels is not.
+- It shows a generic icon. `plugin.json` has a documented `icon` field (a path to an image in the plugin), read by Anthropic's directory listing; whether Customize > Plugins shows it is to verify.
+
 ## 4. Account connection
 
 **M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The generated `.mcp.json` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell.
