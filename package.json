@@ -25,7 +25,7 @@
     "eval:rhino-scripts": "node tools/evals/src/rhino-scripts.ts"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.11",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "secretlint": "14.1.0",
