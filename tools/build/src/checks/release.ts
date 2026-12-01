@@ -1,5 +1,5 @@
 // Release check (`npm run release-check`, not part of `npm run check`):
-// fails while assets/PLACEHOLDERS lists files or the source manifest has no licence.
+// fails while tools/build/placeholder-assets.txt lists files or the source manifest has no licence.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,9 +8,9 @@ import { PLUGIN_DIR, SOURCE_MANIFEST } from "../paths.ts";
 import { result } from "./types.ts";
 import type { CheckContext, CheckResult } from "./types.ts";
 
-export const PLACEHOLDERS_FILE = `${PLUGIN_DIR}/assets/PLACEHOLDERS`;
+export const PLACEHOLDERS_FILE = "tools/build/placeholder-assets.txt";
 
-/** Non-empty, non-comment lines of assets/PLACEHOLDERS. */
+/** Non-empty, non-comment lines of the placeholder list. */
 export function listedPlaceholders(text: string): string[] {
   return text
     .split(/\r?\n/)
