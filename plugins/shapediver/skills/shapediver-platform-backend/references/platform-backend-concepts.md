@@ -222,13 +222,17 @@ Common request fields:
 
 Filter keys often include operator suffixes such as:
 
-- `[:]` exact match
-- `[!:]` not equal
-- `[%]` substring match
-- `[,]` one-of/list membership
+- `[=]` exact match (a key without a suffix also matches exactly)
+- `[!=]` not equal
+- `[%]` substring match with `%` wildcards, for example `"%chair%"`
+- `[,]` one-of/list membership (the value is an array); `[!,]` not in the list
 - `[?]` has value
 - `[!?]` missing value
-- `[<:]`, `[<=:]`, `[>:]`, `[>=:]` range comparisons
+- `[<]`, `[<=]`, `[>]`, `[>=]` range comparisons; dates such as `created_at` are Unix seconds
+
+Join keys with `|` for OR, with one value per key: `"user_id[=]|organization_id[=]": [USER_ID, ORG_ID]`.
+An unknown operator, such as `[:]`, makes the Platform answer HTTP 500, not 400, so a 500 on a `.../query` call is a reason to check the filter keys first.
+`models/query` returns other users' models too when it has no owner filter; filter on `user_id` (and `organization_id`) to list a user's own models.
 
 Treat `next_offset` as opaque. Feed it back unchanged for the next page instead of trying
 to interpret it as an integer.
