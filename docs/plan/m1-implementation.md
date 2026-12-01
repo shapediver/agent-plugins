@@ -370,6 +370,8 @@ Also:
 
 The main plan books this review at the start of M1, because M3 gates account access for every non-Claude client. It happens outside this repository, under SS-10639. M1 only records its date and outcome in the main plan's open questions.
 
+Plan review of SS-10639, 2026-12-01: the epic and its task plan cover method C, but are written for Claude only and miss scopes the tools need. What it still needs is marked *(add to SS-10639)* under "Account connection" in the main plan. The same review kept access keys as a fallback after M3 (main plan, Architecture and open questions). The platform's own review, the spike BE-1, had not started.
+
 ## Tests and evals per work package
 
 | WP | Unit tests | Validators | Client validation and install | Routing evals | Task evals | Live (who) |
@@ -441,7 +443,7 @@ D1's single re-sign pass happens right after M0 merges, wherever in this list th
 
 ## Later (not M1)
 
-Pointers to the main plan, "Milestones": write tools, `shapediver-model-upload`, `shapediver-rhino-setup`, Rhino versions in the status hook (D12), the `rhino-mcp` dependency and the data-only Grasshopper editing tools in `shapediver-local` (M2 proposal under "Code in Rhino"; M1 adds no Rhino code path); Grok and Vibe buttons (M2); the remote server, OAuth, and dropping secure-prompt keys for `shapediver-local` (M3); listings and the Grok marketplace pin (M4); per-tenant platform URLs (M5, see D9).
+Pointers to the main plan, "Milestones": write tools, `shapediver-model-upload`, `shapediver-rhino-setup`, Rhino versions in the status hook (D12), the `rhino-mcp` dependency and the data-only Grasshopper editing tools in `shapediver-local` (M2 proposal under "Code in Rhino"; M1 adds no Rhino code path); Grok and Vibe buttons (M2); the remote server, OAuth, and secure-prompt keys for `shapediver-local` as a fallback only (M3); listings and the Grok marketplace pin (M4); per-tenant platform URLs (M5, see D9).
 
 ## State of implementation (2026-11-28)
 
