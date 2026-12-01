@@ -55,14 +55,17 @@ and the app steps above. After the directory listing it opens the listing instea
 
 Check the platform limits in SKILL.md Step 5 first.
 
-1. In Rhino, run `MCPConnect`.
-2. Add this to `~/.codex/config.toml`:
+1. In Rhino, run `MCPConnect` and open its mcp.json tab.
+2. Add the server to `~/.codex/config.toml` with the command and arguments from that tab:
 
    ```toml
    [mcp_servers.rhino]
-   command = "rhino-mcp-router"
-   args = ["--default-version", "8"]
+   command = "<router path from the mcp.json tab>"
+   args = [<the arguments from that tab>]
    ```
+
+   Use the full path the tab shows: the router is usually not on the PATH, so the bare
+   name `rhino-mcp-router` fails.
 
 3. Restart Codex or the app, and check that Rhino's tools are listed.
 
