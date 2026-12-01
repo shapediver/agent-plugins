@@ -142,7 +142,7 @@ Rules:
 - Starter prompts (`defaultPrompt`, `suggestedPrompts`) only for what works in M0, for example "Embed my ShapeDiver model in my website" or "Build a viewer for my ShapeDiver model in React". Prompts that need account tools or upload come with the milestone that enables them.
 - `$schema` exactly as Vibe expects (WP10).
 - `tools/build/overrides/claude.json`, `antigravity.json`, `grok.json`.
-- `plugins/shapediver/assets/`: logo and icon in the sizes each client asks for; placeholders are marked as such and fail a release check.
+- `plugins/shapediver/assets/`: logo and icon in the sizes each client asks for; placeholders are listed in `tools/build/placeholder-assets.txt` (outside the plugin, so the list does not ship) and fail a release check.
 
 ### WP4 · Validators
 

@@ -7,13 +7,13 @@ const header = "# comment\n\n";
 
 test("passes with no placeholders and a licence", async () => {
   const root = await makeBuiltRepo();
-  writeFile(root, "plugins/shapediver/assets/PLACEHOLDERS", header);
+  writeFile(root, "tools/build/placeholder-assets.txt", header);
   assert.deepEqual((await checkRelease({ root })).errors, []);
 });
 
 test("fails while PLACEHOLDERS lists files", async () => {
   const root = await makeBuiltRepo();
-  writeFile(root, "plugins/shapediver/assets/PLACEHOLDERS", `${header}logo.svg\nicon.svg\n`);
+  writeFile(root, "tools/build/placeholder-assets.txt", `${header}logo.svg\nicon.svg\n`);
   const out = await checkRelease({ root });
   assert.equal(out.errors.length, 2);
   assert.match(out.errors[0] ?? "", /assets\/logo\.svg: placeholder asset/);
