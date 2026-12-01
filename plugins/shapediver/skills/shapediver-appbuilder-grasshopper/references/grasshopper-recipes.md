@@ -82,6 +82,15 @@ your own only when no tool or library script does the job. Rules that were hit:
 - Merge and Entwine add an input by themselves when their last input is wired. To feed
   them N values, wire D1, D2, D3, ... in order; wiring to an input that does not exist yet
   fails. The App component and Addition do not grow this way: use `scripts/inputs.cs`.
+- To insert an item into a list that a Merge builds in order (for example the panels that
+  name the controls of a Parameter Control), keep one wire per input, as users read a
+  Merge: move the later sources one input down, starting with the last, into the free input
+  Merge keeps at the end (if there is none, add one with `scripts/inputs.cs`); then wire the
+  new source into the freed input. `g1_connect` replaces the target input's wire by default,
+  so each move also removes the old one. For Width after Floor Height in D2: Floor Count from
+  D3 to D4, then Width into D3. Do not add a second Merge, and do not put two sources on one
+  input: that works (an input keeps its sources in wiring order) but nobody sees the order
+  on the canvas.
 - `g1_place_slider` returned an error on every call in Rhino 9.1 (McNeel issue #172). Place
   sliders with `g1_apply_graph` (its `sliders` list) or with `g1_place_component` and the
   Number Slider guid, then set the range and value with `scripts/values.cs`.

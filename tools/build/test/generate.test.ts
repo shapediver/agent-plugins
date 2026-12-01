@@ -67,7 +67,13 @@ describe("outputs", () => {
       owner: { name: "ShapeDiver", url: "https://www.shapediver.com" },
       metadata: { description: "ShapeDiver's plugin for AI assistants: skills for building with ShapeDiver." },
       plugins: [
-        { name: "shapediver", source: "./plugins/shapediver", description: "Fixture description.", version: "1.2.3" },
+        {
+          name: "shapediver",
+          source: "./plugins/shapediver",
+          description: "Fixture description.",
+          version: "1.2.3",
+          category: "design",
+        },
       ],
     });
   });

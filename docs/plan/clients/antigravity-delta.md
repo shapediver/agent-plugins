@@ -33,6 +33,7 @@ Rules specific to Antigravity:
 - **After listing (M4):** ShapeDiver applies to the partner marketplace; the button shows `agy plugin install shapediver@antigravity-plugins-partners` and explains Customizations > Marketplace in the App.
 - The deep link `antigravity://customizations/marketplaces` opens the Marketplace page but no specific plugin; no install deep link is documented.
 - Users who already installed the Claude plugin can run `agy plugin import claude` instead.
+- Checked on 2026-11-29 (agy 1.5.17 and the App): a CLI install from a local checkout shows up in the App under Customizations > Installed > Plugins, with logo, README, starter prompts and the skills as commands; removing it in the App removes it for `agy` too. The App counts skill descriptions against a 20,000-token customization budget; the 11 M0 skills use 3,918 (19.6%).
 
 ## 4. Account connection
 
@@ -70,6 +71,7 @@ Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub 
 
 - [x] Precedence between root Agent Plugins `plugin.json` and `.antigravity-plugin/plugin.json`: agy 1.5.17 reads `.antigravity-plugin/plugin.json` and reports the root file as "ignored" (a warning, so `--strict` always fails on our layout; `npm run validate:clients` runs `--json` and approves only this finding). Verified 2026-11-28 on macOS.
 - [x] Facts from agy 1.5.17 (CLI, macOS, 2026-11-28): installed with `brew install --cask antigravity-cli` or Google's installer; `agy plugin install <folder>` copies the plugin to `~/.gemini/config/plugins/<name>` and loads all 11 skills; only the first 24000 bytes of a SKILL.md body are loaded (now a skills-lint rule); `agy --print=<prompt> --output-format stream-json` runs headless, and a skill load shows as a finished `read_file` of its SKILL.md, which `npm run eval:antigravity` reads; the login sits in the keychain, so a temporary `HOME` loses it and the runner uses the developer's own agy (it installs the plugin for the run and uninstalls it after).
+- [x] Facts from agy 1.5.20 (Windows 11 ARM64, 2026-11-30): `agy plugin install <folder>` copies the plugin to `%USERPROFILE%\.gemini\config\plugins\<name>`; the App lists it with the plugin's SVG logo; `--print` takes the prompt as its value (`--print="<prompt>"`) and refuses `--print --mode …`, which the eval runner already avoids; in print mode the agent has no question dialog and asks in text.
 - [ ] Does `agy plugin install` take a GitHub URL, as the install matrix and dashboard tab say? agy 1.5.17 answered a non-folder argument with "install target must be a directory" (`agy plugin validate` does take URLs). Check against the public repository at release; otherwise the dashboard command becomes a clone or a marketplace entry.
 - [ ] Format and storage of configuration variables; are they masked and kept out of plain-text config?
 - [ ] Redirect URI for OAuth sign-in.

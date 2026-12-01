@@ -43,6 +43,20 @@ Buttons on the dashboard's "Use ShapeDiver with Claude" tab, in the order they b
 
 No documented deep link installs a plugin in one click on claude.ai; ask Anthropic's directory team during M4.
 
+Checked on 2026-11-29 (claude.ai, Team plan, German UI):
+
+- **Personal: Customize > Plugins > add marketplace** takes a GitHub `owner/repo` or a Git URL, with an optional auto-sync. It drops a `#ref` from the URL and reads the default branch, so it can only offer what is on `main`. A private repository needs the Claude GitHub App on it.
+- **Organization: Admin settings > Plugins & Skills > Marketplaces > sync from GitHub** lists only private and internal repositories; a public one must be forked into a private repository first. Anything added there is offered to the whole organization.
+- So button 2 works only after the release, when `main` holds the plugin and the repository is public, and organizations that want it centrally fork it.
+
+Checked on 2026-11-30 (repository public, installed from a personal fork whose default branch is `development`):
+
+- A `/tree/<branch>` URL is dropped like `#ref`; only the default branch is read. Testing before the release needs a fork with `development` as its default branch.
+- The installed plugin shows as "by agent-plugins", the repository name, although the marketplace `owner.name` and the plugin `author.name` are "ShapeDiver"; the docs do not say which field claude.ai uses.
+- It shows the categories Code, Design & Media and APIs, which no manifest sets; the marketplace entry's `category` and `tags` and the plugin's `keywords` are documented, their mapping to these labels is not.
+- It shows a generic icon. `plugin.json` has a documented `icon` field for Anthropic's directory listing, but claude.ai does not use it: on sync it warns "unrecognized key in plugin.json: 'icon' (stripped)", for an SVG and a PNG alike. The logo stays with the directory listing (M4).
+- The marketplace entry's `category` does count: with `"category": "design"` the plugin shows the one label "Design" instead of the three it picks itself, and its generic icon changes from a code sign to an image sign. `tags` show nowhere. The generator writes the same category as for Codex into the Claude marketplace entry.
+
 ## 4. Account connection
 
 **M1, Claude Code.** `userConfig` declares `access_key_id`, `access_key_secret` (`sensitive: true`, stored in OS secure storage, not `settings.json`) and optional `platform_url`. The generated `.mcp.json` maps them to `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`. The dialog appears on `/plugin install` inside a session, not on `claude plugin install` in a shell.
@@ -94,7 +108,8 @@ Run on Windows and Apple Silicon macOS, for each surface in section 1 where the 
 - [ ] Will Claude Code adopt Agent Plugins (anthropics/skills discussion #1931)? If so, the generated Claude layer can shrink.
 - [ ] Is there a one-click plugin install link on claude.ai?
 - [ ] Does Cowork reach Rhino MCP in local sessions?
-- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
+- [ ] Does Claude Code ask before a skill reads its own reference files when the plugin comes from a GitHub marketplace (plugin cache)? From a local-folder marketplace it does: on 2026-11-30 (Windows, 2.1.332, auto mode) `shapediver-setup` reading `references/client-claude.md` brought up "Read outside the working directories", and on macOS a headless run denied the same read. To check right after the release; if it asks, the setup and router skills should need no reference file for the common answers.
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Partly answered on 2026-11-30 (Claude Code 2.1.332, default permission mode): every MCP tool asks by default, read-only ones too, and the `run_csharp` prompt shows the full script. Auto mode, checked on 2026-11-30 (Windows, Rhino 8, 2.1.332, where auto mode is the default): the three `run_csharp` calls of a run with library scripts ran without any prompt, so the skill's plain-words announcement before each script is the user's only notice. The destructive hint is still open. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
 
