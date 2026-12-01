@@ -213,7 +213,7 @@ PB-only skill.
 ```ts
 const domains = await client.domains.query({
   filters: {
-    "name[:]": "localhost:3000",
+    "name[=]": "localhost:3000",
   },
   limit: 5,
 });
@@ -242,7 +242,7 @@ const savedState = await client.savedStates.create({
 
 const list = await client.savedStates.query({
   filters: {
-    "model_id[:]": "PLATFORM_MODEL_ID",
+    "model_id[=]": "PLATFORM_MODEL_ID",
   },
   limit: 20,
 });
