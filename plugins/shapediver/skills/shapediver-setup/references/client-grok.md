@@ -11,16 +11,15 @@ Windows; editors drive it through ACP and use the CLI's `~/.grok` setup.
 
 ## Install and update
 
-Before the marketplace listing, install from a clone of the repository:
+Before the marketplace listing, add the repository as a marketplace and install from it.
+Grok names the marketplace after the repository, so the plugin is `shapediver@agent-plugins`:
 
 ```
-git clone https://github.com/shapediver/agent-plugins
-cd agent-plugins
-grok plugin validate ./plugins/shapediver
-grok plugin install ./plugins/shapediver --trust
+grok plugin marketplace add shapediver/agent-plugins
+grok plugin install shapediver@agent-plugins --trust
 ```
 
-Adding the repository as a marketplace by command is to verify.
+Or from a clone: `grok plugin install ./plugins/shapediver --trust` in the repository.
 
 After the planned listing in xAI's plugin marketplace: `/marketplace`, or
 `grok plugin install shapediver`.

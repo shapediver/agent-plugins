@@ -153,7 +153,7 @@ sd_platform -X POST "${SD_PLATFORM}/api/v1/domains/query" \
   -H "Content-Type: application/json" \
   -d '{
     "filters": {
-      "name[:]": "DOMAIN_NAME"
+      "name[=]": "DOMAIN_NAME"
     },
     "limit": 10
   }' |
@@ -210,7 +210,7 @@ sd_platform -X POST "${SD_PLATFORM}/api/v1/saved_states/query" \
   -H "Content-Type: application/json" \
   -d '{
     "filters": {
-      "model_id[:]": "PLATFORM_MODEL_ID"
+      "model_id[=]": "PLATFORM_MODEL_ID"
     },
     "limit": 20
   }' |

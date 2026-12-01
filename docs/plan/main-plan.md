@@ -425,7 +425,7 @@ The biggest risk is that most ShapeDiver designers use web chat surfaces or non-
 Shared open questions (client-specific ones are in each delta):
 
 - [ ] Which users first: designers in chat surfaces, or developers in coding tools?
-- [x] Extend `shapediver/agent-skills` into the marketplace, or create a new repository? → New repository `shapediver/agent-plugins`; the skills move here. Open: whether `agent-skills` becomes a generated mirror (for `npx skills add`) or an archive with a pointer.
+- [x] Extend `shapediver/agent-skills` into the marketplace, or create a new repository? → New repository `shapediver/agent-plugins`; the skills move here. Decided 2026-12-01 by the product owner: `agent-skills` stays where it is, is not mirrored from here, and continues separately for now.
 - [x] What happens to the internal `shapediver-model-stats-report` skill? → Its know-how, not the skill, goes public: it becomes the act skill `shapediver-model-insights` (M1) with server tools. The dependency on `shapediver/DotNetSdkExampleConsoleApp` is dropped: the public app wraps one Geometry Backend endpoint, needs .NET 8 and a manual build, and lacks the date-range options the skill relies on.
 - [x] Where does the stats skill come from? → It was written for internal use alongside `../ShapeDiverModelAnalysis`, an internal toolkit for staff that uses admin keys. The toolkit stays internal. Its API notes and safety patterns (read-only endpoint allowlist, automatic paging, retry with smaller pages) feed the server and `shapediver-model-insights`.
 - [x] What happens to `shapediver-react-ui-builder`? → Dropped. It was an earlier claude.ai skill (last changed March 2026, before `agent-skills` existed) that `shapediver-viewer` now covers.

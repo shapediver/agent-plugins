@@ -101,7 +101,7 @@ Read the client's reference file and give its install steps verbatim. Summary:
 | ChatGPT desktop app, Codex CLI and IDE | `codex plugin marketplace add shapediver/agent-plugins`, or Plugins > **+** > Add marketplace in the app |
 | Antigravity | `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver` |
 | Mistral Vibe | Plugin folder in `~/.vibe/plugins/shapediver`, then `/reload-plugins` (experimental) |
-| Grok Build | Clone, `grok plugin validate`, `grok plugin install ./plugins/shapediver --trust` (beta) |
+| Grok Build | `grok plugin marketplace add shapediver/agent-plugins`, then `grok plugin install shapediver@agent-plugins --trust` (beta) |
 
 ChatGPT on the web and mobile has no install path before the directory listing.
 

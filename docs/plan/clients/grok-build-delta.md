@@ -31,7 +31,7 @@ Rules specific to Grok Build:
 
 ## 3. Install and dashboard button
 
-- **Before listing (M2–M3):** "Add to Grok Build" shows a clone command plus `grok plugin validate` and `grok plugin install ./plugins/shapediver --trust`; adding the repo marketplace by command is to verify.
+- **Before listing (M2–M3):** "Add to Grok Build" shows a clone command plus `grok plugin validate` and `grok plugin install ./plugins/shapediver --trust`; or, since v0.1.0, `grok plugin marketplace add shapediver/agent-plugins` and `grok plugin install shapediver@agent-plugins --trust`.
 - **After listing (M4):** submit a pull request to `xai-org/plugin-marketplace` adding a remote source pinned to a full 40-character commit SHA (Grok verifies the pin after cloning). Users then run `/marketplace` or `grok plugin install shapediver`.
 - Every release needs a new pinned SHA in that pull request; the release process in the main plan includes it.
 
@@ -70,7 +70,7 @@ Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok insp
 - [x] Facts from grok 1.0.92 (CLI, macOS, 2026-11-28): `grok plugin validate .` passes on our plugin (part of `npm run validate:clients`); `grok plugin install <folder> --trust` copies it to `~/.grok/installed-plugins/` and `grok inspect --json` lists all 11 skills as plugin skills; Grok also loads the user's Claude Code skills and MCP servers (`~/.claude`, `~/.claude.json`), so a routing eval in Grok needs a clean profile; `grok -p` runs headless; a grok.com login works, and other model providers can be added as `[model.<key>]` with `base_url` and `env_key` in `~/.grok/config.toml`.
 - [ ] Can the optional manifest override the MCP config path?
 - [ ] Is there an official Grok Build desktop app?
-- [ ] Command to add a self-hosted marketplace.
+- [x] Command to add a self-hosted marketplace. → `grok plugin marketplace add shapediver/agent-plugins`, then `grok plugin install shapediver@agent-plugins --trust` (grok 1.0.92, macOS, an isolated home, 2026-12-01, v0.1.0). Grok names the marketplace after the repository, not after `name` in our marketplace file, so `shapediver@shapediver` fails with "Unknown marketplace". The setup skill's Grok reference now gives this as the main install path.
 - [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
 
 ## 10. Sources
