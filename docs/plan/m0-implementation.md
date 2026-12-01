@@ -395,7 +395,7 @@ Open:
 - Grasshopper skill fixes from the Windows run, 2026-11-30 (install matrix, Grasshopper rows), to make together and rerun the Grasshopper cases they touch:
   1. "Unknown command: _-ScriptEditor" from `run_csharp` means a fresh Rhino has not set up its script editor: ask the user to run `ScriptEditor` once and wait until every language is initialized, then repeat the script.
   2. After a failed `read.cs`, run it again before the first edit once the cause is fixed; the run edited first and read the versions only at the end.
-  3. A recipe for inserting a control into the Merge that orders the controls: wire the later panels one input down, last first (Merge grows its own free input), then wire the new panel into the freed input; no second Merge.
+  3. A recipe for inserting a control into the Merge that orders the controls: wire the new panel as a second source into the input of the control it follows, with `replace: false` (sources keep their order); the run without code tools did exactly that. No second Merge, no moved wires.
   4. `references/prerequisites.md`: `MCPConnect` on Windows gives `%APPDATA%\McNeel\Rhinoceros\ai\bin\rhino-mcp-router.exe`, a copy outside the package folder that survives package updates; name that path as the example.
 - Real logo and icon: done 2026-11-28 (see Decisions); `npm run release-check` passes.
 - WP14 release: not started (needs the PR plan; signing works, and the repository is public since 2026-11-30).
