@@ -1,0 +1,20 @@
+{
+  "name": "shapediver",
+  "interface": {
+    "displayName": "ShapeDiver"
+  },
+  "plugins": [
+    {
+      "name": "shapediver",
+      "source": {
+        "source": "local",
+        "path": "./plugins/shapediver"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Design"
+    }
+  ]
+}

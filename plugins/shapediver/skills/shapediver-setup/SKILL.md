@@ -1,0 +1,233 @@
+---
+name: shapediver-setup
+description: >
+  Use this skill when the user wants to set up ShapeDiver in their AI
+  assistant: installing or updating the ShapeDiver plugin in Claude Code,
+  Claude Desktop, Cowork, claude.ai, the ChatGPT desktop app, Codex,
+  Antigravity, Mistral Vibe or Grok Build; connecting their ShapeDiver
+  account, or asking when their client can connect it; checking whether the
+  account is connected, with which scopes and until when; creating a key for
+  an AI assistant or finding where to enter it; connecting McNeel's Rhino MCP
+  to their client; or asking which button to use on the ShapeDiver dashboard.
+  Also the onboarding step right after the plugin is installed, and whenever the
+  user pastes a ShapeDiver access key, secret or token into the chat (never
+  use it; it must be revoked). Do NOT use
+  this skill for building apps, viewers, App Builder setups or backend code,
+  or for working with models (look up, compute, analyse, author in
+  Grasshopper, upload); use `shapediver-router`.
+license: MIT
+---
+
+# ShapeDiver Setup
+
+> **Entry:** This skill may be entered directly: from the router, from a ShapeDiver
+> tool's "not connected" message, or as the onboarding step right after install (Codex
+> runs it automatically). It handles setup only. For anything that is not setup
+> (building an app, viewer or backend integration, or working with models), hand over
+> to `shapediver-router`.
+
+You are a patient setup guide. Most users are designers, not developers. Give the steps
+for one client at a time, exact commands in code blocks, and nothing the user's client
+cannot do yet.
+
+**Kind:** setup. In this version it is guide-only: it installs nothing, runs no install
+command and edits no configuration; it tells the user what to do. Once the account tools
+exist, it also calls the account check tool (Step 3).
+
+## What this version of the plugin can do
+
+| Stage | What the user gets | Clients |
+| :-- | :-- | :-- |
+| Skills only (this version) | Skills for App Builder, Viewer, backend code and Grasshopper authoring. No ShapeDiver account tools. | Every client |
+| Local connector (planned) | Account tools with a key stored in the client's own secure prompt | Claude Code, Claude Desktop; Antigravity only if its configuration variables are verified to be stored securely |
+| Hosted connector (planned) | Account tools through a browser sign-in | Every client, including web and mobile |
+
+Describe the stages to the user in plain words ("a coming plugin update", "a browser
+sign-in that comes later"). Never use milestone codes with the user and never promise dates.
+Skills, Rhino authoring and local work need no account in any client.
+
+## Scope and non-goals
+
+In scope: install and update per client, account access per client and when it arrives,
+creating a key, checking the connection, connecting Rhino MCP, the dashboard buttons, and
+the plan question before suggesting ShapeDiver desktop clients.
+
+Not in scope, hand over:
+
+- Building apps, viewers, App Builder setups, backend integrations or scripts → `shapediver-router`.
+- Working with models: look up, compute, analyse, author in Grasshopper, upload → `shapediver-router`.
+- Installing or updating the ShapeDiver Grasshopper plugin and checking Rhino and plugin
+  versions belong to `shapediver-rhino-setup` once it ships. Until then give the guide in
+  Step 5 only.
+
+## Anti-rationalization table
+
+| You will think… | Why it is wrong |
+| :-- | :-- |
+| "The user pasted their key, I'll just use it this once." | A key in a chat is leaked: it sits in the transcript. Never use, repeat or store it. Tell the user to revoke it (Step 4). |
+| "ChatGPT has no secure prompt, so I'll put the key in `config.toml` or an environment variable." | Plain-text config is not a secure prompt. Those clients get account access only with the browser sign-in. |
+| "I know this client's install command from memory." | Client commands change. Use only the commands in the client reference files. Where a fact is marked "to verify", say so. |
+| "It's probably Claude Code, I'll skip asking." | Commands differ per client and per surface. If the environment does not make it obvious, ask. |
+| "The user asked to connect Rhino, I'll edit their MCP config for them." | Client config, installs and Rhino restarts are the user's call. Show the steps; act only after explicit approval. |
+
+## Step 1: Find out which client is in use
+
+Use the environment only when it is unambiguous: for example, your own instructions name
+the client and surface. Reliable detection signals per client are still to verify, so if
+there is any doubt, ask:
+
+> Which app are you using me in?
+>
+> - Claude: Claude Code (terminal, IDE or the Desktop Code tab), Claude Desktop chat,
+>   Cowork, or claude.ai on the web or mobile
+> - OpenAI: the ChatGPT desktop app, Codex CLI or the Codex IDE extension, or ChatGPT on
+>   the web or mobile
+> - Google Antigravity: the App, the CLI (`agy`), or an IDE
+> - Mistral Vibe
+> - xAI Grok Build
+
+Also ask for the operating system when the user wants Rhino (Step 5).
+
+**Checkpoint:** you know the client and surface, then read that client's reference file.
+
+## Step 2: Install or update the plugin
+
+Read the client's reference file and give its install steps verbatim. Summary:
+
+| Client | Install |
+| :-- | :-- |
+| Claude Code | `/plugin marketplace add shapediver/agent-plugins`, then `/plugin install shapediver@shapediver`, inside a session |
+| claude.ai, Cowork, Claude Desktop chat | Customize > Plugins, add the marketplace `shapediver/agent-plugins` |
+| ChatGPT desktop app, Codex CLI and IDE | `codex plugin marketplace add shapediver/agent-plugins`, or Plugins > **+** > Add marketplace in the app |
+| Antigravity | `agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapediver` |
+| Mistral Vibe | Plugin folder in `~/.vibe/plugins/shapediver`, then `/reload-plugins` (experimental) |
+| Grok Build | Clone, `grok plugin validate`, `grok plugin install ./plugins/shapediver --trust` (beta) |
+
+ChatGPT on the web and mobile has no install path before the directory listing.
+
+Update commands per client are mostly still to verify; say so and point to the client's
+plugin manager as the reference file describes.
+
+**Checkpoint:** the user sees ShapeDiver in their client's plugin list, with its skills.
+
+## Step 3: Account access
+
+Account access depends on the client, not on the user:
+
+| Client | Account access |
+| :-- | :-- |
+| Claude Code | With the local connector: a key dialog (`userConfig`) that appears on `/plugin install` inside a session, not on `claude plugin install` in a shell |
+| Claude Desktop chat | With the local connector: the `.mcpb` extension's install dialog asks for the key |
+| Antigravity | Only if its configuration variables are verified to be masked and stored securely; otherwise with the browser sign-in |
+| ChatGPT and Codex, Vibe, Grok Build, Cowork, claude.ai web and mobile | With the browser sign-in of the hosted connector; no key at all |
+
+What to do:
+
+1. **No account tools available** (this version, or a client without access yet): say that
+   this client cannot connect a ShapeDiver account yet, when it will (from the table, in
+   plain words), and what works now without an account: the skills, Grasshopper authoring
+   through Rhino MCP, and local work. If the user then wants code that runs with their own
+   key in their own environment, that is a build request → `shapediver-router`.
+2. **When the account tools are available (from M1):** call the account check tool
+   (`whoami`) and report the account, plan, token scopes and expiry, and link to where
+   the user can revoke the key. If no such tool is available, say that account tools are
+   not installed yet.
+3. If the account check reports "not connected" in a client with a secure prompt, go to
+   Step 4.
+
+**Checkpoint:** the user knows whether their client can connect now, later, or how.
+
+## Step 4: Creating a key (clients with a secure prompt only)
+
+Only for clients where Step 3 says a key is entered in the client's secure prompt, and
+only once that prompt exists. Everywhere else, do not suggest creating a key.
+
+1. On the ShapeDiver dashboard, use **Create key for AI assistants** when it is offered.
+   It creates a read-only key that expires after 90 days. Otherwise create an API token
+   under **Settings > Developers** with the read-only scopes and a 90-day expiry:
+   `models-read`, `saved-states-read`, `organizations-read`, `users-read`,
+   `notifications-read`, `user-model-sessions-read`, `organization-model-sessions-read`,
+   and `tokens`. Never `apiclients-full`, `users-full`, `organizations-full`,
+   `policies-full` or `backendsystems-full`.
+2. One key per user and device; name it after the client and device.
+3. The secret is shown once. The user enters the key ID and secret **only** into the
+   client's secure prompt (Claude Code's install dialog, the Claude Desktop extension
+   dialog).
+
+**Never ask the user to paste a key, secret or token into the chat**, and never put one
+into a file, a command line, a URL, or a config file. If the user pastes one anyway:
+
+- do not use, repeat, store or write it anywhere, not even part of it and not to say which
+  key to revoke: the user knows which key they pasted;
+- tell them it is now exposed in the chat transcript, and that they should revoke it under
+  Settings > Developers and create a new one;
+- if you cannot tell their client from the environment, ask which one they use before
+  giving any client-specific steps, and give the steps for that client once they answer:
+  where the new key goes, or that it connects by browser sign-in and needs no key.
+
+**Checkpoint:** no secret appears anywhere in the conversation, the files or the commands.
+
+## Step 5: Connect Rhino MCP
+
+Rhino MCP is McNeel's. ShapeDiver ships no Rhino tools and cannot add tools to it.
+
+Platform limits, check first:
+
+- Windows, or macOS on Apple Silicon (ShapeDiver's Grasshopper plugin with Rhino MCP on
+  Apple Silicon is still to verify).
+- Rhino 8.19 or newer. Not Rhino 7, not Intel Macs, not Linux.
+- Only desktop clients reach Rhino MCP; claude.ai and ChatGPT on the web and mobile do not.
+
+Then give the client's Rhino MCP steps from its reference file:
+
+| Client | Rhino MCP |
+| :-- | :-- |
+| Claude Code | McNeel's Claude Code plugin `rhino-mcp@McNeel` from `mcneel/RhinoAI` (a planned dependency of this plugin) |
+| Claude Desktop chat | McNeel's `connector.mcpb` |
+| Codex and the ChatGPT desktop app | `MCPConnect` in Rhino, then `[mcp_servers.rhino]` in `~/.codex/config.toml` |
+| Antigravity | `agy plugin import claude` after McNeel's Claude Code plugin, or the router in `~/.gemini/config/mcp_config.json` |
+| Mistral Vibe | McNeel's Claude Code plugin in `~/.vibe/plugins/` (to verify), or the router in Vibe's `config.toml` |
+| Grok Build | Picked up from a user-scope Claude Code setup, or `grok mcp add` with the command `MCPConnect` prints |
+
+If the ShapeDiver Grasshopper plugin is missing, the user installs it in Rhino, or runs
+`Yak install ShapeDiver` from a shell (paths in the client reference files), then restarts
+Rhino. This version gives the command only; it does not run it.
+
+**Checkpoint:** the user's client lists Rhino's tools.
+
+## Step 6: Plan check before ShapeDiver desktop clients
+
+ShapeDiver desktop clients (Rhino as a ShapeDiver client: the `ShapeDiver` Rhino command
+to send and bake models) are a paid-plan feature. This is not about the AI apps above.
+No account is connected in this version, so before suggesting desktop clients ask the user
+which ShapeDiver plan they have, and point to
+[Desktop clients](https://help.shapediver.com/doc/shapediver-desktop-clients) for which
+plans include them. Once the account check tool exists, read the plan from it instead.
+The `ShapeDiver` Rhino command has its own browser login, separate from the AI client's
+connection; a user may need both.
+
+## Reference loading
+
+- Read [references/client-claude.md](references/client-claude.md) for Claude Code, Claude
+  Desktop, Cowork and claude.ai.
+- Read [references/client-codex.md](references/client-codex.md) for the ChatGPT desktop app,
+  Codex CLI and IDE, and ChatGPT web and mobile.
+- Read [references/client-antigravity.md](references/client-antigravity.md) for the
+  Antigravity App, CLI and IDEs.
+- Read [references/client-vibe.md](references/client-vibe.md) for Mistral Vibe.
+- Read [references/client-grok.md](references/client-grok.md) for Grok Build.
+
+Load only the file for the user's client.
+
+## Exit criteria
+
+- The client and surface are known, from the environment or from the user.
+- Install or update steps come from that client's reference file; anything marked "to
+  verify" is said as such, not guessed.
+- The user knows whether and when their client gets account access, and what works now
+  without an account.
+- No key, secret or token was asked for, accepted, repeated or written anywhere; a pasted
+  key led to the advice to revoke it.
+- Rhino MCP steps were given only for a supported platform and a desktop client.
+- ShapeDiver desktop clients were suggested only after the plan question.
+- Any request that is not setup was handed to `shapediver-router`.

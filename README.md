@@ -2,7 +2,7 @@
 
 One plugin package, `shapediver`, that brings ShapeDiver to AI assistants: Claude, OpenAI Codex and ChatGPT, Google Antigravity, Mistral Vibe and xAI Grok Build.
 
-**Status: planning.** Nothing is installable yet. Milestone M0 (a skills-only package for Claude, Codex and Antigravity) is next.
+**Status: M0 in progress.** The skills-only package for Claude, Codex and Antigravity is being built on branch `task/SS-10660`.
 
 - Plan: [`docs/plan/`](docs/plan/README.md)
 - Working on this repository with an AI agent: [`AGENTS.md`](AGENTS.md)

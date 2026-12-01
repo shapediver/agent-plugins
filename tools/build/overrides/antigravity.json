@@ -1,0 +1,9 @@
+{
+  "displayName": "ShapeDiver",
+  "logo": "./assets/logo.svg",
+  "suggestedPrompts": [
+    "Embed my ShapeDiver model in my website",
+    "Build a viewer for my ShapeDiver model in React",
+    "Set up ShapeDiver in this assistant"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "shapediver",
+  "displayName": "ShapeDiver",
+  "version": "0.1.0",
+  "description": "Build with ShapeDiver from your AI assistant: App Builder apps in Grasshopper, embedded viewers, and code for the ShapeDiver Platform and Geometry Backend APIs.",
+  "author": {
+    "name": "ShapeDiver",
+    "url": "https://www.shapediver.com"
+  },
+  "homepage": "https://help.shapediver.com",
+  "repository": "https://github.com/shapediver/agent-plugins",
+  "license": "MIT"
+}

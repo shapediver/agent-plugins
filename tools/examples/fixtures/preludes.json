@@ -1,0 +1,142 @@
+{
+  "shapediver-geometry-backend": {
+    "@shapediver/sdk.geometry-api-sdk-v2": [
+      "Configuration",
+      "SessionApi",
+      "OutputApi",
+      "ExportApi",
+      "FileApi",
+      "UtilsApi",
+      "ModelApi",
+      "ResponseError",
+      "processError",
+      "ReqCustomization",
+      "ReqExport"
+    ]
+  },
+  "shapediver-platform-backend": {
+    "@shapediver/sdk.platform-api-sdk-v1": [
+      "create",
+      "isPBForbiddenResponseError",
+      "isPBOAuthResponseError",
+      "isPBValidationResponseError",
+      "isPBNotFoundResponseError",
+      "isPBUnauthorizedResponseError",
+      "SdPlatformModelGetEmbeddableFields",
+      "SdPlatformModelQueryEmbeddableFields",
+      "SdPlatformModelTokenScopes",
+      "SdPlatformModelVisibility",
+      "SdPlatformSavedStateVisibility",
+      "SdPlatformSortingOrder"
+    ]
+  },
+  "shapediver-platform-geometry-workflows": {
+    "@shapediver/sdk.platform-api-sdk-v1": [
+      "create",
+      "SdPlatformModelGetEmbeddableFields",
+      "SdPlatformModelTokenScopes"
+    ],
+    "@shapediver/sdk.geometry-api-sdk-v2": [
+      "Configuration",
+      "SessionApi",
+      "OutputApi",
+      "ExportApi",
+      "FileApi",
+      "UtilsApi",
+      "ModelApi",
+      "ResponseError",
+      "processError",
+      "ReqCustomization",
+      "ReqExport"
+    ]
+  },
+  "shapediver-viewer": {
+    "@shapediver/viewer": [
+      "createSession",
+      "createViewport",
+      "sceneTree",
+      "addListener",
+      "removeListener",
+      "EVENTTYPE",
+      "EVENTTYPE_INTERACTION",
+      "EVENTTYPE_TRANSFORMATION_TOOLS",
+      "FLAG_TYPE",
+      "SDTF_TYPEHINT",
+      "POST_PROCESSING_EFFECT_TYPE",
+      "BlendFunction",
+      "KernelSize",
+      "AnimationData",
+      "GeometryData",
+      "HTMLElementAnchorCustomData",
+      "HTMLElementAnchorData",
+      "MaterialStandardData",
+      "ThreejsData",
+      "TreeNode",
+      "ITreeNode",
+      "ISessionApi",
+      "IViewportApi",
+      "IParameterApi",
+      "IAnimationTrack",
+      "IDraggingParameterProps",
+      "IGumballTransformParameterProps",
+      "IRectangleTransformParameterProps",
+      "ISelectionParameterProps",
+      "RestrictionDefinition",
+      "IGeometryRestrictionDefinition",
+      "ILineRestrictionDefinition",
+      "IPlaneRestrictionDefinition",
+      "IBloomEffectDefinition",
+      "IDepthOfFieldEffectDefinition",
+      "IHBAOEffectDefinition",
+      "IHueSaturationEffectDefinition",
+      "IOutlineEffectDefinition",
+      "ISSAOEffectDefinition",
+      "IVignetteEffectDefinition",
+      "isDrawingParameterApi",
+      "isGumballTransformParameterApi",
+      "isRectangleTransformParameterApi",
+      "isSelectionParameterApi",
+      "IOutputEvent"
+    ],
+    "@shapediver/viewer.features.interaction": [
+      "InteractionData",
+      "InteractionEngine",
+      "HoverManager",
+      "SelectManager",
+      "MultiSelectManager",
+      "CameraPlaneConstraint",
+      "addInteractionData",
+      "convertUserDefinedNameFilters",
+      "gatherNodesForPattern",
+      "matchNodesWithPatterns",
+      "ISelectEvent",
+      "IMultiSelectEvent",
+      "IDragEvent",
+      "IHoverEvent",
+      "checkNodeNameMatch"
+    ],
+    "@shapediver/viewer.features.transformation-tools": [
+      "GumballTransform",
+      "RectangleTransform",
+      "IGumballTransformEvent",
+      "IRectangleTransformEvent"
+    ],
+    "@shapediver/viewer.features.drawing-tools": [
+      "createDrawingTools"
+    ],
+    "@shapediver/viewer.features.attribute-visualization": [
+      "ATTRIBUTE_VISUALIZATION",
+      "AttributeVisualizationEngine",
+      "INumberAttribute",
+      "IStringAttribute"
+    ],
+    "react": [
+      "useEffect",
+      "useRef",
+      "useState"
+    ],
+    "gl-matrix": [
+      "vec3"
+    ]
+  }
+}

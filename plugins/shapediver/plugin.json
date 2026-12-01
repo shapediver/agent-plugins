@@ -1,13 +1,47 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "shapediver",
-  "version": "0.0.0",
-  "description": "Work with ShapeDiver from your AI assistant: build App Builder apps in Grasshopper, and manage, compute and publish ShapeDiver models.",
+  "version": "0.1.0",
+  "description": "Build with ShapeDiver from your AI assistant: App Builder apps in Grasshopper, embedded viewers, and code for the ShapeDiver Platform and Geometry Backend APIs.",
   "author": {
     "name": "ShapeDiver",
     "url": "https://www.shapediver.com"
   },
   "homepage": "https://help.shapediver.com",
   "repository": "https://github.com/shapediver/agent-plugins",
-  "keywords": ["shapediver", "grasshopper", "rhino", "parametric", "configurator", "3d"]
+  "license": "MIT",
+  "keywords": [
+    "shapediver",
+    "grasshopper",
+    "rhino",
+    "parametric",
+    "configurator",
+    "3d"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ShapeDiver",
+        "shortDescription": "Parametric 3D configurators",
+        "longDescription": "Skills for building with ShapeDiver: embed ShapeDiver models in websites with the Viewer, build App Builder apps, author App Builder setups in Grasshopper, and write code against the ShapeDiver Platform and Geometry Backend APIs. For designers and developers who publish Grasshopper models with ShapeDiver. This version has no access to your ShapeDiver account: the assistant writes code and guides you, and it never asks for access keys in the chat. Access to your own models arrives in a later release.",
+        "developerName": "ShapeDiver",
+        "category": "Design",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://www.shapediver.com",
+        "privacyPolicyURL": "https://www.shapediver.com/privacy",
+        "termsOfServiceURL": "https://www.shapediver.com/terms",
+        "defaultPrompt": [
+          "Embed my ShapeDiver model in my website",
+          "Build a viewer for my ShapeDiver model in React",
+          "Set up ShapeDiver in this assistant"
+        ],
+        "brandColor": "#03052F",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.svg"
+      },
+      "onboardingSkill": "./skills/shapediver-setup/SKILL.md"
+    }
+  }
 }

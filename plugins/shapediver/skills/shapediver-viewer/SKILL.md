@@ -1,0 +1,445 @@
+---
+name: shapediver-viewer
+description: >
+  Use this skill when the user wants custom code with the ShapeDiver Viewer V3
+  API (`@shapediver/viewer` or the CDN bundle) that they run themselves: a web
+  page or React component with a 3D viewport, session and parameter controls,
+  commit patterns, export downloads, materials, and interaction features such as
+  selection, hover, drag, gumball, drawing tools and attribute visualization.
+  Covers CDN and NPM setups. Do NOT use this skill for a ready-made configurator
+  without custom code (iframe, theme or fork); use `shapediver-appbuilder`. Do
+  NOT use this skill for server-side computation, exports or files without a
+  browser; use `shapediver-geometry-backend`. Do NOT use this skill when the
+  user wants the assistant to look up or change their account now; use
+  `shapediver-router`.
+license: MIT
+---
+
+# ShapeDiver Viewer V3 API
+
+> **Before you start:** This skill is for code or configuration the user runs themselves.
+> If the user wants you to do something in their ShapeDiver account now (list, inspect,
+> compute, export, upload or publish their models), use `shapediver-router` instead and
+> write no code unless they ask for it. If it is unclear which skill fits, read
+> `shapediver-router` first. Never ask the user to paste a
+> key, secret or token into the chat.
+
+Follow every rule in this file exactly. Do not improvise or work around any constraint.
+
+**Scope discipline:** Touch only what the user asked for. Do not add features, refactor
+adjacent code, or "improve" files beyond the stated request. If the user asks for a slider,
+build a slider — do not add export buttons, camera controls, or interaction features
+they did not request.
+
+---
+
+## Workflow
+
+Follow these steps in order. Do not skip steps or jump ahead to writing code.
+Each step has a checkpoint — do not proceed until the checkpoint is met.
+
+### Step 1: Collect Model Identifiers and Metadata
+
+Obtain `ticket`, `modelViewUrl`, and parameter/output/export metadata.
+Use the identifiers from Option A or the manual values from Option B below.
+
+**Checkpoint:** You have real values for `ticket` and `modelViewUrl`, OR you have inserted
+placeholders and asked the user to provide them. You have confirmed the AppBuilder output
+check below.
+
+### Step 1a: AppBuilder Output Check (mandatory before writing any code)
+
+Scan the outputs list from the user-provided metadata for an output named
+**"AppBuilder"** (exact name, case-insensitive). Do this **before reading further**.
+
+**If found:** Stop. Ask the user:
+
+> _"This model has an AppBuilder output — it is configured for the ShapeDiver App Builder.
+> Are you sure you want a custom Viewer API integration instead? The App Builder may
+> already cover your needs with less effort."_
+
+If they confirm custom integration, document their reason and continue.
+If they want App Builder, hand off to the `shapediver-appbuilder` skill.
+
+**Checkpoint:** You have confirmed no AppBuilder output exists, OR the user has explicitly
+confirmed they want a custom integration despite the AppBuilder output.
+
+### Step 2: Choose CDN or NPM
+
+Ask the user's stack if not obvious. Use CDN + plain HTML for single-page demos, prototypes,
+and embeds. Use NPM + framework for production apps with build tooling. See "Setup" below.
+
+**Checkpoint:** CDN or NPM decision is made. If CDN: you will use a single `bundle.js`
+script tag (Rule 7). If NPM: you know the framework (React, Vue, plain TS).
+
+### Step 3: Scaffold the Page / Component
+
+Create the HTML file or React component with the canvas element.
+
+**Checkpoint:** The canvas element is **always present in the DOM** — not conditionally
+rendered (Rule 11). If showing a loading state, it is an overlay on top of the
+always-present canvas. The correct script tag (CDN) or imports (NPM) are in place.
+
+### Step 4: Create Viewport and Session
+
+Write the initialization code: create viewport first, then session. Always `await` both.
+See "Quick API Overview" below.
+
+**Checkpoint:** `createViewport` is called before `createSession`. Both calls are awaited.
+`ticket` and `modelViewUrl` are hardcoded from user-provided values — not exposed as UI
+inputs (Rule 5). Error handling wraps initialization with `getSDErrorMessage` (Rule 8).
+
+### Step 5: Build Parameter Controls
+
+Render UI controls for each parameter based on `param.type`. Filter out `param.hidden`,
+sort by `param.order`, group by `param.group`.
+
+**Checkpoint — verify ALL of these before proceeding:**
+
+- Every control follows the commit rules in
+  [core-patterns.md](references/core-patterns.md) § Commit Rules (Rule 1): display while
+  interacting, commit once at the end. Sliders use `useRef` to avoid stale closures (Rule 3).
+- Color format is `0xRRGGBBAA` (Rule 4).
+- `session.customize()` is called explicitly after setting `param.value` (Rules 9–10).
+- Values are formatted correctly per type — see "Parameter Formatting" reference.
+- **When multiple parameter types are requested, ALL must appear in the delivered file.**
+  A partial implementation is not acceptable — do not truncate or omit any requested
+  control type. Prioritize complete code over explanatory prose.
+
+### Step 6: Add Interaction Features (if requested)
+
+Only if the user asked for interactions (selection, drag, drawing tools, gumball, etc.).
+Load the specific reference file listed in "Interaction Features" below.
+
+**Checkpoint:** Type guards are used before accessing `param.settings` (Rule 6). Settings
+are normalized with `getInteractionProps()` (Rule 6) — never read directly from
+`param.settings`. The correct reference file has been read and its rules followed.
+
+### Step 7: Add Exports and Outputs (if requested)
+
+Only if the user asked for file downloads or data output reading.
+`export.request()` must be called explicitly — exports do not auto-trigger.
+
+**Checkpoint:** Export requests use the correct API. Output data is read from
+`output.content`. Error handling is in place.
+
+### Step 8: Add Cleanup
+
+Add `session.close()` and `viewport.close()` in the appropriate cleanup path
+(React `useEffect` return, `window.onbeforeunload`, etc.).
+
+**Checkpoint:** Both session and viewport are closed on teardown. No dangling sessions.
+
+### Step 9: Review Against Critical Rules
+
+Before delivering, re-read Critical Rules 1–12 below and verify the generated code
+against every one. Fix any violations.
+
+**Checkpoint — exit criteria (all must be true):**
+
+- Every Critical Rule (1–12) has been checked and the code complies.
+- No model-specific values are invented — only user-provided or placeholder values are used.
+- Credentials are not exposed in UI input fields.
+- The code is a complete, runnable file — not a fragment.
+
+### Step 10: Serve Locally
+
+If the model's allowed domains are known (the user provided them or they were gathered
+from the Platform), check them for a `localhost` entry (e.g., `localhost:5000`, `127.0.0.1:8080`).
+
+If a localhost domain with a specific port is found, serve the generated file on that port:
+
+```bash
+npx serve -l <port>
+```
+
+If no localhost entry exists in `allowedDomains`, inform the user that they need to add
+their local development domain (e.g., `localhost:3000`) to the model's embedding domains
+at https://www.shapediver.com/app/settings/domains before the viewer session will work
+locally — otherwise session creation will fail with HTTP 403.
+
+**Checkpoint:** The file is served on a port that matches a whitelisted domain, or the user
+has been informed about the domain whitelisting requirement.
+
+---
+
+## Obtaining Model-Specific Values
+
+### Option A: Identifiers already known, or server-side credentials
+
+The model slug (the URL identifier from `shapediver.com/app/m/{slug}`), the model view URL and
+the embedding ticket are non-secret identifiers. The user provides them, or `shapediver-router`
+has already gathered them. Use them as given.
+
+For server-side use, the code reads `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET`
+and `SHAPEDIVER_PLATFORM_URL` from the environment. The access key stays in environment variables
+on the user's machine or server. Never ask the user to paste an access key ID, secret, client
+secret or token into the chat, and never put one on a command line or in browser code. Example
+code may use placeholders such as `<your-key-id>` only where it reads these environment variables.
+
+### Option B: Manual values from the user
+
+If the user provides `ticket` and `modelViewUrl` directly (from the "Developers" tab on
+shapediver.com), use those values as-is.
+
+### Placeholders — Never Invent Model-Specific Values
+
+Use ONLY values the user has explicitly provided or that `shapediver-router` has gathered.
+If missing, use the placeholder and ask.
+
+| Value | Placeholder |
+| -- | -- |
+| `ticket` | `"PASTE_YOUR_TICKET_HERE"` |
+| `modelViewUrl` | `"PASTE_YOUR_MODEL_VIEW_URL_HERE"` |
+| Parameter name/ID | `"PARAM_NAME_OR_ID"` |
+| Output name/ID | `"OUTPUT_NAME_OR_ID"` |
+| Export name/ID | `"EXPORT_NAME_OR_ID"` |
+
+**When the user provides values** (e.g., `ticket: abc123` in the prompt): use them
+exactly as-is. Do NOT add comments calling them placeholders or suggesting they need
+to be replaced — they are the real values.
+
+Do NOT filter or group parameters by guessing names. If grouping is needed, ask the user
+for exact names/IDs. `param.type` tells you how to render a control, not which group it
+belongs to.
+
+---
+
+## Critical Rules
+
+These are the most commonly violated patterns. Read all before writing code.
+For code examples of each rule, see [references/core-patterns.md](references/core-patterns.md).
+
+### Rule 1: Commit once, at the end of the interaction
+
+Update local display state while the user interacts; set `param.value` and call
+`session.customize()` once when the interaction ends (slider release, colour picker closed,
+blur, dropdown/checkbox selection). Changing values and requesting customization can send
+backend requests and trigger HTTP 429 rate limiting if done per movement. The per-control
+events, the colour rule and the UI-library variants live in one place:
+[core-patterns.md](references/core-patterns.md) § Commit Rules. Colour pickers:
+[ui-patterns.md](references/ui-patterns.md) Pattern E.
+
+### Rule 2: Colour picker — display on `input`, commit on the DOM `change` event
+
+See Rule 1 and Pattern E. Never commit from React `onChange` or `oninput` on a colour input
+(including through a wrapper function); for a live 3D preview use Rule 12.
+
+### Rule 3: Slider — use `useRef` to avoid stale closures
+
+React state is async. Reading state in `onMouseUp` captures the previous render's value.
+See [ui-patterns.md](references/ui-patterns.md) Pattern D.
+
+### Rule 4: Color format is `0xRRGGBBAA`
+
+`<input type="color">` only accepts `#RRGGBB`. Convert with `slice(2, 8)`, NOT `slice(-6)`.
+See [parameter-formatting.md](references/parameter-formatting.md) § Color.
+
+### Rule 5: Hardcode the embedding values; never put credentials in the browser
+
+The embedding `ticket` and `modelViewUrl` are public identifiers that ship in browser code by
+design. Hardcode them from what the user provides; never create input fields for end users to
+enter them. Backend tickets, JWTs, access keys and Platform tokens are credentials and never
+appear in browser code, UI fields or the chat; a JWT for a model with strong authorization
+comes from the user's server through `refreshJwtToken`.
+
+### Rule 6: Check `param.type` before using type-specific APIs
+
+Use type guards (`isDrawingParameterApi`, `isSelectionParameterApi`, etc.) before accessing
+`param.settings`. Do not assume a type from the user's description. For interaction
+parameters, read settings through `getInteractionProps()`, never directly; the typed shape
+and the runtime shape differ. See
+[parameter-output-export-api.md](references/parameter-output-export-api.md) § Interaction
+settings.
+
+### Rule 7: CDN — single `bundle.js`, correct globals
+
+- Use `https://viewer.shapediver.com/v3/latest/bundle.js` with `crossorigin="anonymous"` (REQUIRED)
+- The global is **`SDV`**, not `SDV3`
+- Do NOT add extra `<script>` tags or use esm.sh/unpkg/jsDelivr
+
+### Rule 8: Show actual errors, never generic messages
+
+Use `getSDErrorMessage(e)` to extract the real error. See [core-patterns.md](references/core-patterns.md) § Error Extraction.
+
+### Rule 9: Do NOT enable `customizeOnParameterChange`
+
+Leave it `false` (default). Call `session.customize()` explicitly after setting values.
+
+### Rule 10: Setting `param.value` does NOT send a request
+
+Always call `session.customize()` after setting values (shorthand keys are parameter IDs,
+see [session-api.md](references/session-api.md)).
+
+### Rule 11: Canvas MUST be in the DOM before `createViewport`
+
+Never conditionally render the canvas. Use a loading overlay on top of an always-present canvas.
+See [core-patterns.md](references/core-patterns.md) § React Architectural Rules.
+
+### Rule 12: Live color preview — use client-side material mutation, NOT `session.customize()`
+
+When the user wants **live color preview without committing to the server immediately**,
+do NOT call `session.customize()` on every color picker movement — this causes 429 errors
+and lag. Instead, **mutate `color` on the existing `MaterialStandardData` objects in-place**
+using an `output.updateCallback` + `viewport.update()` pattern. Stage the value and commit
+only when the user explicitly clicks Apply.
+
+**⚠️ Never replace a material object with `new MaterialStandardData()`** — this discards
+all texture maps and breaks the model's appearance. Always mutate the existing object.
+
+Call `updateVersion()` on each mutated `GeometryData` and `MaterialStandardData` at the
+leaf level (not just the output node) — geometry can be 6+ levels deep.
+
+Register `output.updateCallback` so the color override persists after server-triggered
+geometry updates (e.g., after clicking Apply).
+
+See [advanced-patterns.md](references/advanced-patterns.md) Pattern L for the full implementation.
+
+---
+
+## Anti-Rationalization Table
+
+These are the shortcuts you will be tempted to take. Each one breaks the integration.
+
+| You will think… | Why it is wrong |
+| :-- | :-- |
+| "This is a simple demo, so `onChange` on the slider is fine." | Customizing on every movement can trigger HTTP 429 rate limits within seconds of dragging a slider. Commit at the end (`onChangeEnd` / `onMouseUp`). Always. |
+| "I'll add a text field for the ticket so the user can test easily." | The embedding ticket is fixed per model; a field adds nothing for end users and invites pasting real credentials into forms. Hardcode it from the provided value. |
+| "I don't need a helper — I'll read `settings.nameFilter` directly." | The runtime settings can be wrapped as `{ type, props }`, so a direct read can return `undefined`. Always normalize with `getInteractionProps()`. |
+| "I know what parameter names this model has — I'll hardcode them." | You do not know. Parameter names are model-specific. Use placeholders or values the user provided. Never invent names. |
+| "The user asked for a configurator, so I'll add export buttons too." | The user asked for what they asked for. Adding unrequested features violates scope discipline and bloats the code with untested behavior. |
+| "I'll use `esm.sh` / `unpkg` / `jsDelivr` for the CDN bundle." | The only supported CDN URL is `https://viewer.shapediver.com/v3/latest/bundle.js`. Third-party CDNs serve broken or incomplete builds. |
+| "The code compiles, so it's correct — no need to re-check the rules." | Rules 1–4 are violated in the majority of LLM-generated ShapeDiver code. Step 9 of the Workflow exists because this rationalization is the most common failure mode. |
+
+---
+
+## Setup
+
+**CDN vs. NPM decision:** Use CDN + plain HTML for single-page demos, prototypes, and
+embeds. Use NPM + framework (React, Vue, etc.) for production apps with build tooling.
+
+### CDN (plain HTML)
+
+```html
+<script
+  src="https://viewer.shapediver.com/v3/latest/bundle.js"
+  crossorigin="anonymous"
+></script>
+```
+
+Use a fixed version (`X.X.X`) in production. **This single script includes ALL features** —
+viewer, interactions, drawing tools, transformation tools, and attribute visualization.
+Do NOT add extra `<script>` tags for individual features. Globals: `SDV`, `SDVInteractions`,
+`SDVDrawingTools`, `SDVTransformationTools`, `SDVAttributeVisualization`. There is no `THREE`
+global; see [threejs-objects.md](references/threejs-objects.md).
+
+### CDN + React
+
+`window.SDV` is not available at mount time. Use the `loadShapeDiverCDN()` loader from
+[advanced-patterns.md](references/advanced-patterns.md) Pattern K — do NOT write your own.
+
+### NPM / React
+
+```ts
+import { createViewport, createSession } from "@shapediver/viewer";
+```
+
+For SSR (Next.js, Shopify Hydrogen), dynamic-import inside `useEffect`.
+
+### Feature Packages (NPM vs. CDN)
+
+| Feature | NPM Package | CDN Global |
+| :-- | :-- | :-- |
+| Selection, Hover, Drag | `@shapediver/viewer.features.interaction` | `SDVInteractions` |
+| Drawing Tools | `@shapediver/viewer.features.drawing-tools` | `SDVDrawingTools` |
+| Gumball / Rectangle | `@shapediver/viewer.features.transformation-tools` | `SDVTransformationTools` |
+| Attribute Visualization | `@shapediver/viewer.features.attribute-visualization` | `SDVAttributeVisualization` |
+
+---
+
+## Quick API Overview
+
+Create viewport first, then session. Always `await` both.
+
+<!-- example: given
+declare const canvasRef: { current: HTMLCanvasElement };
+-->
+```ts
+const viewport = await SDV.createViewport({
+  id: "vp",
+  canvas: canvasRef.current, // an HTMLCanvasElement, narrowed from getElementById
+});
+const session = await SDV.createSession({
+  id: "session",
+  ticket,
+  modelViewUrl,
+});
+session.automaticSceneUpdate = true;
+```
+
+### Key APIs
+
+- **Parameters:** `session.parameters` (by ID), `session.getParameterByName(name)` (by name, returns an array)
+- **Outputs:** `session.outputs`, `session.getOutputByName(name)`
+- **Exports:** `session.exports`, `session.getExportByName(name)`, `session.getExportByType(type)` — must call `export.request(parameters?)` explicitly; accepts optional `{ [paramId]: value }` overrides
+- **Customize:** `param.value = newVal; await session.customize();`
+- **Sort params for UI:** `Object.values(session.parameters).filter(p => !p.hidden).sort((a,b) => (a.order??0) - (b.order??0))`
+- **Close:** `session.close(); viewport.close();` in cleanup
+
+### Parameter Properties
+
+- **`param.type`** — determines how to render a control and format the value:
+  `Bool`, `Int`, `Float`, `Even`, `Odd`, `String`, `StringList`, `Color`, `File`,
+  `Drawing`, `Interaction`
+- **`param.settings`** — pre-configured settings for `Drawing` and `Interaction` params.
+  Use type guards to determine the sub-type: `isSelectionParameterApi(param)`,
+  `isDraggingParameterApi(param)`, `isGumballTransformParameterApi(param)`,
+  `isRectangleTransformParameterApi(param)`, `isDrawingParameterApi(param)`.
+  For interaction parameters normalize with `getInteractionProps()` (Rule 6).
+- **`param.group`** — model-author grouping from Grasshopper. Use this to organize UI
+  sections. Do NOT guess groups from parameter names.
+- **`param.visualization`** — hint for UI rendering (e.g., `CHECKLIST`, `SLIDER`)
+- **`param.order`** — sort order intended by the model author
+- **`param.hidden`** — if `true`, do not show in UI
+
+Some models also define **dynamic parameters** in their AppBuilder output that change
+based on model state. See [references/dynamic-parameters.md](references/dynamic-parameters.md).
+
+For detailed API surfaces, load the specific reference needed:
+
+- **Session API** (creation, customization, parameter/output access, model states, JWT, file uploads): [references/session-api.md](references/session-api.md)
+- **Viewport API** (camera restrictions, environment, branding, screenshots, AR, rendering): [references/viewport-api.md](references/viewport-api.md)
+- **Parameter, Output & Export API** (properties, type guards, export requests, output updates): [references/parameter-output-export-api.md](references/parameter-output-export-api.md)
+- **Scene Tree, Materials, Events, Animations, Three.js** (ITreeNode, MaterialStandardData, event listeners, glTF): [references/scene-tree-materials.md](references/scene-tree-materials.md)
+- **Advanced Topics** (domain whitelisting, JWT, initial parameters, multi-session, performance): [references/advanced-topics.md](references/advanced-topics.md)
+
+For code patterns, load the specific reference needed:
+
+- **Parameter Formatting & `toSDValue()`** (Bool, Int, Float, StringList, Color, File conversion): [references/parameter-formatting.md](references/parameter-formatting.md)
+- **Core Patterns** (commitParam, error extraction, React architectural rules, commit events): [references/core-patterns.md](references/core-patterns.md)
+- **UI Patterns A–I** (CDN setup, React setup, slider, dropdown, color picker, export, output, router): [references/ui-patterns.md](references/ui-patterns.md)
+- **Advanced Patterns J–M & Troubleshooting** (screenshot, CDN+React loader, live material override, file upload, error table): [references/advanced-patterns.md](references/advanced-patterns.md)
+
+For advanced troubleshooting beyond the quick-reference table, see
+[references/troubleshooting.md](references/troubleshooting.md).
+
+---
+
+## Interaction Features
+
+When the user wants interaction features, load the specific reference:
+
+- **Name Filters** (`nameFilter` patterns that target scene nodes): [references/name-filters.md](references/name-filters.md)
+- **Selection** (click to select/deselect, multi-select, several selection parameters): [references/interactions-selection.md](references/interactions-selection.md). **Always includes hover**; do not set up hover separately with selection.
+- **Hovering** (hover feedback on its own): [references/interactions-hovering.md](references/interactions-hovering.md)
+- **Dragging** (move objects, constraints): [references/interactions-dragging.md](references/interactions-dragging.md)
+- **Gumball Transform** (3D translate/rotate/scale gizmo): [references/gumball-transform.md](references/gumball-transform.md)
+- **Rectangle Transform** (2D planar gizmo): [references/rectangle-transform.md](references/rectangle-transform.md)
+- **Drawing Tools** (draw and edit points and lines, value format): [references/drawing-tools-reference.md](references/drawing-tools-reference.md)
+- **HTML Anchors** (labels, images and in-scene UI on 3D objects): [references/html-anchors.md](references/html-anchors.md)
+- **Attribute Visualization** (color-code geometry by data, sdTF): [references/attribute-visualization.md](references/attribute-visualization.md)
+- **Post-Processing** (bloom, SSAO, depth of field, outline, custom effects): [references/post-processing.md](references/post-processing.md)
+- **Animations** (keyframe tracks, looping, glTF animations): [references/animations.md](references/animations.md)
+- **Augmented Reality** (availability, launch on device, QR code links): [references/augmented-reality.md](references/augmented-reality.md)
+- **Three.js Objects** (custom Object3D, converted meshes): [references/threejs-objects.md](references/threejs-objects.md)
+- **glTF Loader** (load external glTF/glb assets): [references/gltf-loader.md](references/gltf-loader.md)

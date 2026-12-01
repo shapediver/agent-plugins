@@ -1,0 +1,49 @@
+name: Skill examples
+
+# Compiles the TypeScript examples in the skills against the SDK versions pinned in
+# tools/examples/package.json. Runs only when a skill, the check or its pins change, so a
+# Dependabot bump of an SDK shows which examples the new version breaks.
+on:
+  pull_request:
+    paths:
+      - plugins/shapediver/skills/**
+      - tools/examples/**
+      - package.json
+      - package-lock.json
+      - .github/workflows/examples.yml
+  push:
+    branches:
+      - development
+      - main
+    paths:
+      - plugins/shapediver/skills/**
+      - tools/examples/**
+      - package.json
+      - package-lock.json
+      - .github/workflows/examples.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Skill TypeScript examples compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/examples/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix tools/examples
+      - run: npm run check:examples

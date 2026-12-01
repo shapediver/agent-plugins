@@ -13,20 +13,22 @@ Guidance for AI coding agents working in this repository (Claude Code, Codex, An
 - Build shared behavior from the main plan, and client behavior only from that client's document. A client document never changes how shared files behave for other clients.
 - "To verify" marks an open fact: write a test for it first, then record the result in that client document's open questions.
 - Use the fixed names from the main plan verbatim: plugin and marketplace `shapediver`, plugin directory `plugins/shapediver/`, servers `shapediver-local` and `shapediver`, variables `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET`, `SHAPEDIVER_PLATFORM_URL`.
-- Hand-edit only source files (`plugins/shapediver/plugin.json`, `mcp.json`, `skills/`, `assets/`, `client-hooks/`, `tools/build/overrides/`). Everything else under `plugins/shapediver/` and the root marketplace files are generated; never edit them by hand.
+- Hand-edit only source files (`plugins/shapediver/plugin.json`, `mcp.json`, `skills/`, `assets/`, `client-hooks/`, `README.md`, `PRIVACY.md`, `LICENSE`, `tools/build/overrides/`). Everything else under `plugins/shapediver/` and the root marketplace files are generated; never edit them by hand.
 - Never create `hooks/hooks.json`, `agents/`, `commands/` or `rules/` at `plugins/shapediver/`; several clients load those paths automatically.
 - No top-level `bin/` inside the plugin. Every configured path starts with `./` or a plugin-root variable and stays inside the plugin.
 - One version for plugin, server and every manifest, taken from `plugins/shapediver/plugin.json`.
 - No secrets anywhere: not in files, examples, tests, logs or commit messages. Never ask a user to paste a key into a chat.
 - Skills refer to tools by function, never by a client-specific tool prefix.
+- Code that a skill runs inside Rhino through Rhino MCP follows "Code in Rhino" in the main plan's security section; the rule lives there, not here.
+- Every skill except the router is one kind (setup, act or build) and follows "Skills and routing" in the main plan: act skills use tools and never write code to reach the account; build skills write code and never act on the account; each API fact lives in one reference file.
 
 ## Current state
 
-Planning only. See "M0" in the main plan for the next work; open decisions are listed under "Risks, open questions, next steps".
+M0 is implemented on `task/SS-10660` and in review: see the [M0 implementation plan](docs/plan/m0-implementation.md) for work packages, the state at the end of implementation and what is still open. Later milestones start only after M0 is merged, each with its own implementation plan and review. Open decisions are listed under "Risks, open questions, next steps" in the main plan and under "Decisions and inputs" in the M0 implementation plan.
 
 ## Definition of done for a change
 
 - Generator run and generated files committed (from M0).
 - All validators pass (from M0).
-- Evals pass for every changed skill.
+- Evals pass for every changed skill, and its TypeScript examples compile (`npm run check:examples`).
 - Plan updated if behavior or a decision changed.

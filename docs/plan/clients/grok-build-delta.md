@@ -1,0 +1,81 @@
+# ShapeDiver Agent Plugin — Grok Build delta
+
+Read the [main plan](../main-plan.md) first. This document lists only what differs for xAI Grok Build, in the same section order as every client document. Where it disagrees with the main plan, it wins for Grok Build only.
+
+## 1. Status and surfaces
+
+Wave 2. Grok Build entered early beta on May 25, 2026 and got its plugin marketplace on June 11, 2026. The official surface is the CLI on macOS, Linux and Windows, plus ACP so editors can drive it. The desktop apps found so far are community projects; an official desktop app is to verify.
+
+| Surface | Skills | Account tools | Rhino MCP | Install path |
+| --- | --- | --- | --- | --- |
+| Grok Build CLI | Yes | None before M3; remote server (M3) | Yes (section 5) | `grok plugin install <path> --trust`; marketplace after listing |
+| Editors via ACP | Same as CLI | Same as CLI | Same as CLI | Uses the CLI's `~/.grok` setup |
+
+## 2. Package layer
+
+Grok Build uses a Claude-like layout: `skills/`, `commands/`, `agents/`, `hooks/hooks.json`, `.mcp.json` and `.lsp.json`, with an optional manifest that adds metadata or overrides component paths. Whether it reads the Agent Plugins root `plugin.json` and `mcp.json` is to verify.
+
+| File | Content |
+| --- | --- |
+| `skills/` (portable core) | Loaded as is |
+| `plugins/shapediver/.grok-plugin/plugin.json` (generated) | Name, version, description, and an MCP path override pointing at `./client-config/grok/mcp.json` |
+| `plugins/shapediver/client-config/grok/mcp.json` (generated) | Same servers as the portable `mcp.json`, in Grok's `.mcp.json` format, without Claude's `${user_config.*}` references |
+| `.grok-plugin/marketplace.json` (repo root) | Marketplace for self-hosted installs |
+
+Rules specific to Grok Build:
+
+- **Never read Claude's `.mcp.json`.** Grok Build reads `.mcp.json` by default, but the Claude layer's version carries `${user_config.*}` references Grok cannot expand. The path override above avoids it; whether overriding is supported for MCP is to verify. As a second guard, the server treats any unexpanded `${...}` value as absent (main plan).
+- Grok Build also picks up MCP servers from `~/.claude.json`, `.cursor/mcp.json` and project `.mcp.json` files; the setup skill checks for a duplicate `shapediver` server.
+- `hooks/hooks.json` stays empty (main plan rule).
+- Validate with `grok plugin validate .` and inspect with `grok inspect --json`.
+
+## 3. Install and dashboard button
+
+- **Before listing (M2–M3):** "Add to Grok Build" shows a clone command plus `grok plugin validate` and `grok plugin install ./plugins/shapediver --trust`; adding the repo marketplace by command is to verify.
+- **After listing (M4):** submit a pull request to `xai-org/plugin-marketplace` adding a remote source pinned to a full 40-character commit SHA (Grok verifies the pin after cloning). Users then run `/marketplace` or `grok plugin install shapediver`.
+- Every release needs a new pinned SHA in that pull request; the release process in the main plan includes it.
+
+## 4. Account connection
+
+**M1.** No account access before M3; skills, Rhino authoring and local compute work without an account. No per-plugin secret prompt is documented.
+
+**M3.** Grok prompts users to connect their account for plugins with hosted MCP servers; the redirect URI must be registered on the platform (to verify).
+
+## 5. Rhino and local workflows
+
+- **Rhino MCP:** users who configured Rhino MCP for Claude Code at user scope may get it automatically, because Grok reads `~/.claude.json`. Otherwise add it with `grok mcp add` and the command `MCPConnect` prints (syntax to verify).
+- **ShapeDiver Grasshopper plugin:** `Yak` through Grok's shell after explicit approval.
+- **Local compute:** reachable from the CLI through `shapediver-local`.
+
+## 6. Client-only features
+
+None planned. Grok supports commands, agents, hooks and LSP servers, but ShapeDiver ships only skills and MCP servers.
+
+## 7. Milestone deltas
+
+| Milestone | Grok-specific work | Exit |
+| --- | --- | --- |
+| M0–M1 | Generated `.grok-plugin/plugin.json` and `client-config/grok/mcp.json` (smoke test only) | `grok plugin validate` clean; `grok inspect` lists the skills |
+| M2 | Dashboard button; Rhino MCP guidance | Local loop (authoring, local compute, upload readiness) in Grok Build on Windows and Apple Silicon macOS; upload and publish from M3 |
+| M3 | Redirect URI registered | Account connects through sign-in |
+| M4 | Pull request to `xai-org/plugin-marketplace` | Listed in the official marketplace |
+
+## 8. Acceptance tests
+
+Grok Build CLI on Windows and Apple Silicon macOS: validate, install, `grok inspect` shows one `shapediver` server with no Claude placeholders, skill routing, "not connected" message before M3, local compute verification, Rhino MCP connection; from M3: account connection, "list my models", upload flow.
+
+## 9. Open questions
+
+- [x] Does Grok Build read Agent Plugins `plugin.json`? Yes: with only the root `plugin.json` left, `grok plugin validate` reads it (grok 1.0.92, 2026-11-28). `mcp.json` is not checked yet (M3, when the plugin has servers); until then the Grok layer stays as generated.
+- [x] Facts from grok 1.0.92 (CLI, macOS, 2026-11-28): `grok plugin validate .` passes on our plugin (part of `npm run validate:clients`); `grok plugin install <folder> --trust` copies it to `~/.grok/installed-plugins/` and `grok inspect --json` lists all 11 skills as plugin skills; Grok also loads the user's Claude Code skills and MCP servers (`~/.claude`, `~/.claude.json`), so a routing eval in Grok needs a clean profile; `grok -p` runs headless; a grok.com login works, and other model providers can be added as `[model.<key>]` with `base_url` and `env_key` in `~/.grok/config.toml`.
+- [ ] Can the optional manifest override the MCP config path?
+- [ ] Is there an official Grok Build desktop app?
+- [ ] Command to add a self-hosted marketplace.
+- [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
+
+## 10. Sources
+
+- [Grok Build overview](https://docs.x.ai/build/overview)
+- [Grok Build Plugin Marketplace announcement](https://x.ai/news/grok-plugin-marketplace)
+- [xai-org/plugin-marketplace](https://github.com/xai-org/plugin-marketplace) (layout, SHA pinning)
+- [Grok Build guide](https://freakyjolly.com/grok-build-guide/) (MCP config sources)

@@ -1,0 +1,35 @@
+{
+  "name": "shapediver-agent-plugins",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Build tooling for the ShapeDiver agent plugin: generator, validators and client checks.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node tools/build/src/cli.ts build",
+    "check": "node tools/build/src/cli.ts check",
+    "check:examples": "node tools/examples/src/check-examples.ts",
+    "release-check": "node tools/build/src/cli.ts release-check",
+    "validate:clients": "node tools/build/src/client-validate.ts",
+    "install:smoke": "node tools/build/src/install-smoke.ts",
+    "schemas:refresh": "node tools/build/src/schemas-refresh.ts",
+    "test": "node --test \"tools/*/test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "eval:claude": "node tools/evals/src/claude.ts",
+    "eval:codex": "node tools/evals/src/codex.ts",
+    "eval:antigravity": "node tools/evals/src/antigravity.ts",
+    "eval:tasks:claude": "node tools/evals/src/claude-tasks.ts",
+    "eval:rhino-scripts": "node tools/evals/src/rhino-scripts.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "secretlint": "14.1.0",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  }
+}
