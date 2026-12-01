@@ -24,7 +24,7 @@ Guidance for AI coding agents working in this repository (Claude Code, Codex, An
 
 ## Current state
 
-M0 is implemented on `task/SS-10660` and in review: see the [M0 implementation plan](docs/plan/m0-implementation.md) for work packages, the state at the end of implementation and what is still open. Later milestones start only after M0 is merged, each with its own implementation plan and review. Open decisions are listed under "Risks, open questions, next steps" in the main plan and under "Decisions and inputs" in the M0 implementation plan.
+M0 is released as v0.1.0 (2026-12-01): see the [M0 implementation plan](docs/plan/m0-implementation.md) for work packages, the release record and what is still open. Later milestones start only after M0 is merged, each with its own implementation plan and review. Open decisions are listed under "Risks, open questions, next steps" in the main plan and under "Decisions and inputs" in the M0 implementation plan.
 
 ## Definition of done for a change
 
