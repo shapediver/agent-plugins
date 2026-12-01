@@ -119,7 +119,10 @@ For Cursor that is `~/.cursor/mcp.json`:
 }
 ```
 
-On Windows with Rhino 8 the router lives at `%APPDATA%\McNeel\Rhinoceros\packages\8.0\Rhino-MCP-Platform\<version>\router\<win-x64 or win-arm64>\rhino-mcp-router.exe`;
+On Windows with Rhino 8, `MCPConnect` gives `%APPDATA%\McNeel\Rhinoceros\ai\bin\rhino-mcp-router.exe`
+(Rhino-MCP-Platform 0.4.0): a copy outside the package folder, so it survives package updates.
+The package folder holds the same router under
+`%APPDATA%\McNeel\Rhinoceros\packages\8.0\Rhino-MCP-Platform\<version>\router\<win-x64 or win-arm64>\`;
 with Rhino 9 it is inside the Rhino install (see section 3). Take the exact path from the
 `MCPConnect` mcp.json tab rather than composing it.
 
@@ -137,9 +140,10 @@ Verify: ask the client to list the available Rhino tools. `g1_start`,
 | :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
 | Client sees no tools, or the server shows an error                   | Run `MCPStart` in Rhino. Then toggle the server in the client. Clients cache a failed start.                                              |
 | `'C:\Users\First' is not recognized` in the client's MCP log         | Seen with Cursor: it ran the router path through `cmd` without quoting it, so a path with a space (a Windows user name with a space) was split. Use the 8.3 short path. In PowerShell: `(New-Object -ComObject Scripting.FileSystemObject).GetFile("<path>").ShortPath`. Confirm it with `Test-Path`. |
-| The short path stops working after a plugin update                   | The package version folder changed. Regenerate the short path.                                                                            |
+| The short path stops working after a plugin update                   | The package version folder changed. Use the `ai\bin` path from `MCPConnect`, which stays the same, or regenerate the short path.          |
 | The server runs on a port other than 10500                           | Fine. The router discovers it from the listener file. Check the Rhino command line for the reported port.                                 |
 | Rhino 9 target                                                       | The router defaults to Rhino 8. Add `"args": ["-v", "9"]` to the `rhino` server entry in the client config. The `gh2_*` tools need Rhino 9, and this skill uses the `g1_*` tools.                                                          |
+| `run_csharp` answers `Unknown command: _-ScriptEditor`               | Rhino has not set up its script editor yet (a fresh Rhino 8 does that on the first run). Ask the user to run `ScriptEditor` once in Rhino, wait until every language shows "Language Successfully Initialized", close the editor, then repeat the script. Do not switch to `run_python` or to the no-code path because of it. |
 | `MCPStart` is not a Rhino command                                    | The package is not installed or Rhino was not restarted after install.                                                                    |
 | `g1_*` tools exist but search finds no ShapeDiver components         | The ShapeDiver plugin is not installed, or Grasshopper loaded before it finished. Restart Rhino, then reinstall or update the plugin.    |
 | ShapeDiver plugin fails to load                                      | Remove old manual installs and extra package versions (see section 2). One reported fix for a load error is enabling "Memory load *.GHA assemblies" in Grasshopper's Developer Settings. |

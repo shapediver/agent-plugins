@@ -132,9 +132,10 @@ ShapeDiver App Builder components, and an existing definition is saved.
 The notes in `references/supported-versions.md` were written for plugin 1.33 and 1.34. A
 newer plugin is fine. Read the version, then trust the installed components over the notes.
 
-1. Read the installed plugin version with `scripts/read.cs` (its default `DATA` prints the
-   versions). If it cannot run, ask the user, who sees the version in Rhino's Package
-   Manager; if the version stays unknown, continue: Step 3 discovers the real inputs anyway.
+1. Before your first edit, read the installed plugin version with `scripts/read.cs` (default
+   `DATA`). On `Unknown command: _-ScriptEditor`, ask the user to run `ScriptEditor` once in
+   Rhino, then rerun `read.cs`. If it cannot run, ask the user (Rhino's Package Manager shows
+   the version); if it stays unknown, continue: Step 3 finds the real inputs.
 2. Act on it:
    - **1.33 or newer (including versions newer than 1.34):** continue. Say nothing about
      testing and do not warn. Step 3 discovers the real inputs of every component you
@@ -228,7 +229,10 @@ Rules:
 - **A multiline Panel does not split into list items.** Use one Panel per value.
 - **Wire without removing existing sources.** `g1_connect` and `g1_apply_graph` replace
   every source already wired into the target input by default. Pass `replace: false`
-  when adding to an input that may already have sources (for example Containers). Read
+  when adding to an input that may already have sources (for example Containers). To
+  insert into an ordered Merge, move the later sources one input down, last first (into
+  the free last input; if none, add one with `scripts/inputs.cs`), then wire the new
+  source into the freed input; each connect replaces the input's old wire. Read
   the graph before and after wiring, and treat a "Replaced N source(s)" reply as a sign
   that something was disconnected.
 - Wire the result into a generic input that accepts JSON: for example the widget input
@@ -368,8 +372,6 @@ placed. Re-solve afterwards and re-check the JSON.
   list. Confirm this at the chosen ref.
 - `appBuilderOverride` in a theme JSON replaces the `AppBuilder` output for local
   testing. It is not a replacement for building the definition.
-- The installed plugin can be older or newer than the notes in this skill. Describe each
-  component before use and read its real inputs; trust them over the notes.
 - A Merge JSON component and a JSON input on the App component were not in the plugin
   when this skill was written. Search for them. If they exist in the installed plugin,
   prefer them. Otherwise Step 3 ("Missing setting") and Step 5 cover the cases.
