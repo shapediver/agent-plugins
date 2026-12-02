@@ -51,6 +51,7 @@ Rules specific to Codex:
 - **Rhino MCP:** McNeel documents a manual setup: run `MCPConnect` in Rhino, then add `[mcp_servers.rhino]` with `command = "rhino-mcp-router"` and `args = ["--default-version", "8"]` to `~/.codex/config.toml`. Because Codex reads legacy `.claude-plugin` marketplaces, `codex plugin marketplace add mcneel/RhinoAI` may install McNeel's plugin directly (to verify).
 - **ShapeDiver Grasshopper plugin:** Codex has a shell, so `Yak install ShapeDiver` works after explicit approval, as in Claude Code.
 - **Local compute:** reachable from the desktop app and CLI through `shapediver-local`.
+- **Browser for the local loop (M2):** whether the ChatGPT desktop app or Codex gives the agent a browser it can drive is to verify; otherwise the user adds a browser MCP server to `~/.codex/config.toml` (main plan, M2).
 
 ## 6. Client-only features
 
@@ -85,6 +86,7 @@ ChatGPT desktop app on Windows and Apple Silicon macOS, plus Codex CLI: marketpl
 - [ ] Does `codex plugin marketplace add mcneel/RhinoAI` work?
 - [ ] Which `category` value fits ShapeDiver?
 - [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
+- [ ] (M2) Browser for the local development loop: which browser tool the agent has here, whether it opens the deployed App Builder against `127.0.0.1` (local-network access prompt, and whether the user's one-time grant persists), whether it runs JavaScript in the page, reads the console and network log, screenshots the WebGL canvas, and clicks or drags at coordinates in it.
 
 ## 10. Sources
 

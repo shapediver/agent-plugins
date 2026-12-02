@@ -39,7 +39,7 @@ Buttons on the dashboard's "Use ShapeDiver with Claude" tab, in the order they b
 
 1. **Add to Claude Code** (M0): copy-to-clipboard of `/plugin marketplace add shapediver/agent-plugins` and `/plugin install shapediver@shapediver`. Two pastes, not one click.
 2. **Add to claude.ai** (M0): link to Customize > Plugins with the marketplace repo to add. After directory approval (M4), the button opens the directory listing.
-3. **Download for Claude Desktop** (M1): a signed `.mcpb` that opens Desktop's install dialog and asks for the access key.
+3. **Download for Claude Desktop** (M1): a `.mcpb` (SHA-256 sums and a build attestation; no certificate signature until Claude Desktop can verify one, [M1 plan](../m1-implementation.md) D11) that opens Desktop's install dialog and asks for the access key.
 4. **Connect ShapeDiver** (M3): prefilled custom-connector link `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=ShapeDiver&connectorUrl=<encoded URL>`. After directory approval it becomes `claude.ai/directory/connectors/<slug>`.
 
 No documented deep link installs a plugin in one click on claude.ai; ask Anthropic's directory team during M4.
@@ -83,6 +83,7 @@ Verified on 2026-11-29 (Claude Code 2.1.332, macOS, live key): the key ID sits i
 - **Cowork:** Rhino MCP reach to verify.
 - **ShapeDiver Grasshopper plugin:** `Yak install ShapeDiver` only in Claude Code, after explicit approval.
 - **Local compute:** reachable from Claude Code and Claude Desktop through `shapediver-local`.
+- **Browser for the local loop (M2):** the Claude desktop app's Code tab has a built-in browser pane, and Claude in Chrome works with Claude Code in the terminal and the desktop app; both run JavaScript in the page, read the console and network log, and take screenshots. Which one the skills prefer, whether either reaches `127.0.0.1` from the deployed App Builder, and how the local-network grant persists are to verify. Claude Desktop chat and Cowork: to verify.
 - McNeel's `grasshopper-reviewer` agent names tools the server does not expose (`describe_component` instead of `g1_describe_component`); until McNeel fixes it, the upload-readiness step does not delegate to it.
 
 ## 6. Client-only features
@@ -97,7 +98,7 @@ Verified on 2026-11-29 (Claude Code 2.1.332, macOS, live key): the key ID sits i
 | Milestone | Claude-specific work | Exit |
 | --- | --- | --- |
 | M0 | Claude layer and repo-root marketplace; dashboard tab with buttons 1 and 2 | Installs from the marketplace in Claude Code and via Customize > Plugins on claude.ai; routing evals pass |
-| M1 | `userConfig`; signed `.mcpb`; SessionStart hook (connection, account, key expiry); button 3 | Dashboard to "list my models" in under 10 minutes in Claude Code and Claude Desktop; no secret in any transcript |
+| M1 | `userConfig`; `.mcpb` (checksummed, attested); SessionStart hook (connection, account, key expiry); button 3 | Dashboard to "list my models" in under 10 minutes in Claude Code and Claude Desktop; no secret in any transcript |
 | M2 | `rhino-mcp` dependency active; `Yak` step in Claude Code | End-to-end Grasshopper flow passes on Windows and Apple Silicon macOS |
 | M3 | Connector link (button 4); OAuth redirect URIs registered | claude.ai web user connects with one click plus sign-in; Cowork gets account tools |
 | M4 | Anthropic directory submission for plugin and connector; pre-submission checklists | Both listings approved |
@@ -115,6 +116,7 @@ Run on Windows and Apple Silicon macOS, for each surface in section 1 where the 
 - [ ] Does Cowork reach Rhino MCP in local sessions?
 - [ ] Does Claude Code ask before a skill reads its own reference files when the plugin comes from a GitHub marketplace (plugin cache)? From a local-folder marketplace it does: on 2026-11-30 (Windows, 2.1.332, auto mode) `shapediver-setup` reading `references/client-claude.md` brought up "Read outside the working directories", and on macOS a headless run denied the same read. To check right after the release; if it asks, the setup and router skills should need no reference file for the common answers. Partly answered on 2026-12-01 (macOS, 2.1.333, auto mode, installed from `shapediver/agent-plugins` at v0.1.0, session started in the home folder): `shapediver-setup` read `references/client-claude.md` from `~/.claude/plugins/cache/shapediver/shapediver/0.1.0/` with `cat` through Bash, "Allowed by auto mode", no prompt. Still open: the Read tool and default mode.
 - [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Partly answered on 2026-11-30 (Claude Code 2.1.332, default permission mode): every MCP tool asks by default, read-only ones too, and the `run_csharp` prompt shows the full script. Auto mode, checked on 2026-11-30 (Windows, Rhino 8, 2.1.332, where auto mode is the default): the three `run_csharp` calls of a run with library scripts ran without any prompt, so the skill's plain-words announcement before each script is the user's only notice. The destructive hint is still open. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
+- [ ] (M2) Browser for the local development loop: which browser tool the agent has here, whether it opens the deployed App Builder against `127.0.0.1` (local-network access prompt, and whether the user's one-time grant persists), whether it runs JavaScript in the page, reads the console and network log, screenshots the WebGL canvas, and clicks or drags at coordinates in it.
 
 ## 10. Sources
 

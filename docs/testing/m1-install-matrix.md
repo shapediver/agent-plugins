@@ -16,7 +16,7 @@ Record each result in the empty result cells. Write "pass" or "fail", the date, 
 1. Build the server: `npm ci`, then `npm run build:server`. The server folder is gitignored, so a fresh checkout has no server until this runs.
 2. Plugin version: the `version` in `plugins/shapediver/plugin.json` (0.2.0 at the release). Record it in the results log.
 3. Test key: create one with the read-only preset (or the read-only scopes listed in the dashboard text) on a test account. Never use a production key of a customer.
-4. Exit test account: the seeded clean account (D17). It is a normal, non-admin plan with one uploaded model, computed on several days, so the performance report has data. It is seeded at least a week before the test.
+4. Exit test account: the demo-model account (D17, decided 2026-12-02). It has no elevated rights and a free internal team subscription; one of its models has computations in the last two weeks, so the performance report has data. The tester creates a new read-only key during the timed test and revokes it afterwards. The machine and the Claude profile have never had the plugin.
 5. Record the client versions in the results log: `claude --version`, the Claude Desktop version (About), `codex --version`, the ChatGPT desktop app version, `agy --version`, `grok --version`, `vibe --version`, the Node.js version.
 6. Keys in the shell: no shell that runs these checks has `SHAPEDIVER_*` set. Keys go only into a client's own dialog. Never type a key as an `export` line, on a command line, into a file in the repository or into a chat.
 7. Isolated homes: where the client allows one (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), use it. Where it does not (Claude Desktop, the ChatGPT desktop app, Antigravity), record that the real profile was used, and uninstall at the end.
@@ -142,7 +142,7 @@ Once verified, record each result in the open question of the matching client de
 
 ## Exit test (WP11)
 
-Run once on Windows and once on Apple Silicon macOS, in Claude Code and in Claude Desktop, with the seeded clean account (prerequisite 4). A person new to the plugin runs it, not the author.
+Run once on Windows and once on Apple Silicon macOS, in Claude Code and in Claude Desktop, with the demo-model account (prerequisite 4). A person new to the plugin runs it, not the author.
 
 | Step | Command or action | Expected result | Windows result | macOS result (Apple Silicon) |
 | --- | --- | --- | --- | --- |

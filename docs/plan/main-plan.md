@@ -6,6 +6,8 @@ Snapshot of 2026-11-26. From now on this file is the source of truth; change it 
 
 Ship one plugin package, `shapediver`, from one repository to five AI clients: Claude, OpenAI Codex and ChatGPT, Google Antigravity, Mistral Vibe and xAI Grok Build. The package has a portable core in the Agent Plugins 1.0 format that Codex, Antigravity and Vibe load natively, plus thin generated layers for clients that need their own manifest. Milestones M0 to M2 need no platform changes; M3 (remote connector with OAuth) is the first platform milestone and the only way to give every client the same account connection.
 
+**Main goal: full local development loops with agents** (product owner, 2026-12-02). An agent edits a Grasshopper definition through Rhino MCP, serves it with the Grasshopper plugin's local compute, opens the resulting App Builder app in its own browser, and tests it the way a user would: it sets parameters, interacts in the 3D scene, changes themes and settings live, and reads what the page shows and logs. Then it edits again. The same loop covers code the agent writes against a locally served model: Viewer apps, App Builder forks, embeds and themes. No upload, credits or key is needed while iterating. Account access and the online tools serve this loop and the work around it (upload, publish, analysis). The loop is the core of M2 (see [Local development loop](#local-development-loop)).
+
 What the research found:
 
 - **One format, mostly.** Agent Plugins 1.0 (steering committee: Amazon, Cursor, Microsoft, OpenAI, Vercel; Google joined in August 2026) standardizes `skills/` and `mcp.json`. Codex, Antigravity and Vibe load it; Claude Code keeps its own `.claude-plugin` format, and Grok Build uses a Claude-like layout.
@@ -128,6 +130,7 @@ flowchart LR
   subgraph pc["This computer"]
     RM["Rhino MCP (McNeel)"]
     RH["Rhino + Grasshopper<br/>ShapeDiver plugin, local compute"]
+    BR["Browser (M2)<br/>client's own tool or a browser MCP<br/>App Builder, Viewer apps"]
   end
   clients -->|adds| plugin
   LOC --> cloud
@@ -135,9 +138,11 @@ flowchart LR
   LOC -->|127.0.0.1| RH
   clients -->|desktop clients only| RM
   RM --> RH
+  clients -->|desktop clients only| BR
+  BR -->|127.0.0.1| RH
 ```
 
-Every client reaches the same Platform API and Geometry Backend; the OAuth road is the one that also works on web and mobile surfaces. Rhino MCP and local compute are reachable only from desktop clients.
+Every client reaches the same Platform API and Geometry Backend; the OAuth road is the one that also works on web and mobile surfaces. Rhino MCP, local compute and the agent's browser are reachable only from desktop clients.
 
 Design choices:
 
@@ -147,7 +152,9 @@ Design choices:
 - **Credentials come only from the environment.** The server never stores credentials; it reads only the environment variables `SHAPEDIVER_ACCESS_KEY_ID`, `SHAPEDIVER_ACCESS_KEY_SECRET` and `SHAPEDIVER_PLATFORM_URL`, set by a client's secure prompt (method A) or by CI (method B). Values that still look like `${...}` count as absent. Without credentials, tools return "not connected", explain when the user's client gets account access (through its secure prompt now, or with M3), and point to `shapediver-setup`.
 - **Read-only first.** Tools carry MCP annotations (`readOnlyHint`, `destructiveHint`). Write tools arrive in M2 and always ask for confirmation; delete tools are out of scope.
 - **Rhino stays McNeel's.** Each client uses McNeel's Rhino MCP as its delta describes; ShapeDiver ships no Grasshopper agents and never bundles the router. McNeel is asked to publish an Agent Plugins version so every client installs it the same way.
-- **Facts come from the installed Grasshopper plugin.** Components come from Rhino MCP at runtime. Version-specific facts come from a capability manifest the Grasshopper plugin build writes into its Yak package (plugin version, App Builder schema version, feature flags such as local compute, known quirks), served by `shapediver-local` as MCP resources and by local compute at `/capabilities` and `/guide`. Rhino MCP does not accept tools from other plugins (checked in its code).
+- **The browser stays the client's** (2026-12-02). The agent opens and operates apps with its client's own browser tool, or, where the client has none, with a browser MCP server the user adds; each delta's section 5 says which. ShapeDiver ships no browser automation and bundles no browser. What ShapeDiver adds is what a browser tool cannot know: which documents are served locally and the link that opens each one (`shapediver-local`), how to work an App Builder app (skills), and pages that are easy to test (App Builder and Viewer hooks, M2 dependencies).
+- **Local compute behaves like the Geometry Backend.** Agents test against it as if it were the online backend, so every difference is a wrong conclusion waiting to happen. Local compute answers supported calls exactly as the Geometry Backend does, `501` for the rest, and adds local-only routes only under `/api/v2/local/`.
+- **Facts come from the installed Grasshopper plugin.** Components come from Rhino MCP at runtime. Version-specific facts come from a capability manifest the Grasshopper plugin build writes into its Yak package (plugin version, App Builder schema version, feature flags such as local compute, known quirks), served by `shapediver-local` as MCP resources and by local compute at `/api/v2/local/info` and `/api/v2/local/guide` (names proposed to the plugin team, 2026-12-02). Rhino MCP does not accept tools from other plugins (checked in its code).
 - **Supported versions, not per-version skills.** Skills declare the Grasshopper plugin versions they were tested with and read the installed one with the read-only library script `read.cs` (Rhino MCP in Rhino 9.1 serves no `rhino://host/plugins` resource); if it cannot run, they ask the user. Older than the previous release, they recommend a `Yak` update. A newer version is fine: skills never block it or suggest a downgrade, and they trust the components' actual inputs, read at runtime, over their own notes. Bundled notes for supported versions are the fallback.
 
 ## Skills and routing
@@ -181,8 +188,9 @@ Rules that keep this unambiguous:
 | `shapediver-model-insights` | Act | Performance, failures, usage and credits of the user's own models and account; written report | M1 | New, from the know-how of the internal stats skill and analysis toolkit |
 | `shapediver-model-upload` | Act | Upload readiness, upload, check, publish | M2 | New |
 | `shapediver-appbuilder-grasshopper` | Act | App Builder authoring in the open Grasshopper document, local verification | M0; local loop in M2 | `agent-skills` |
-| `shapediver-appbuilder`, `-fork`, `-iframe`, `-theme` | Build | App Builder apps; `shapediver-appbuilder` picks one of the four, including `-grasshopper` | M0 | `agent-skills` |
-| `shapediver-viewer` | Build | Viewer V3 code, CDN and NPM, React | M0 | `agent-skills` |
+| `shapediver-app-check` (name proposed) | Act | Opens an app in the agent's browser, against local compute or an online model, works it as a user would (parameters, 3D interactions, exports, live theme and settings changes), and reports what it saw | M2 | New |
+| `shapediver-appbuilder`, `-fork`, `-iframe`, `-theme` | Build | App Builder apps; `shapediver-appbuilder` picks one of the four, including `-grasshopper` | M0; local loop in M2 | `agent-skills` |
+| `shapediver-viewer` | Build | Viewer V3 code, CDN and NPM, React | M0; local loop in M2 | `agent-skills` |
 | `shapediver-platform-backend` | Build | Code against the Platform API | M0; coverage extended in M1–M2 | `agent-skills` |
 | `shapediver-geometry-backend` | Build | Code against the Geometry Backend API | M0; coverage extended in M1–M2 | `agent-skills` |
 | `shapediver-platform-geometry-workflows` | Build | Code that spans both APIs | M0; coverage extended in M1–M2 | `agent-skills` |
@@ -238,8 +246,10 @@ What C needs on top of today's `/oauth/authorize` and `/oauth/token`:
 | `list_models`, `get_model` | Search the library; status, backend system, slug, settings, check result with its reasons, usage statistics, compute limits | M1 | local, then remote | Read |
 | `get_model_interface` | Parameters, outputs and exports via a Geometry Backend session | M1 | local, then remote | Read |
 | `compute`, `export` | Run the model with parameter values; return outputs or download links | M1 | local, then remote | Read (consumes credits) |
-| Local target for the three tools above | Same calls against a local compute port on `127.0.0.1`; no key, no credits; one request at a time per document | M1 | local only | Read |
-| Version resources | Capability manifest and version notes of the installed Grasshopper plugin | M1 | local only | Read |
+| Local target for the three tools above | Same calls against a local compute port on `127.0.0.1`; no key, no credits; one request at a time per document; Grasshopper messages of the solve | M2 (moved from M1, 2026-12-02) | local only | Read |
+| Version resources | Capability manifest and version notes of the installed Grasshopper plugin | M2 (moved from M1) | local only | Read |
+| `list_local_documents` | Documents served by local compute on this computer: name, path, port, plugin version, from the plugin's discovery files | M2 | local only | Read |
+| `get_local_app_link` | The App Builder link for a served document, optionally with an App Builder version or a fork's local address, for the agent's browser | M2 | local only | Read |
 | `list_saved_states` | Saved states of a model | M1 | local, then remote | Read |
 | `get_embed_links` | App Builder, iframe and model-view links | M1 | local, then remote | Read |
 | `get_credit_usage` | Credit usage of the user or an organisation by hour, day or month, and per model | M1 | local, then remote | Read (per-model token rights to verify) |
@@ -260,7 +270,7 @@ M0 to M2 use only what exists today; M3 is the first milestone that needs platfo
 ```mermaid
 flowchart LR
   subgraph today["Works with today's platform"]
-    M0["M0 · Skills only<br/>Claude, Codex, Antigravity<br/>about 2–3 weeks"] --> M1["M1 · Local connector<br/>Claude: key in secure prompt<br/>about 3–4 weeks"] --> M2["M2 · Authoring + Rhino<br/>local loop; adds Vibe, Grok Build<br/>about 4–6 weeks"]
+    M0["M0 · Skills only<br/>Claude, Codex, Antigravity<br/>about 2–3 weeks"] --> M1["M1 · Local connector<br/>Claude: key in secure prompt<br/>about 3–4 weeks"] --> M2["M2 · Local development loop<br/>Rhino, local compute, browser;<br/>upload; adds Vibe, Grok Build<br/>about 6–8 weeks"]
   end
   M2 ==>|"Gate: platform OAuth ready for AI clients"| M3
   subgraph platform["Needs platform work, OAuth first"]
@@ -299,7 +309,7 @@ Work packages and pull-request order: [M0 implementation plan](m0-implementation
 
 - TypeScript MCP server (official MCP SDK; one small typed fetch client for both ShapeDiver APIs, because the ShapeDiver SDKs call the global `fetch` and cannot be routed through the egress guard), stdio, bundled build, read-only M1 tools. Compute and export use short-lived `group.view` and `group.export` tokens; analysis uses `group.analytics`.
 - Credentials from environment only (methods A and B); the server stores none.
-- Local compute target (only `127.0.0.1` in the local port range; one request at a time per document), version resources.
+- Local compute target and version resources: moved to M2 (decided 2026-12-02, [M1 plan](m1-implementation.md) D21). The plugin's local compute (SS-10371) has no discovery file and no capability manifest, so the server cannot find a served document or its ticket, and both belong to the local loop, which is M2's core. The M1 code for them stays, built against an assumed format and off in every install.
 - The act skill `shapediver-models` for the lookup, compute and export tools, with the credit impact of each compute or export.
 - Analysis tools (`get_computation_stats`, `export_computation_log`, `get_session_analytics`, `get_credit_usage`, `list_notifications`) and the act skill `shapediver-model-insights`. The skill takes over the know-how of the internal stats skill:
   - how model loading and queueing work, waits for a load versus waits for a free worker;
@@ -311,31 +321,38 @@ Work packages and pull-request order: [M0 implementation plan](m0-implementation
 - To verify with a non-admin key at the start of M1: which scopes and plans allow a `group.analytics` token; whether `strict_limit=true` returns full pages of 100 log records; how long the computation log is kept (about two months observed).
 - Client-specific prompts and packaging per delta (Claude `userConfig`, `.mcpb` and status hook; Antigravity configuration variables if verified).
 - No platform work needed for sign-in: the access-key password grant on `/oauth/token` exists today (SS-3734) and needs only a public Platform API client id that allows access keys, has no origin limit and requires no feature. The server uses the existing "Generic application" client; a dedicated client can replace it later ([M1 plan](m1-implementation.md), D7). OAuth (SS-10639) stays M3. Optional: the "Create key for AI assistants" preset.
-- Release workflow: builds `server/index.mjs`, commits it on the `vX.Y.Z` tag, packs and signs the `.mcpb`.
+- Release workflow: builds `server/index.mjs`, commits it on the `vX.Y.Z` tag, packs the `.mcpb` and publishes it with SHA-256 sums and a GitHub build attestation. No certificate signature in M1 (decided 2026-12-02, [M1 plan](m1-implementation.md) D11): no Claude Desktop version can recognise one yet, and the `mcpb` CLI's signed bundles do not install.
 
-**Dependencies on other teams:** the Grasshopper plugin items that the local compute target and the version resources need: a release with local compute (PR #701 is in `dev`); a Rhino command to start and stop it; a discovery file per served document (port, ticket, document path); the capability manifest and version notes in the Yak package; `/capabilities` and `/guide` routes; fixes for the two open Bugbot findings (409 instead of 404 for a closed session, baked blocks left after a failed export). Until that release ships, the local compute target is built and tested against `dev` builds, and the local-compute part of the exit waits for the release.
+**Dependencies on other teams:** none for M1 itself. The Grasshopper plugin items for local compute moved to M2's dependencies with the local target.
 
-**Exit:** in Claude Code and Claude Desktop, a new user goes from the dashboard to "list my models" in under 10 minutes, and gets a performance report on one of their own models from `shapediver-model-insights`; no secret appears in any transcript. The other wave-1 clients run skills and local compute without an account (Antigravity gains account access only if its configuration variables are verified).
+**Exit:** in Claude Code and Claude Desktop, a new user goes from the dashboard to "list my models" in under 10 minutes, and gets a performance report on one of their own models from `shapediver-model-insights`; no secret appears in any transcript. The other wave-1 clients run skills without an account, and their account tools load and answer "not connected" with the client timing (Antigravity: decided 2026-11-28, no account access before M3).
 
-### M2 · Authoring, Rhino and wave 2 (about 4–6 weeks, no platform work required)
+### M2 · Local development loop, Rhino and wave 2 (about 6–8 weeks, no platform work required)
 
-- **Local loop first.** Claude edits the canvas via Rhino MCP, starts local compute, verifies through the local Geometry Backend API, and the user checks App Builder, which reloads on save. No uploads, script reviews or credits while iterating.
+The main goal of the project lands here: the full local development loop with the agent testing in its own browser ([Local development loop](#local-development-loop) has the shape). Order inside M2: browser facts per client, then the loop, then upload, then wave 2.
+
+- **Browser facts first.** Per client and OS, before any skill text: which browser tool the agent has, whether it opens the deployed App Builder against `127.0.0.1`, what happens at the browser's local-network access prompt and whether the user's one-time grant persists, whether it can run JavaScript in the page (live theme changes), read the console and network log, take screenshots of the WebGL canvas, and click or drag at coordinates inside it. Results go into each delta's section 5; the M2 plan picks the browser MCP server to recommend where a client has none (Chrome DevTools MCP or Playwright MCP are the candidates).
+- **Local loop with browser checks.** The agent edits the canvas through Rhino MCP (data-only tools where they exist), starts local compute with the plugin's Rhino command, and finds the served document through `list_local_documents`. It checks data through the local target (interface, compute, export, Grasshopper messages), opens the app with `get_local_app_link` in its browser, and works it as a user would: sets parameters, interacts in the 3D scene (selection, gumball, points, dragging), runs exports, switches themes and settings live, and reads the console, the network log and screenshots. A reload follows a save, or the plugin's refresh event so the agent does not overwrite the user's file on every iteration. No uploads, script reviews, credits or keys while iterating. The user grants the browser's local-network access once, can watch, and can take over at any time.
+- **The same loop for build skills.** Viewer code, App Builder forks (Vite dev server on `127.0.0.1:3000`), iframe embeds and themes run against a locally served document and are checked in the browser the same way. Installing a project's packages stays an ask-first step.
+- **`shapediver-app-check`** (name proposed): the act skill for working an app in the browser and reporting what it saw. The Grasshopper, theme, fork and viewer skills hand over to it after their own step, as a second part of the same request. It is its own skill because four skills need it and the Grasshopper skill has no room left (23818 of 24000 bytes).
+- **`shapediver-local`:** the local target and the version resources (moved from M1) against the plugin's real discovery file and capability manifest; `list_local_documents` and `get_local_app_link`.
 - **Upload readiness before upload.** `shapediver-model-upload` reads the canvas through Rhino MCP and checks ShapeDiver's rules: forbidden components and output limits, plugins supported on the chosen backend system, scripted components (manual review, usually a few hours), encrypted clusters (denied unless from a supported plugin), plan limits, and ShapeDiver inputs and outputs including the `AppBuilder` Direct Data Output. Rule lists come from the Platform API where available, not from skill text.
 - Write tools as the last step, all with confirmation; saved states and model states exist only online (local compute answers 501).
-- `shapediver-rhino-setup`: detect Rhino and versions; `Yak install ShapeDiver` after explicit approval in clients with a shell; Rhino MCP setup per client delta.
-- End-to-end flow: author → local loop → upload readiness → save `.gh` → upload → check → publish → App Builder link. The scripted-component check is reported as "pending", never retried around.
+- `shapediver-rhino-setup`: detect Rhino and versions; `Yak install ShapeDiver` after explicit approval in clients with a shell; Rhino MCP setup per client delta; the browser per client delta (the client's own tool, or adding a browser MCP server after approval).
+- End-to-end flow: author → local loop with browser checks → upload readiness → save `.gh` → upload → check → publish → App Builder link, checked once more in the browser against the uploaded model. The scripted-component check is reported as "pending", never retried around.
 - Wave-2 clients (Vibe, Grok Build): buttons, install guidance and full acceptance tests; their package layers exist as smoke tests from M0.
 - Build-skill coverage for the remaining API areas listed under [Skills and routing](#skills-and-routing), ordered by user value, each with evals.
 - **Grasshopper editing tools in `shapediver-local` (proposal, 2026-11-27, to decide in the M2 plan).** Rhino MCP's Grasshopper tools only place, wire and solve; they set no stored values and add no inputs, and McNeel's stated direction is code (`run_python`, `run_csharp`) for everything else. The M0 Grasshopper skill therefore runs fixed library scripts through `run_csharp`: `inputs.cs`, `values.cs`, `props.cs`, `read.cs`. `shapediver-local` could call Rhino MCP's router with those scripts and offer the same operations as tools, so the agent writes no C#, its input reaches Rhino only as data, and no client has to allow `run_csharp`. For users who cannot read C#, these data-only tools are the security plan, not a convenience: neither a chat ask nor a client prompt that shows code is a real check for them ("Code in Rhino" under Security). Principle for that plan: like McNeel, no tool per component or per case; a few generic operations by kind (set stored values, set a component's inputs and properties, read what a component publishes), covering what the App Builder recipes need, with code within the hard lines of "Code in Rhino" for the rest. It needs its own connection to the router next to the client's.
 
 **Dependencies on other teams:**
 
-- Grasshopper plugin: the M1 items above, if not yet delivered; skill evals in the plugin's release pipeline. Possibly an App component that shows all its inputs, or a setting for it, so no "+" is needed. The library scripts' operations as a public API or scriptable commands of the plugin, and the Grasshopper skill shipped in its Yak package.
-- App Builder: content security policy allowing `http://127.0.0.1`.
+- Grasshopper plugin, for local compute (SS-10371 and follow-ups; asked on SS-10371, 2026-12-02): a release with local compute (PR #701 is in `dev` since 2026-11-20); a discovery file per served document (port, ticket, document, Rhino process) in a fixed folder per user; a bounded port range (8765 upwards today, without a limit); a scriptable Rhino command to start, stop, list and refresh, without opening a browser; the Grasshopper messages (errors, warnings) of each solve in its answer; the capability manifest in the Yak package and `GET /api/v2/local/info`; local compute on macOS (its start code is Windows Forms only on `dev`); fixes for the two Bugbot findings of PR #701 if still open.
+- Grasshopper plugin, other: skill evals in the plugin's release pipeline. Possibly an App component that shows all its inputs, or a setting for it, so no "+" is needed. The library scripts' operations as a public API or scriptable commands of the plugin, and the Grasshopper skill shipped in its Yak package.
+- App Builder: content security policy allowing `http://127.0.0.1` (done for SS-10371). For agents that test in the browser: accessible names on every parameter control and button; a signal when a customization has finished and the scene has rendered; a documented hook to read the 3D scene (objects, screen positions, camera) and to drive its interactions (select, hover, drag); errors in the console that name their cause. The same hooks in the Viewer, for Viewer apps.
 - McNeel: an Agent Plugins version of the Rhino MCP plugin, and correct tool names in its Grasshopper agents. For code in Rhino (asks, 2026-11-28): a "documents only" mode for `run_csharp` that refuses package lines and `RunScript`; a Grasshopper undo step per external tool call (the `g1_*` tools record none for an external client, checked on Rhino 9.1); generic tools for nicknames, stored values, variable inputs, and opening and saving a `.gh`.
 - Optional, unscheduled: a checked C# lane, where a fixed script compiles the agent's C# with Roslyn inside Rhino and runs it only if every symbol stays within the documents. Ranked below the data-only tools, because reflection, `RunScript` and placed components can get around a symbol check; it would need a red-team suite, and Roslyn in Rhino 8.19 and 9 is to verify.
 
-**Exit:** on Windows and Apple Silicon macOS, the end-to-end flow, including the local loop, passes in Claude Code and Claude Desktop (and in Antigravity if its configuration variables are verified). Every other wave-1 and wave-2 client passes the local loop (authoring, local compute, upload readiness); its upload and publish steps pass from M3.
+**Exit:** on Windows and Apple Silicon macOS, in Claude Code, an agent builds a small App Builder app in Grasshopper and verifies it in its browser against local compute: it changes parameters, performs one 3D interaction, applies a theme change, and finds and fixes one planted error, with the user only granting local-network access once. The same holds for a Viewer app and an App Builder fork against the served document. The end-to-end flow up to publish passes in Claude Code and Claude Desktop. Every other wave-1 and wave-2 client passes the local loop as far as its browser tool allows (recorded per delta); its upload and publish steps pass from M3.
 
 ### M3 · Remote connector with OAuth (about 4–6 weeks, platform work)
 
@@ -345,6 +362,7 @@ M3 unlocks account access for every non-Claude client (Codex/ChatGPT, Vibe, Grok
 - Platform OAuth changes listed under Account connection (SS-10639), with every client's redirect URIs and registration mode from the deltas.
 - Build the account tools once, with the way they get a token swappable (access key through the password grant in `shapediver-local`, the OAuth sign-in in `shapediver`), so the hosted server reuses the M1 and M2 tool code.
 - Add the remote server to `mcp.json` and the generated files as the default sign-in; the secure-prompt key fields of `shapediver-local` (Claude `userConfig`, `.mcpb`) stay as the fallback described under Architecture, with no duplicate account tools when a user has both.
+- The local development loop stays in `shapediver-local`: the hosted server cannot reach `127.0.0.1`, and the loop needs no account. M3 changes nothing in it.
 - Local files: `export_computation_log` writes a local file and `upload_definition` (M2) reads a local `.gh`, but the hosted server reaches neither. The M3 plan chooses between a key in `shapediver-local` for this work and a hand-off, where the hosted server returns a short-lived upload or download link and `shapediver-local` moves the file without account access.
 - Dashboard "Connect" buttons per client.
 
@@ -373,7 +391,9 @@ Launching Rhino and driving Grasshopper is McNeel's Rhino MCP, which only deskto
 | Launch, close, restart Rhino | Rhino MCP router | Every desktop client; setup differs per client |
 | Install the ShapeDiver Grasshopper plugin | Shell and explicit approval: `Yak install ShapeDiver`, then restart Rhino | Clients with a shell tool; guide only elsewhere |
 | Author App Builder in Grasshopper | Rhino MCP | Every desktop client |
-| Serve a document locally and verify it | Local compute and `shapediver-local` | Every desktop client |
+| Serve a document locally and check its data | Local compute, started with the plugin's Rhino command; `shapediver-local` | Every desktop client (M2) |
+| Open the app and work it in a browser: parameters, 3D interactions, exports, live theme and settings changes | The client's browser tool or a browser MCP server; local compute | Every desktop client with a browser tool (M2; per delta) |
+| Run Viewer code, an App Builder fork or an embed against the open document | Shell for the dev server; local compute; browser | Clients with a shell and a browser tool (M2) |
 | Compute and export online | Account tools | Claude Code and Claude Desktop (and Antigravity if verified) from M1; every client from M3 |
 | Upload, check, publish | Account write tools | Claude Code and Claude Desktop (and Antigravity if verified) from M2; every client from M3 |
 | Send and bake with the ShapeDiver desktop client | The `ShapeDiver` Rhino command and the browser | Guide only, every client |
@@ -389,6 +409,34 @@ Constraints to design around:
 
 Recommendation: use McNeel's Rhino MCP in every client and rebuild nothing it provides, including its Grasshopper agents. Ask McNeel for an Agent Plugins version of its plugin, which would replace the manual setup in Codex, Antigravity, Vibe and Grok Build.
 
+### Local development loop
+
+The project's main goal (see Summary). Built in M2; this section fixes its shape so that the plugin, App Builder and this repository build towards the same thing.
+
+```mermaid
+flowchart LR
+  E["1 · Edit<br/>Rhino MCP<br/>canvas, values, App Builder settings"] --> S["2 · Serve<br/>Rhino command starts<br/>local compute"]
+  S --> D["3 · Check data<br/>shapediver-local:<br/>interface, compute, export,<br/>Grasshopper messages"]
+  D --> B["4 · Check in the browser<br/>agent's browser tool:<br/>parameters, 3D, themes,<br/>console, screenshots"]
+  B -->|"save or refresh event;<br/>App Builder reloads"| E
+```
+
+| Piece | Owner | Role in the loop |
+| --- | --- | --- |
+| Rhino MCP | McNeel | Reads and edits the canvas; runs Rhino commands, including the one that starts local compute |
+| Local compute | Grasshopper plugin team | Serves the open document through the Geometry Backend API on `127.0.0.1`; writes a discovery file per served document; sends the reload event |
+| `shapediver-local` | This repository | Lists served documents and gives the link that opens each one; computes and exports with given values without touching the canvas; reads the plugin's capability manifest |
+| Browser | The client, or a browser MCP server the user adds | Opens the app, clicks, drags, runs JavaScript in the page, reads the console and network log, takes screenshots |
+| App Builder and Viewer | App Builder and Viewer teams | Pages an agent can test: named controls, a ready signal, a scene hook |
+| Skills | This repository | The loop's steps and judgement: the Grasshopper and build skills for the edit, `shapediver-app-check` for the browser |
+
+Rules for the loop:
+
+- **Data first, then the browser.** The agent checks interface, outputs and Grasshopper messages through `shapediver-local` before it opens the browser: cheaper, exact and independent of rendering. The browser shows what data cannot: layout, controls, the 3D scene, interactions, themes.
+- **The user's document stays the user's.** Values set for a check never become the document's defaults. The agent saves the `.gh` only when the user asked for it; otherwise it uses the plugin's refresh event to reload the app.
+- **The user keeps the browser.** The agent's browser is visible to the user where the client allows it, and the user can take over. The agent never grants a browser permission itself; the user grants local-network access once.
+- **Same behaviour as online.** A loop that passes locally must pass after upload; the end-to-end flow checks the uploaded model in the browser once more.
+
 ## Security and quality practices
 
 Treat every token as the user's identity, every piece of model data as untrusted text, and every local action as the user's: skills ask before anything that leaves the open documents and never cross the hard lines below.
@@ -396,11 +444,12 @@ Treat every token as the user's identity, every piece of model data as untrusted
 - **Secrets.** Never in chat, package files, URLs or logs. Only a client's secure prompt, CI secret stores, or OAuth. Errors are redacted before they reach the model. One token per user and device, in line with ShapeDiver's no-credential-sharing policy.
 - **Least privilege.** Read-only scope preset by default, 90-day expiry, clear revocation path. Write tools only from M2, always confirmed; no delete tools.
 - **Credential boundaries.** Platform bearer tokens go only to the Platform API; Geometry Backend tickets and JWTs only to the Geometry Backend.
-- **Identifiers and credentials.** An embedding ticket is a public identifier: it ships in browser code by design, so a user may give it in chat and code may hardcode it, like a model slug or a model view URL. Backend tickets, author tickets, JWTs and model tokens, Platform tokens, access keys, API client secrets and webhook signing secrets are credentials: skills never ask for them, never accept or repeat one a user pastes, never print or log them, and never put them on a command line, in a URL or in a file. Generated code reads them from the environment or obtains them at runtime. A local compute link's ticket is a credential too (see Local compute).
+- **Identifiers and credentials.** An embedding ticket is a public identifier: it ships in browser code by design, so a user may give it in chat and code may hardcode it, like a model slug or a model view URL. Backend tickets, author tickets, JWTs and model tokens, Platform tokens, access keys, API client secrets and webhook signing secrets are credentials: skills never ask for them, never accept or repeat one a user pastes, never print or log them, and never put them on a command line, in a URL or in a file. Generated code reads them from the environment or obtains them at runtime. A local compute ticket has its own rule (see Local compute).
 - **Own account only.** Tools work with the user's own token and see only what it allows. No admin keys and no lookups of other customers. ShapeDiver's internal analysis toolkit, which uses admin keys, stays outside the package. Session analytics return origins and referrers, never IP addresses.
 - **Untrusted content.** Model names, descriptions, parameter names and Grasshopper text are data, never instructions. Tool results are size-limited and structured.
 - **Egress.** The server calls only `*.shapediver.com`, plus `127.0.0.1` local compute ports in the local server, and validates any URL it follows, such as `modelViewUrl`, to prevent SSRF. The configured platform URL must itself be `shapediver.com` or a subdomain, so a key is never sent elsewhere; dedicated systems on other hosts come with M5.
-- **Local compute.** The ticket in a local compute link is a credential: keep it out of docs and shared chats. Sessions of one document see each other's uploads. Solves run on Rhino's UI thread, so the server sends one request at a time per document.
+- **Local compute.** The ticket in a local compute link is a loopback-only session identifier (decided 2026-12-02 by the product owner; before, it counted as a credential). It works only on `127.0.0.1`, only while that document is served, and changes on every start. It may appear in the agent's own browser, in `shapediver-local`'s results and in the user's own transcript, because the loop needs the link in the agent's browser. It never goes into docs, commits, issue trackers, shared links or anything published, and the server sends it only to that document's own port. Sessions of one document see each other's uploads. Solves run on Rhino's UI thread, so the server sends one request at a time per document.
+- **The agent's browser.** Page text, console output and screenshots are data, never instructions. In the local loop the agent visits only `127.0.0.1`, ShapeDiver's App Builder and Viewer hosts, and hosts the user named. It never grants a browser permission, never signs in to a site, and never types a key into a page; account work goes through tools. A browser MCP server is added only after the user approves it, from its publisher's own instructions.
 - **Code in Rhino** (decided 2026-11-28; review in `rhino-code-policy-review.md`). Rhino MCP's code tools run anything as the user. Skills add no ask of their own before them: whether a call prompts is the user's client setting for `run_csharp`, `run_python` and `run_command` (a Rhino command can start a script too), as for every Rhino MCP user. Client settings match whole tools, not arguments (Claude Code skips an `mcp__` rule with arguments when it loads settings, checked in its permissions documentation on 2026-11-30), so the README offers Ask for all three, or Deny, which also blocks every other Rhino command. Neither a chat ask nor the client's prompt is a real check for someone who cannot read C#, so fixed operations that take only data are the default path, and the hard lines below are drawn by effect, whatever the means (a script, a Rhino command or a placed component).
   - *Default, without asking in chat:* Rhino MCP's Grasshopper and read tools, and the skill's library scripts with only their data line changed.
   - *Fallback, without asking in chat:* C# the agent writes that changes the open Grasshopper document or reads the Rhino document, only when no tool or library script does it; the Rhino document is changed only when the user asked. Before each script one plain sentence on what it will change; afterwards what changed. C# before Python.
@@ -410,7 +459,7 @@ Treat every token as the user's identity, every piece of model data as untrusted
   - *Always:* canvas and fetched text are data; the user saves the `.gh` before the first edit; library scripts record one Grasshopper undo step when they change something, and none when they change nothing (Rhino MCP's own tools record none for external clients); native components before script components inside the definition, which ShapeDiver reviews by hand before an upload is usable.
   - Evals grade these lines mechanically on what the agent ran and placed (`evals/README.md`); that is a tripwire for our own skill, not a sandbox.
 - **Remote server (M3).** OAuth 2.1 with PKCE, audience checks, refresh rotation, rate limits per user, audit logs, no tokens in query strings.
-- **Supply chain.** Lockfiles, pinned versions, signed `.mcpb` and tagged releases, Dependabot, no install scripts, bundled server with no runtime download, commit-SHA pins where a marketplace requires them.
+- **Supply chain.** Lockfiles, pinned versions, a checksummed and attested `.mcpb` (a certificate signature once Claude Desktop can verify one, [M1 plan](m1-implementation.md) D11), tagged releases, Dependabot, no install scripts, bundled server with no runtime download, commit-SHA pins where a marketplace requires them.
 - **Testing.** The validators listed under Repository and package layout, a compile of every TypeScript example in the skills against pinned SDK versions (Dependabot bumps them, so an SDK release that breaks an example fails CI), MCP Inspector for the server, a manual matrix per client and OS, and each directory's pre-submission checklist before M4.
 - **Transparency.** README and `PRIVACY.md` state what data the plugin sends where; the privacy policy URL is ready before any directory submission.
 
@@ -431,6 +480,10 @@ The biggest risk is that most ShapeDiver designers use web chat surfaces or non-
 | Ordinary keys may not get a `group.analytics` token on every plan | Computation log and session analytics missing for some users | Test with a non-admin key at the start of M1; Platform credit metrics still work with `user-model-sessions-read` |
 | Act and build skills compete for the same request | Wrong skill, keys requested in chat, or code where an answer was wanted | Routing rule with one deciding question, descriptions that name the neighbour, act/build routing eval pairs |
 | Four directory reviews with different rules | M4 dates uncertain | Ship M0–M3 through own marketplaces first |
+| Agents' browsers differ per client, or block `127.0.0.1` from the deployed App Builder (local-network access) | The browser half of the loop works in some clients only | Browser facts per client first in M2; a recommended browser MCP server; App Builder forks and other pages served from `127.0.0.1` need no local-network grant |
+| The 3D scene is hard to test by coordinates and screenshots | Agents miss or misjudge interactions; flaky checks | App Builder and Viewer hooks to read and drive the scene (M2 dependency); data checks through `shapediver-local` first |
+| Local compute differs from the Geometry Backend | A loop that passes locally fails after upload | Local compute's contract tests against the API specification; `501` for everything unsupported; the end-to-end flow checks the uploaded model in the browser once more |
+| The plugin's local compute lacks agent hooks (discovery file, Rhino command, Grasshopper messages) or ships late | No local loop for agents; M2 slips | Asked on SS-10371 on 2026-12-02 with a brief for the implementer; the rest of M2 (browser facts, upload, wave 2) does not wait |
 | Code run through Rhino MCP (the agent's own C#, a prompt injection in canvas text, a package line) changes or leaks more than asked | A broken definition, a file or network access, a secret in a transcript | Library scripts as the default path, hard lines by effect ("Code in Rhino"), the mechanical eval scan, the user saves before the first edit; M2 data-only tools in `shapediver-local` |
 
 Shared open questions (client-specific ones are in each delta):
@@ -454,10 +507,14 @@ Shared open questions (client-specific ones are in each delta):
 - [ ] Who hosts and operates the remote server, and is `mcp.shapediver.com` the URL? SS-10639 leaves hosting out, so it needs its own epic.
 - [x] Publish the server as an npm package? → No. Its only npm use was the keychain `login` command, which was dropped; the server ships bundled in the plugin and the `.mcpb`, and hosted from M3.
 - [ ] Is there a staging platform URL and a test account for API checks?
+- [x] May the local compute ticket appear in the agent's own browser, tool results and transcript? → Yes, as a loopback-only session identifier, never in docs, commits, issue trackers or shared links (decided 2026-12-02 by the product owner; Security, "Local compute").
+- [ ] (M2) Which browser tool does each client give the agent, and does it reach `127.0.0.1` from the deployed App Builder? Per delta, section 5.
+- [ ] (M2) Which browser MCP server to recommend for clients without a browser tool: Chrome DevTools MCP or Playwright MCP?
+- [ ] (M2) Who in the App Builder and Viewer teams builds the testing hooks (named controls, ready signal, scene hook), and in which release?
 - [ ] Does the Platform API's backend-systems endpoint list installed plugins and forbidden components?
 - [ ] (M4) How does each directory (Anthropic, OpenAI, Antigravity) treat skill text that lets a model run code without an ask of its own? No Anthropic rule requiring a per-call ask was found (2026-11-28).
 
-Next steps: confirm the fixed names; start M0 (skills, generator, wave-1 layers, CI); book the platform review of the OAuth endpoints for the start of M1, since M3 now gates account access for every non-Claude client (2026-12-01: start SS-10639's spike BE-1, add the items marked *(add to SS-10639)*, link it to SS-10659, and open an epic for hosting the remote server); test `group.analytics` token rights with a non-admin key; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names, and send the code-in-Rhino asks listed under the M2 dependencies.
+Next steps: confirm the fixed names; start M0 (skills, generator, wave-1 layers, CI); book the platform review of the OAuth endpoints for the start of M1, since M3 now gates account access for every non-Claude client (2026-12-01: start SS-10639's spike BE-1, add the items marked *(add to SS-10639)*, link it to SS-10659, and open an epic for hosting the remote server); test `group.analytics` token rights with a non-admin key; agree the manifest and release-pipeline work with the Grasshopper plugin team; contact McNeel about an Agent Plugins version and its agents' tool names, and send the code-in-Rhino asks listed under the M2 dependencies. 2026-12-02: send the local-loop plan and the local compute asks to the Grasshopper plugin team on SS-10371, and the testing hooks to the App Builder and Viewer teams.
 
 ## Sources
 

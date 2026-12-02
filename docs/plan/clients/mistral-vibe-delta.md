@@ -43,6 +43,7 @@ Vibe pins plugin content per session, so updates need `/reload-plugins` or a new
 - **Rhino MCP:** Vibe also loads Claude Code plugins (skills and MCP servers), so McNeel's `cc-plugin` copied into `~/.vibe/plugins/` may work; its launcher path uses `${CLAUDE_PLUGIN_ROOT}`, which Vibe may not expand (to verify). Otherwise add the router to Vibe's `config.toml` with the command `MCPConnect` prints.
 - **ShapeDiver Grasshopper plugin:** `Yak` through Vibe's shell after explicit approval.
 - **Local compute:** reachable from the CLI through `shapediver-local`.
+- **Browser for the local loop (M2):** no built-in browser tool is known; the user adds a browser MCP server to Vibe's `config.toml` (main plan, M2). To verify.
 
 ## 6. Client-only features
 
@@ -71,6 +72,7 @@ Vibe CLI on Windows and Apple Silicon macOS: plugin loads with no warnings in `/
 - [ ] Does Vibe still load `mcp.json` when a server entry carries an `extensions` block (Codex's OAuth declaration, M3)?
 - [ ] Is there or will there be a Vibe plugin marketplace?
 - [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
+- [ ] (M2) Browser for the local development loop: which browser tool the agent has here, whether it opens the deployed App Builder against `127.0.0.1` (local-network access prompt, and whether the user's one-time grant persists), whether it runs JavaScript in the page, reads the console and network log, screenshots the WebGL canvas, and clicks or drags at coordinates in it.
 
 ## 10. Sources
 

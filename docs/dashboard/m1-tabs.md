@@ -27,7 +27,7 @@ Link to Customize > Plugins. The user adds the marketplace `shapediver/agent-plu
 
 **Button 3: Download for Claude Desktop**
 
-Link to the signed `shapediver-<version>.mcpb` asset of the latest GitHub release of `shapediver/agent-plugins`. The user opens the downloaded file. Claude Desktop shows its install dialog. The dialog asks for the access key ID and the access key secret. Only the secret is masked and kept in secure storage.
+Link to the `shapediver-<version>.mcpb` asset of the latest GitHub release of `shapediver/agent-plugins`. The user opens the downloaded file. Claude Desktop shows its install dialog. The dialog asks for the access key ID and the access key secret. Only the secret is masked and kept in secure storage.
 
 **Create key for AI assistants**
 

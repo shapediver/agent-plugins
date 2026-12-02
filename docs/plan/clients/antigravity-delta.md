@@ -47,6 +47,7 @@ Rules specific to Antigravity:
 - **Rhino MCP:** McNeel has no Antigravity guide; its Gemini CLI guide is outdated. Options, in order: `agy plugin import claude` after installing McNeel's Claude Code plugin; or add the router to the shared `~/.gemini/config/mcp_config.json` with the command `MCPConnect` prints.
 - **ShapeDiver Grasshopper plugin:** `Yak` through `agy`'s shell after explicit approval (to verify that the App exposes a shell tool).
 - **Local compute:** reachable from App, CLI and IDE through `shapediver-local`.
+- **Browser for the local loop (M2):** Antigravity has its own browser agent; whether skills can use it for the loop, whether it reaches `127.0.0.1` from the deployed App Builder, and whether it runs JavaScript in the page and keeps the local-network grant are to verify.
 
 ## 6. Client-only features
 
@@ -81,6 +82,7 @@ Antigravity App and CLI on Windows and Apple Silicon macOS: install from GitHub 
 - [ ] Does the App's agent have a shell tool for `Yak`?
 - [ ] Partner marketplace requirements.
 - [ ] (M1) Rhino MCP's code tools: the default approval for an MCP tool such as `run_csharp` or `run_python`, whether the prompt shows the tool's arguments, whether an auto mode skips the prompt, and whether the tool's destructive hint changes any of this. Until verified, the plugin README says how to set these tools to Ask or Deny (main plan, "Code in Rhino").
+- [ ] (M2) Browser for the local development loop: which browser tool the agent has here, whether it opens the deployed App Builder against `127.0.0.1` (local-network access prompt, and whether the user's one-time grant persists), whether it runs JavaScript in the page, reads the console and network log, screenshots the WebGL canvas, and clicks or drags at coordinates in it.
 
 ## 10. Sources
 

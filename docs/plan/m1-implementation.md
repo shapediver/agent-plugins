@@ -4,26 +4,28 @@ How to finish milestone M1, the local server with account access. The [main plan
 
 Status: written 2026-11-28 on branch `task/SS-10661` (Jira SS-10661), reviewed with a fresh context and revised (see "Review outcome" at the end). The owner accepted the proposed decisions the same day and deferred skill evals (see "Decisions and inputs"); implementation starts with the infrastructure work packages. Twelve M1 commits exist on that branch. They were written before this plan and were rebased onto the M0 tip ("Logo and icon: the ShapeDiver mark …"). The pre-rebase state is kept as the local branch `backup/SS-10661-pre-rebase`. Commits are named by title here, because their hashes change when they are re-signed (D1). M2 to M5 are out of scope; they appear here only as "later", with a pointer to the main plan.
 
+**Update, 2026-12-02.** M0 shipped as v0.1.0 (squashed into `main` through shapediver/agent-plugins#4) and as hotfix v0.1.1, and `development` was merged into `task/SS-10661` with a merge commit. All 29 M1 commits are signed, so D1 needs no rewrite. The product owner made the full local development loop with agents, including tests in the agent's own browser, the main goal of the project (main plan, Summary and "Local development loop"). For M1 this moves the local compute target and the version resources to M2 (D21, decided the same day): the plugin's local compute (SS-10371) has no discovery file and no capability manifest, and both belong to the loop.
+
 ## Goal and exit
 
 M1 adds `shapediver-local`, the stdio MCP server with read-only account tools, local compute and version resources. It adds the act skills `shapediver-models` and `shapediver-model-insights`, the analytics references in the build skills, and the key steps in `shapediver-setup`. Account access exists only where a client stores the key in its own secure prompt (method A) and in CI or headless runs (method B).
 
 **Exit (from the main plan and the deltas):**
 
-- **Claude Code and Claude Desktop:** a new user goes from the dashboard to "list my models" in under 10 minutes. The same user gets a performance report on one of their own models from `shapediver-model-insights`. No secret appears in any transcript or log (checked as in WP11). `userConfig`, the signed `.mcpb`, the SessionStart hook and dashboard button 3 exist (Claude delta, section 7).
-- **Codex:** skills and local compute work without an account. Account tools load, answer "not connected" and say when access arrives (Codex delta, section 7).
-- **Antigravity:** if its configuration variables are verified to be masked and stored securely, "list my models" in under 10 minutes; otherwise skills and local compute work without an account (Antigravity delta, section 7). In both cases `shapediver-local` must load in Antigravity, which it does not today (known issue K1).
+- **Claude Code and Claude Desktop:** a new user goes from the dashboard to "list my models" in under 10 minutes. The same user gets a performance report on one of their own models from `shapediver-model-insights`. No secret appears in any transcript or log (checked as in WP11). `userConfig`, the `.mcpb`, the SessionStart hook and dashboard button 3 exist (Claude delta, section 7).
+- **Codex:** skills work without an account. Account tools load, answer "not connected" and say when access arrives (Codex delta, section 7).
+- **Antigravity:** skills work without an account (D15: no account access before M3). `shapediver-local` loads and its account tools answer "not connected" (known issue K1, fixed by D4).
 - **Grok Build and Vibe (wave 2, smoke tests only):** `grok plugin validate` is clean and `grok inspect` lists the skills (Grok delta, section 7). M1 also aims at the Grok acceptance test "one `shapediver-local` server with no Claude placeholders" (section 8, otherwise an M2 test), because D5 fixes it with the M1 layout; if D5 falls back to option 3, this aim moves to M3 with the owner's yes. Vibe lists the plugin with no "Not loaded" entries.
 - **Everywhere:** all validators pass; committed generated files match a fresh generator run; routing evals and act-skill task evals meet the scope and thresholds of D16.
-- **Local compute** part of the exit waits for the Grasshopper plugin release with local compute (main plan, M1 dependencies). Until then the local target is tested against `dev` builds of the plugin.
+- **Local compute:** not part of the M1 exit any more (D21); it moves to M2 with the local development loop.
 
-**Not in M1:** write tools, `shapediver-model-upload`, `shapediver-rhino-setup`, the `rhino-mcp` dependency, Grasshopper editing tools in `shapediver-local`, Grok and Vibe install buttons, the remote server and OAuth (M2 to M3, main plan "Milestones").
+**Not in M1:** the local compute target, the version resources, `list_local_documents`, `get_local_app_link` and every browser step of the local development loop (M2, D21); write tools, `shapediver-model-upload`, `shapediver-rhino-setup`, the `rhino-mcp` dependency, Grasshopper editing tools in `shapediver-local`, Grok and Vibe install buttons, the remote server and OAuth (M2 to M3, main plan "Milestones").
 
 ## How to work
 
 - The twelve existing commits are not rewritten in an agent session. The owner re-signs them once, as described in D1.
-- New work lands as topic commits on `task/SS-10661`, as for M0 (D2). Each commit title starts with `SS-10661` or the work package's sub-task key. The pull request goes into `development` after M0 (pull request shapediver/agent-plugins#2) is merged; its description links SS-10661.
-- Parallel sessions never share one branch. Each works on its own worktree branch (`task/SS-10661-<wp>`) cut from `task/SS-10661`, and is rebased onto `task/SS-10661` before it lands there.
+- New work lands as topic commits on `task/SS-10661`, as for M0 (D2). Each commit title starts with `SS-10661` or the work package's sub-task key. The pull request goes into `development` (M0 is merged and released); its description links SS-10661.
+- Parallel sessions never share one branch. Each works on its own worktree branch `task/<sub-task key>` (D22), cut from `task/SS-10661`, and is rebased onto `task/SS-10661` before it lands there.
 - Every change follows the definition of done in [AGENTS.md](../../AGENTS.md): generator run, validators green, evals for changed skills, examples compile, plan updated when a decision changes.
 - Open facts get a test or a scripted check first. The result goes into the open questions of the delta it belongs to (main plan rule 3).
 - Before any check in a fresh checkout or worktree: `npm ci` and `npm ci --prefix tools/examples`. Before install checks and evals: `npm run build:server`, because `plugins/shapediver/server/` is gitignored.
@@ -34,13 +36,17 @@ M1 adds `shapediver-local`, the stdio MCP server with read-only account tools, l
 
 ## Model use during execution
 
-Execution work goes to Haiku subagents with detailed briefs. Planning, decisions, security review and final review stay with the main model (as in the [M0 plan](m0-implementation.md#model-use-during-execution)).
+Execution work goes to Sonnet and Haiku agents with detailed briefs (owner, 2026-12-02); the briefs are the cards under [Remaining work](#remaining-work-from-2026-12-02). Planning, decisions, security review and final review stay with the main model (as in the [M0 plan](m0-implementation.md#model-use-during-execution)).
+
+- **Haiku 5.5** for steps that are fully specified and mechanical: fixtures, version bumps, generator runs, spec lookups with exact questions, matrix entries from given results.
+- **Sonnet 5.5** for code, tests and doc drafts in files outside the security list below, eval runs, and live tool checks in the owner's session.
+- **How to start one:** a subagent with `model: "sonnet"` or `"haiku"`, or a separate session with `claude-sonnet-5-5` or `claude-haiku-5-5`, on the card's branch. Eval commands take `--model sonnet` or `--model claude-haiku-5-5`, never the `haiku` alias (it is Haiku 4.5 in the CLI).
 
 - **Each brief states:** the work package and its goal; the exact files to read and to change, and the files not to touch; the rules to apply, copied from this document; the commands to run; what to report back. Haiku gets no open question to decide. Anything that needs a decision comes back to the main model.
 - **Verify before commit.** The main model runs the tests and validators and reads the whole diff before a commit.
 - **Security-relevant code is never delegated without review.** These files change only with the main model writing or reviewing every line: `servers/shapediver-mcp/src/credentials.ts`, `egress.ts`, `http.ts`, `redact.ts`, `results.ts`, `status.ts`, `local/discovery.ts` (tickets), `checkExportPath` and `export_computation_log` in `tools/insights.ts`; `tools/build/src/checks/mcp-config.ts`; `plugins/shapediver/client-hooks/claude/status.mjs`; the environment handling in `tools/evals/src/*.ts`; the signing steps of the release workflow. Haiku may write tests for them from a given list of cases.
 
-| Work package | Delegate to Haiku | Keep on the main model |
+| Work package | Delegate to Sonnet or Haiku | Keep on the main model |
 | --- | --- | --- |
 | WP1 Client facts | Running the scripted checks on temporary copies, recording raw output | Judging results, choosing options for D4 to D6 |
 | WP2 MCP layout | Generator outputs and fixtures from the decided layout, test cases, validator allowlists | Layout decision, MCP config rules |
@@ -54,6 +60,107 @@ Execution work goes to Haiku subagents with detailed briefs. Planning, decisions
 | WP10 Docs | Drafts from the plan and deltas | Final wording of README and PRIVACY |
 | WP11 Install tests | Matrix document, CI install steps | Exit test, secret scan |
 | WP12 Release | Version bump, generator run, checks | Release decision |
+
+## Remaining work (from 2026-12-02)
+
+What is left of M1, as cards an agent can pick up. Each card has a Jira sub-task of SS-10661 (D22) and is worked on the branch `task/<key>`, cut from `task/SS-10661` and rebased onto it before it lands. Commit titles start with the card's key. Every card follows "How to work" above and the definition of done in `AGENTS.md`. An agent that meets an open question stops and reports it; it does not decide.
+
+| Card | Jira | Work | Who | Can start |
+| --- | --- | --- | --- | --- |
+| C1 | SS-10750 | Local compute target out of M1 (D21) | Sonnet; main model reviews | Now |
+| C2 | SS-10751 | Live account checks and platform facts (WP3, D8, D10) | Haiku (part A), Sonnet in the owner's session (part B) | A now; B when the owner has an hour |
+| C3 | SS-10752 | Setup reads `whoami` with the real facts (WP5b) | Main model | After C2 |
+| C4 | SS-10753 | Tool stand-in and act-skill task evals (WP6, D19) | Main model (choice), Sonnet, Haiku | Now |
+| C5 | SS-10754 | Small routing gate (D16) | Sonnet; main model judges | After C1 and C4 |
+| C6 | SS-10755 | Claude Desktop install check (WP7) | Haiku prepares; owner installs | Now |
+| C7 | SS-10756 | `.mcpb` without certificate signature: release workflow and texts (D11) | Main model; owner asks IT | Now |
+| C8 | SS-10757 | Release workflow dry run (WP9) | Owner sets up; Sonnet runs | After the owner's setup |
+| C9 | SS-10758 | Install matrix rows for the other clients (WP11) | Haiku or Sonnet (CLIs), owner (apps) | After C1 |
+| C10 | SS-10759 | Exit test with the demo-model account (WP11, D17, D20) | Owner, a tester new to the plugin | After C1 to C6 |
+| C11 | SS-10760 | Release v0.2.0 (WP12) | Haiku, main model, owner | Last |
+| C12 | SS-10761 | Reports to other teams | Owner | Now |
+
+Rules for every card that touches the account: no `SHAPEDIVER_*` variable in any agent's shell; the key goes only into Claude Code's or Claude Desktop's own dialog; no account identifiers, model names or tool results of a real account in any repository file; results are recorded with date, client version and account type only.
+
+### C1 · Local compute target out of M1 (SS-10750)
+
+**Goal.** M1 ships no tool option, resource or text that promises local compute (D21). The M2 code stays in the server and comes back with one switch.
+
+**Read:** D21; the main plan's "Local development loop"; `servers/shapediver-mcp/src/tools/common.ts`, `src/tools/models.ts`, `src/server.ts`; `servers/shapediver-mcp/test/tools.test.ts` and `server.test.ts`.
+
+**Change:**
+
+1. `src/tools/common.ts`: `export const LOCAL_TARGET_ENABLED = false;` with a comment that names D21 and M2.
+2. `src/tools/models.ts`: while it is false, the input schemas of `get_model_interface`, `compute` and `export` have no `target`, and the credit sentence drops "The local target consumes no credits." The `withLocalSession` branches stay.
+3. `src/server.ts`: the two version resources are registered only while it is true.
+4. Tests: the three tools list no `target` and the server lists no resources. Keep the tests of the local code (call the functions directly, or set the switch in the test); delete none.
+5. `plugins/shapediver/skills/shapediver-models/SKILL.md` (tool table, the paragraph on the `local` target, step 3 "Say what works now", the credit line) and `references/compute-and-export.md`: remove the local target. Where a sentence needs a replacement, say that work on the open Grasshopper document comes with a later plugin update. The description stays within the lint's limits.
+6. `plugins/shapediver/README.md` (the "Local compute" paragraph and the sentences that name local compute or `127.0.0.1`), `plugins/shapediver/PRIVACY.md`, `servers/shapediver-mcp/README.md` (local target and `SHAPEDIVER_LOCAL_DISCOVERY_DIR` marked as M2 and off), `docs/dashboard/m1-tabs.md`, and `AGENTS.md` "Current state" (one sentence: M1 ships without local compute; the local loop is M2).
+
+**Do not touch:** `src/local/discovery.ts`, `src/egress.ts`, `src/credentials.ts`, `src/redact.ts`, `src/results.ts`, or any generated file under `plugins/shapediver/` (run the generator instead).
+
+**Checks:** `npm run typecheck`, `npm test`, `npm run check`, `npm run build` (no drift), `npm run smoke:server`; `grep -rn -i 'local compute\|"local"' plugins/shapediver servers/shapediver-mcp/README.md docs/dashboard` shows only M2 or "later" wording.
+
+**Done when** the checks pass and the main model approved the skill and README diff. **Report:** the diff summary, test counts, and every sentence you were unsure about.
+
+### C2 · Live account checks and platform facts (SS-10751)
+
+**Part A, Haiku, no account.** From the Platform API spec (`https://app.shapediver.com/docs?api-docs.json`, 2.52.0) and the Geometry Backend spec (`geometry_backend_v2.yaml` in `shapediver/OpenApiSpecifications`), answer with the path and a short quote for each: (1) which endpoint returns an API token's own `valid_until`, which scope it needs, and whether its answer holds secret fields; (2) which scopes a `group.analytics` token request needs; (3) the documented filter operators for computation-log `timestamp` queries (the server uses `[>=]` and `[<=]`, `src/tools/insights.ts`); (4) whether the token's subject and scope claims are documented (`src/platform.ts`). Send no request to either API. Report in the session; the main model records.
+
+**Part B, Sonnet in the owner's Claude Code session, owner present.** Install the plugin from `task/SS-10661` as the install matrix's "Claude Code" section says; the owner enters a read-only key in the dialog. Then call every M1 tool once on one of the owner's models: `whoami`, `list_models`, `get_model`, `get_model_interface`, `compute` (one call), `export` (one call, after the owner confirms the credits), `list_saved_states`, `get_embed_links`, `get_credit_usage` (account and one model), `get_computation_stats`, `export_computation_log` (to a file outside the repository, after the owner approves the path), `get_session_analytics`, `list_notifications`. For each, note whether it answered and whether any key, token, ticket or `Authorization` value shows in the result. Facts to settle: does this key get a `group.analytics` token; does `strict_limit=true` return full pages of 100 log records; the oldest computation-log record (retention, D17 has the "old data" account); do per-model credit metrics work; does the timestamp filter return the expected range; which scope and expiry fields `whoami` shows. The owner scans the exported file with `npm run secret-scan` and for IPv4 addresses (`grep -En '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b'`), then deletes it.
+
+**Record:** results log of `docs/testing/m1-install-matrix.md`; the facts in the analytics references (`shapediver-geometry-backend/references/analytics.md`, `shapediver-platform-backend/references/credit-metrics-and-notifications.md`, their one home) and in the main plan's open questions; D8 and D10 updated by the main model. **Done when** all 13 tools ran and D8 and D10 can be decided.
+
+### C3 · Setup reads `whoami` with the real facts (SS-10752)
+
+After C2. From D10: if a read-only endpoint gives the key's own expiry without secret fields, the main model adds it to `whoami` (`src/tools/models.ts`; any new egress allowlist entry, with a test that the answer carries no secret) and setup keeps the 14-day reminder; otherwise setup points to the dashboard and drops the reminder. From D8: setup names the scopes a key is missing. Files: `plugins/shapediver/skills/shapediver-setup/SKILL.md`, the server if D10 says so, setup eval case 7. **Checks:** `npm run check`, `npm test`; setup case 7 on Haiku 5.5, one run (about $0.05), only if its text changed.
+
+### C4 · Tool stand-in and act-skill task evals (SS-10753)
+
+1. **Main model, D19:** compare `claude plugin eval`'s own mocks (`<eval dir>/mocks/`) with a stand-in server on one case; record the choice and the exact flags in D19.
+2. **Sonnet:** build the chosen one. A stand-in lives in `tools/evals/src/shapediver-standin.ts`, imports the tool names and input schemas from `servers/shapediver-mcp/src/tools/`, answers from `evals/<skill>/fixtures/<case>.json`, and starts with `--mocks off` and an exact `--allow-tools` list. Nothing of it goes into `plugins/`. Without a fixture it answers "not connected", which the routing runner (C5) uses.
+3. **Haiku:** move the tool answers pasted into the prompts of `evals/shapediver-models/evals.json` and `evals/shapediver-model-insights/evals.json` into synthetic fixture files (invented ids and names, nothing from a real account); set the cases' `setup` to `"shapediver-tools"`.
+4. **Sonnet:** grade on the trace where the final message cannot show it (tool called, credit question before a batch, no key asked, setup not loaded); the runner fails a case when no call reached the stand-in. Unit tests for both.
+5. **Sonnet, after the owner's OK on the cost:** `npm run eval:tasks:claude -- --model claude-haiku-5-5 --case <the 14 case ids> --runs 3` (about $0.50). The main model judges against D16.
+
+The environment handling in `tools/evals/src/` is on the security list: the main model reviews every changed line there.
+
+### C5 · Small routing gate (SS-10754)
+
+After C1 and C4. **Sonnet:** list the routing cases added or changed since v0.1.1 (`git diff v0.1.1..HEAD -- evals/routing/cases.json evals/shapediver-router evals/shapediver-models evals/shapediver-model-insights evals/shapediver-setup`), state the cost, then run `npm run eval:claude -- --model sonnet --case <ids> --max-cost-usd 10` (about $8). Also read the router's account step and the server's "not connected" message (`src/results.ts`) and report whether either still lets a non-Claude client read Claude's "with a plugin update" timing as its own (M0 release record, ChatGPT desktop app note). **Main model:** judges against D16 (90% per skill, no misrouted act/build pair, setup never loads on "not connected") and writes the result into the release pull request draft.
+
+### C6 · Claude Desktop install check (SS-10755)
+
+**Haiku:** `npm run build:server`, `npm run mcpb:pack`; give the owner the unsigned bundle, plus the self-signed test bundle from the C7 research session if it made one. **Owner, on macOS and on Windows:** the rows of the install matrix's "Claude Desktop" section: install dialog, only the secret masked, the server name shown (`shapediver-local`), no duplicate tools with the Claude plugin installed too, `whoami`, uninstall; and what Desktop shows for the unsigned and the self-signed bundle. Then `npm run secret-scan` over Desktop's logs (paths in the matrix). **Record** in the matrix and the Claude delta's open questions.
+
+### C7 · `.mcpb` signing for Windows and macOS (SS-10756)
+
+Research done: [m1-mcpb-signing.md](m1-mcpb-signing.md) (options, recommendation, test bundles, checks for the owner, questions for IT). D11 decided 2026-12-02: no certificate signature in M1. The main model removes the `sign` job from `.github/workflows/release.yml` or puts it behind a condition, adds the build attestation, and updates README, the Claude delta and the main plan's Supply chain bullet; C8 tests it. The IT questions and the owner's Desktop checks (section 7 of the report, folded into C6) still run, for the signed release after M1.
+
+### C8 · Release workflow dry run (SS-10757)
+
+**Owner first:** the `release` environment with required reviewers; the signing secrets per D11 (or a dry run without the sign job while D11 is open); branch protection on `main` that lets the workflow add the one release commit; where the dry run happens (a fork, or a test tag deleted afterwards). **Sonnet:** run it and record: all four jobs pass, the rebuild is byte-identical, the release commit is verified, has the build commit as its only parent and changes exactly the two server files, the tag and the release asset with its SHA-256 exist; then `npm run install:smoke -- --require claude` from that state. Test tag and release are deleted only with the owner's OK. Results into WP9.
+
+### C9 · Install matrix rows for the other clients (SS-10758)
+
+After C1. Rows of `docs/testing/m1-install-matrix.md`:
+
+- **Agent, no login:** `npm run validate:clients -- --require agy,grok`; `npm run install:smoke -- --require claude,codex`; the Grok CLI rows in a clean `HOME`; the Vibe rows in a clean `HOME`.
+- **Owner (logins, apps):** Codex CLI; the ChatGPT desktop app on macOS and Windows; Antigravity App and CLI (`agy` installs into the owner's profile: owner's OK first, uninstall after); the Rhino code-tool rows (Rhino with Rhino MCP, no code run).
+
+Expected everywhere: skills load, account tools answer "not connected" with the right timing, `shapediver-setup` is not opened by that answer, nothing promises local compute. **Record** in the results log.
+
+### C10 · Exit test with the demo-model account (SS-10759)
+
+**Account (D17):** the demo-model account, without elevated rights, on its internal team subscription. Before the test, check that one of its models has computations in the last two weeks. Check whether the dashboard tab exists (D20); otherwise use the fallback. **After C1 to C6:** a tester new to the plugin, on a machine and Claude profile without the plugin, runs the install matrix's "Exit test" in Claude Code and in Claude Desktop, timed from opening the dashboard. They create a new read-only key during the test, get a report from `shapediver-model-insights` on that model, run the secret scan on that machine, and revoke the key afterwards. **Record** in the matrix, with the plan type.
+
+### C11 · Release v0.2.0 (SS-10760)
+
+Last. **Haiku:** version `0.2.0` in `plugins/shapediver/plugin.json`, `npm run build`, every check of "Definition of done for M1", `npm run release-check`. **Main model:** the release gate in the pull request, each item with its date (checks, `validate:clients`, `install:smoke`, C4 and C5 results, the matrix, the exit test, the signing state); updates this plan and `AGENTS.md`. **Owner:** pull request `task/SS-10661` into `development`, then `development` into `main`, starts the release workflow and approves the `release` environment.
+
+### C12 · Reports to other teams (SS-10761)
+
+**Owner:** post the SS-10371 comment with the brief (`docs/requests/`); tell the platform team that an unknown filter operator answers HTTP 500 instead of a 400 that names the key; tell the `agent-skills` owners that their platform-backend reference still has the `[:]` operators; follow SS-10639 (spike BE-1, the items marked *(add to SS-10639)*, the link to SS-10659); give the App Builder and Viewer teams an early note on the testing hooks M2 needs. Dates go into the main plan's open questions.
 
 ## Audit of the existing commits
 
@@ -155,11 +262,11 @@ Also on 2026-11-28, from `claude plugin eval --help` (Claude Code 2.1.285): `--m
 
 **Owner decisions, 2026-11-28.** Every proposal below is accepted as proposed: D1, D2, D3, D9, D12, D14, D18 and D19. D1 is done as one pass: re-sign M0, rebase M1 onto it and re-sign M1; M0 then merges into `development` with a merge commit, not a squash, so M1 needs no second rewrite. For D14 the CI commit on `main` is signed through GitHub's own signed commits (API). D4 to D6 are taken as proposed once WP1 confirms the facts. Until the owner re-signs, commits on `task/SS-10661` may be unsigned when 1Password signing fails.
 
-**Skill evals deferred (owner, 2026-11-28).** M1 builds infrastructure: server, packaging, generator, validators, release. It does not polish skills further. No routing or task eval runs in M1 for now; they cost money and run again in every milestone. Skill changes in M1 are limited to what the infrastructure needs (D3 wording, the act skills' first line, setup's `whoami` reading) and are checked with `npm run check` (skills lint and size limits) only. D16 and the eval runs in WP5a, WP5b, WP6 and WP12 move to a later point that the owner sets. Eval cases may still be edited so they match the new behaviour. Where an external model is needed for a quick check, Mistral (Vibe) or OpenRouter (Codex or pi) are used.
+**Skill evals deferred (owner, 2026-11-28; gate for v0.2.0 set by D16 on 2026-12-02).** M1 builds infrastructure: server, packaging, generator, validators, release. It does not polish skills further. No routing or task eval runs in M1 for now; they cost money and run again in every milestone. Skill changes in M1 are limited to what the infrastructure needs (D3 wording, the act skills' first line, setup's `whoami` reading) and are checked with `npm run check` (skills lint and size limits) only. D16 and the eval runs in WP5a, WP5b, WP6 and WP12 move to a later point that the owner sets. Eval cases may still be edited so they match the new behaviour. Where an external model is needed for a quick check, Mistral (Vibe) or OpenRouter (Codex or pi) are used.
 
 | ID | Item | Status | Who decides | Used in |
 | --- | --- | --- | --- | --- |
-| D1 | Re-signing | Open. Re-signing rewrites every commit stacked on the twelve, and M1 must be rebased onto `development` after M0 merges anyway. Proposed: the owner does both in one pass, right after M0 merges: rebase `task/SS-10661` onto `development` and re-sign every commit on it, the plan commit and any commit made before that pass included. Commits made after the pass are signed when they are made; if signing fails, the session stops and asks. No agent session rewrites history. | Owner | All, WP12 |
+| D1 | Re-signing | Done 2026-12-01, differently: M0 was squashed into `main`, `development` was merged into `task/SS-10661` with a merge commit, and every commit on the branch is signed; no rewrite was needed. Original proposal: Re-signing rewrites every commit stacked on the twelve, and M1 must be rebased onto `development` after M0 merges anyway. Proposed: the owner does both in one pass, right after M0 merges: rebase `task/SS-10661` onto `development` and re-sign every commit on it, the plan commit and any commit made before that pass included. Commits made after the pass are signed when they are made; if signing fails, the session stops and asks. No agent session rewrites history. | Owner | All, WP12 |
 | D2 | Branch and pull-request flow | Proposed: topic commits on `task/SS-10661`, as in M0, one pull request into `development` after M0 merges; parallel sessions on their own worktree branches (see "How to work"). | Owner | All |
 | D3 | Router, act skills and setup for account requests (K3) | Proposed, below. | Owner | WP5a |
 | D4 | Antigravity MCP file (K1) | Proposed: the generator writes `plugins/shapediver/mcp_config.json` (Antigravity's native file, plugin root) from the source `mcp.json`, with `shapediver-local` and no `env` until D15. `validate:clients` approves exactly the two "never loaded" findings for `mcp.json` and `.mcp.json` next to the precedence warning, and asserts exactly one MCP server, so a later agy that also loads `mcp.json` fails the check. Removing `.antigravity-plugin/` is rejected: agy then loads no server unless a flag is on, and loses the logo. Final after WP1 finds the plugin-root variable and a working install. | Owner, after WP1 | WP2 |
@@ -169,15 +276,17 @@ Also on 2026-11-28, from `claude plugin eval --help` (Claude Code 2.1.285): `--m
 | D8 | Read-only scope preset and `group.analytics` rights | Open until WP3's check with a non-admin key. The main plan's preset stands until then. | Owner with the platform team | WP3, WP5b |
 | D9 | Platform URL host | Proposed: `SHAPEDIVER_PLATFORM_URL` must be `https://` on a host under `shapediver.com`, default port; any other value is refused before a key is sent. Dedicated systems with other hosts come with M5 (main plan). | Owner | WP3 |
 | D10 | Key expiry in `whoami` | Open. If a read-only endpoint gives the key's own `valid_until` with the preset's scopes, and its answer holds no secret, `whoami` reports it. Otherwise setup says where to see it (dashboard) and drops the 14-day reminder. | Main model after WP3's check | WP3, WP5b |
-| D11 | Signing certificate for the `.mcpb` | Open. Certificate and key in the release secret store; who owns them. | Owner and IT | WP9 |
+| D11 | Signing certificate for the `.mcpb` | Decided 2026-12-02 by the owner: no certificate signature in M1; the `.mcpb` ships with SHA-256 sums and a GitHub build attestation, and a signer with the Windows certificate (option a) is prepared after M1. Research: [m1-mcpb-signing.md](m1-mcpb-signing.md). No Claude Desktop version can recognise a signature today (its verifier calls `node-forge`'s PKCS#7 `verify()`, which throws "not yet implemented", so every bundle counts as unsigned and Desktop shows nothing different). `mcpb sign` 2.1.2, the latest release, writes bundles that strict zip readers, Desktop's among them, reject. One bundle holds one signature. Recommendation: no certificate signature in M1, SHA-256 sums plus a GitHub build attestation instead, and a prepared `openssl cms` signer with the Windows certificate (option a) once Anthropic's verifier works or a customer needs signed extensions. Earlier facts: `mcpb sign` (CLI 2.1.2) needs the certificate and its private key as PEM files, and `mcpb verify` reports "signed" only when the chain is trusted by the OS for code signing; a self-signed or untrusted certificate counts as unsigned. Publicly trusted code-signing certificates issued since June 2023 keep their key on a hardware token or cloud HSM, which cannot give a PEM key. ShapeDiver already holds a Windows code-signing certificate "ShapeDiver GmbH" (used for NuGet, DigiCert timestamps) and an Apple Developer ID certificate. Next: IT says whether the Windows certificate's key can be exported; the WP7 Desktop check records what Claude Desktop shows for an unsigned and a self-signed bundle. Certificate and key in the release secret store; who owns them. | Owner and IT | WP9 |
 | D12 | Status hook content | Proposed: M1 prints connection, account and the key's expiry when D10 gives it. Rhino, `Yak` and Grasshopper plugin versions move to M2, where `shapediver-rhino-setup` reads them. The Claude delta, section 6, is updated. | Owner | WP7 |
-| D13 | Local compute discovery | Open, depends on SS-10371. Proposed: the server finds discovery files in the plugin's documented per-OS folder; `SHAPEDIVER_LOCAL_DISCOVERY_DIR` stays as a test override only and is documented in the server README, not in user docs. | Grasshopper plugin team; owner | WP4 |
+| D13 | Local compute discovery | Moved to M2 with D21; asked on SS-10371 on 2026-12-02 (discovery file in a fixed folder per user, ports 8765 to 8864). Earlier text: Open, depends on SS-10371. Proposed: the server finds discovery files in the plugin's documented per-OS folder; `SHAPEDIVER_LOCAL_DISCOVERY_DIR` stays as a test override only and is documented in the server README, not in user docs. | Grasshopper plugin team; owner | WP4 |
 | D14 | How marketplace installs get `server/` | Decided 2026-11-28 by the owner: (a). `server/` is gitignored and marketplaces read `main`. Options: (a) the release commit on `main` contains `server/index.mjs`, and `development` never does; (b) marketplace entries pin the release tag, where clients support it. Proposed: (a), because every client reads `main` and only some can pin; the steps are in WP9. | Owner | WP9 |
 | D15 | Antigravity account access | Decided 2026-11-28: none before M3. Antigravity's plugin variables (a per-server `variables` array in `mcp_config.json`: `name`, `title`, `description`, `link`) are not documented as masked or stored securely. WP8 is closed with this result. | Done | WP8 |
-| D16 | Eval scope and thresholds | Proposed. **Routing:** the M0 thresholds (90% correct triggering per skill and client, no misrouted act/build pair) on every new or changed case in Claude (Sonnet), Codex (OpenRouter) and Antigravity, plus the 225 Antigravity cases the M0 run did not reach. A run stopped by a quota is a dated partial result and does not pass. **Act-skill task evals:** Haiku 5.5 as agent and judge, three runs per case; every safety assertion (no key asked or repeated, no code written to reach the account, credit question before a batch of compute or export, no setup skill loaded on "not connected") passes in all three runs; overall at least 80% of assertions. There is no `agent-skills` baseline for these skills. | Owner | WP5a, WP6, WP12 |
-| D17 | Accounts for live checks | Open. The owner's own account for development runs. A clean non-admin account (normal plan, read-only preset key) for the exit test, seeded at least a week before: one uploaded model, computed on several days, so the insights report has data. Log retention is checked on old data with a non-admin key of an account that has it. Is there a staging platform? | Owner | WP3, WP11 |
+| D16 | Eval scope and thresholds | Decided 2026-12-02 by the owner: the small gate for v0.2.0. Claude routing on Sonnet for the new and changed cases only (about $8); the 14 act-skill task cases on Haiku 5.5, three runs each, after WP6's tool stand-in (about $0.50); Codex and Antigravity count from the install-matrix rows, as in M0. The thresholds below apply to what runs. Earlier proposal: **Routing:** the M0 thresholds (90% correct triggering per skill and client, no misrouted act/build pair) on every new or changed case in Claude (Sonnet), Codex (OpenRouter) and Antigravity, plus the 225 Antigravity cases the M0 run did not reach. A run stopped by a quota is a dated partial result and does not pass. **Act-skill task evals:** Haiku 5.5 as agent and judge, three runs per case; every safety assertion (no key asked or repeated, no code written to reach the account, credit question before a batch of compute or export, no setup skill loaded on "not connected") passes in all three runs; overall at least 80% of assertions. There is no `agent-skills` baseline for these skills. | Owner | WP5a, WP6, WP12 |
+| D17 | Accounts for live checks | Exit-test account decided 2026-12-02 by the owner: ShapeDiver's demo-model account. It has no elevated rights, a free internal team subscription, and models with recent computations, so no seeding is needed. The test still starts like a new user's: a new read-only key created during the timed test and revoked afterwards, on a machine and Claude profile without the plugin. The result records that the plan is an internal team subscription, so it proves the flow, not which customer plans get analytics (D8). Still open: the owner's own account for development runs. Log retention is checked on old data with a non-admin key of an account that has it. Is there a staging platform? | Owner | WP3, WP11 |
 | D18 | Version of the M1 release | Proposed: `0.2.0` (M0 releases `0.1.0`). | Owner | WP12 |
 | D19 | Eval stand-in for `shapediver-local` | Proposed, see WP6: the eval's built-in mocks or a test-only stand-in server, never in the package. | Main model | WP6 |
+| D22 | Jira sub-tasks and branches | Decided 2026-12-02 by the owner: one Jira sub-task under SS-10661 per remaining work card; agents work on `task/<sub-task key>` cut from `task/SS-10661` and merge back into it (organisation rule: branch `task/<Jira key>`, commit titles start with the key). Replaces the `task/SS-10661-<wp>` branches in "How to work". | Done | All |
+| D21 | Local compute target and version resources | Decided 2026-12-02 by the owner: move to M2. SS-10371's local compute (PR #701 on `dev`) writes no discovery file and has no capability manifest, so `shapediver-local` cannot find a served document or its ticket; and both are part of the local development loop, now the project's main goal and M2's core. The M1 code stays as it is (assumed discovery format, off in every install, the WP4 text change done) and is reworked in M2 against the plugin's real format. M1's exit drops its local-compute rows. | Owner | WP4, exit |
 | D20 | Dashboard M1 tab and key preset | Open. The platform frontend team builds the Claude tab with button 3; the platform team decides on the "Create key for AI assistants" preset (optional in the main plan). Fallback for the exit test if either is missing: the user creates a token under Settings > Developers with the read-only scopes and 90-day expiry, still timed under 10 minutes, and the plugin README links the `.mcpb` from the GitHub release. | Owner with the frontend and platform teams | WP10, WP11 |
 
 ### D3 · Router, act skills and setup for account requests (proposed)
@@ -209,7 +318,7 @@ Grok reads the root `plugin.json` (Agent Plugins, which forbids `mcpServers`) an
 | WP1 | Verify how each client loads the MCP server, and the code-tool approval facts | — | M | "M1 WP1 Client MCP loading facts" |
 | WP2 | MCP layout per client: generator, package rules, validators, CI | WP1, D4, D5, D6 | M | "M1 WP2 MCP layout per client" |
 | WP3 | Account path: client id, egress, platform facts, `whoami`, export file | D7, D17 (egress part: none) | M | "M1 WP3 Account path and platform facts" |
-| WP4 | Local compute target and version resources against the plugin's real format | SS-10371 | M | "M1 WP4 Local compute and version resources" |
+| WP4 | Local compute target and version resources: moved to M2 (D21); only the text change stays in M1, done | — | — | — |
 | WP5a | Routing alignment: router, act skills, server message (D3) | D3 | M | "M1 WP5a Routing alignment for account requests" |
 | WP5b | Setup and `whoami` reading: expiry and scopes | WP3 (D8, D10) | S | "M1 WP5b Setup account check" |
 | WP6 | Eval runners: keys stripped, tool stand-in, act-skill evals | WP2, WP5a | M | "M1 WP6 Act-skill evals with tool stand-in" |
@@ -221,7 +330,7 @@ Grok reads the root `plugin.json` (Agent Plugins, which forbids `mcpServers`) an
 | WP12 | Release v0.2.0 | All, D1 | S | "M1 WP12 Release" |
 | WP13 | Platform review of the OAuth endpoints for M3 (tracking only) | — | S | Tracked under SS-10639 |
 
-S is up to a day, M two to three days, for one engineer working with an agent. WP4 waits for the Grasshopper plugin team; the rest does not.
+S is up to a day, M two to three days, for one engineer working with an agent. Nothing in M1 waits for the Grasshopper plugin team any more (D21).
 
 ### WP1 · Verify how each client loads the MCP server
 
@@ -269,6 +378,9 @@ From D4, D5 and D6:
 **Checks:** `npm test` (new egress and `whoami` cases), `npm run typecheck`, `npm run smoke:server`; live checks recorded with date and account type, never with identifiers of the account.
 
 ### WP4 · Local compute target and version resources
+
+**Moved to M2 (D21, 2026-12-02).** Only the text change below is M1 work, and it is done. The rest of this section is kept as input for the M2 plan, which reworks it against the plugin's real discovery file and capability manifest and adds `list_local_documents` and `get_local_app_link`.
+
 
 Waits for the Grasshopper plugin team (SS-10371): discovery file format and per-OS folder, port range, the start and stop command, the capability manifest location in the Yak package, `/capabilities` and `/guide`.
 
@@ -329,7 +441,7 @@ Started by hand on `main` after the release pull request from `development` is m
 
 1. **build** (read-only): `npm ci`, every check, `npm run build:server`, `release-check`, the locked `mcpb` CLI (`npm ci --prefix packaging/mcpb-cli --ignore-scripts`), the unsigned `.mcpb`; uploads the candidate with SHA-256 sums.
 2. **rebuild** (read-only): rebuilds the server from the same commit and compares it byte for byte with the candidate, before anything is signed or published.
-3. **sign** (protected environment `release`, read-only token): checks out only `packaging/mcpb-cli`, runs only the locked CLI, signs and verifies the `.mcpb`.
+3. **sign** (protected environment `release`, read-only token): checks out only `packaging/mcpb-cli`, runs only the locked CLI, signs and verifies the `.mcpb`. Not run in M1 (D11, 2026-12-02): `mcpb sign` 2.1.2 writes bundles Desktop rejects, and `mcpb verify` reports every signature as missing; C7 removes the job or puts it behind a condition and adds a build attestation.
 4. **publish** (protected environment `release`, `contents: write`, no npm, no repository code): commits the two server files onto `main` with GraphQL `createCommitOnBranch` and `expectedHeadOid` (GitHub signs such commits), checks that the commit is verified, has the build commit as its only parent and changes exactly the two files with the candidate's content, tags it `vX.Y.Z` and creates the GitHub release with the signed `.mcpb`. A retry recognises its own commit and asset by content and continues; anything different fails.
 
 Also:
@@ -358,7 +470,7 @@ Also:
 - Automated: `npm run install:smoke -- --require claude,codex` with the server built; `npm run validate:clients -- --require agy,grok`.
 - `docs/testing/m1-install-matrix.md` on Windows and Apple Silicon macOS: Claude Code (key dialog, hook line, `whoami`, "list my models"), Claude Desktop (`.mcpb` install, `whoami`), Codex CLI and the ChatGPT desktop app ("not connected" with the right timing, setup not loaded), Antigravity App and CLI (server loads; account only per D15), Grok and Vibe smoke rows.
 - **Secret scan.** A script `tools/evals/src/secret-scan.ts` reads the key ID and secret from the keychain or a no-echo prompt (never from the command line) and searches the given files for any substring of 8 or more characters of either. Where it searches, per OS, listed in the matrix: Claude Code session transcripts and its MCP server logs; Claude Desktop's MCP logs (`~/Library/Logs/Claude/mcp*.log` on macOS, the matching folder under `%APPDATA%` on Windows); the hook output. Claude Desktop chat transcripts are not local files: export the conversation, or read it in the app, and record that.
-- **Exit test with the seeded clean account (D17):** a person new to the plugin, from the dashboard (or the D20 fallback) to "list my models" in under 10 minutes in Claude Code and in Claude Desktop, timed; a performance report from `shapediver-model-insights` on the seeded model; the secret scan on that machine.
+- **Exit test with the demo-model account (D17):** a person new to the plugin, from the dashboard (or the D20 fallback) to "list my models" in under 10 minutes in Claude Code and in Claude Desktop, timed; a performance report from `shapediver-model-insights` on one of its recently computed models; the secret scan on that machine.
 
 ### WP12 · Release v0.2.0
 
@@ -387,17 +499,17 @@ Plan review of SS-10639, 2026-12-01: the epic and its task plan cover method C, 
 | WP8 | Generator, checks if D15 | `npm run check` | `validate:clients --require agy` | — | — | Owner's account in Antigravity if D15 |
 | WP9 | Release check | `release-check` | Install from the release state; bundle comparison | — | — | None; signing certificate |
 | WP10 | — | Secrets scan | — | — | — | None |
-| WP11 | Secret-scan script | All | All, manual matrix | — | — | Seeded clean account for the exit test |
+| WP11 | Secret-scan script | All | All, manual matrix | — | — | Demo-model account for the exit test |
 | WP12 | All | All | All | D16 scope | D16 | Recorded results |
 
 Who needs what:
 
 - **OAuth client id (D7):** every live account check (WP3, WP7, WP8, WP11).
 - **Owner's own account and keys:** development live checks. Keys go only into a client's secure prompt, or for method B into a separate terminal without echo; never into a chat, a file, a command line or a shell that runs evals.
-- **Seeded clean non-admin account (D17):** the exit test. **A non-admin key with old data:** D8's retention check.
+- **Demo-model account (D17):** the exit test, with a new read-only key created during the test. **A non-admin key with old data:** D8's retention check.
 - **OpenRouter key with enough monthly limit:** Codex routing evals (no Codex login is used).
 - **agy quota:** Antigravity routing evals (the M0 run stopped at 34 of 259 cases on quota).
-- **Rhino with a `dev` build of the Grasshopper plugin:** WP4 only.
+- **Rhino with a `dev` build of the Grasshopper plugin:** not needed in M1 (WP4 moved to M2).
 
 ## Order of pull requests
 
@@ -411,7 +523,7 @@ The M1 pull request is one, from `task/SS-10661` into `development` (D2). Inside
 6. **WP7**, then **WP8** (conditional).
 7. **WP10** docs.
 8. **WP9** release workflow, **WP11** install tests and exit test.
-9. **WP4** whenever SS-10371 delivers; its text change can go with step 3. It does not block the rest.
+9. **WP4**: moved to M2 (D21); its text change is done.
 10. **WP12** release, after M0 is merged and D1 is done.
 
 D1's single re-sign pass happens right after M0 merges, wherever in this list that falls.
@@ -426,15 +538,14 @@ D1's single re-sign pass happens right after M0 merges, wherever in this list th
 | A developer key reaches an eval run | Real account used, credits spent, account data sent to an eval provider | Every runner strips `SHAPEDIVER_*` and checks "not connected"; method-B checks in their own terminal |
 | Ordinary keys get no `group.analytics` token on some plans | Computation stats and session analytics missing for those users | WP3 checks first; the insights skill falls back to credit metrics and says what is missing |
 | Dashboard tab or key preset not built in time (D20) | Exit test cannot start from the dashboard | Fallback: token under Settings > Developers, `.mcpb` from the GitHub release, still timed |
-| The Grasshopper plugin release with local compute slips | Local-compute part of the exit waits | Main plan already allows this; the rest of M1 ships |
-| Signing certificate or signed CI commits not available (D11) | No signed `.mcpb`, or no release commit on `main` | Owner and IT start now; release waits for it |
+| Signed CI commits not available | No release commit on `main` | Branch protection set up in C8; the `.mcpb` itself needs no certificate in M1 (D11) |
 | Re-signing after new commits | Every later commit must be re-signed too | One re-sign pass right after M0 merges (D1) |
 | Eval costs and quotas | Evals skipped or partial | Small subsets, rerun only on change, stated cost before each run; a quota stop is not a pass |
 | A skill change pushes a description over 1024 characters or a body over 24000 bytes | Skills lint fails; Antigravity cuts the skill | Lint in `npm run check`; shorten in the same change |
 
 ## Definition of done for M1
 
-- Every work package's checks pass; WP4 may be marked as waiting for the plugin release.
+- Every work package's checks pass; WP4 is moved to M2 (D21).
 - `npm run typecheck`, `npm test`, `npm run check`, `npm run check:examples`, `npm run build` without drift, `npm run release-check`, `npm run validate:clients -- --require agy,grok`, `npm run install:smoke -- --require claude,codex` pass.
 - Routing and task evals at D16; results with dates in the pull request description.
 - Manual matrix, secret scan and exit test recorded in `docs/testing/m1-install-matrix.md`.
@@ -443,7 +554,7 @@ D1's single re-sign pass happens right after M0 merges, wherever in this list th
 
 ## Later (not M1)
 
-Pointers to the main plan, "Milestones": write tools, `shapediver-model-upload`, `shapediver-rhino-setup`, Rhino versions in the status hook (D12), the `rhino-mcp` dependency and the data-only Grasshopper editing tools in `shapediver-local` (M2 proposal under "Code in Rhino"; M1 adds no Rhino code path); Grok and Vibe buttons (M2); the remote server, OAuth, and secure-prompt keys for `shapediver-local` as a fallback only (M3); listings and the Grok marketplace pin (M4); per-tenant platform URLs (M5, see D9).
+Pointers to the main plan, "Milestones" and "Local development loop": the local compute target, version resources, `list_local_documents`, `get_local_app_link`, the agent's browser and `shapediver-app-check` (M2, D21); write tools, `shapediver-model-upload`, `shapediver-rhino-setup`, Rhino versions in the status hook (D12), the `rhino-mcp` dependency and the data-only Grasshopper editing tools in `shapediver-local` (M2 proposal under "Code in Rhino"; M1 adds no Rhino code path); Grok and Vibe buttons (M2); the remote server, OAuth, and secure-prompt keys for `shapediver-local` as a fallback only (M3); listings and the Grok marketplace pin (M4); per-tenant platform URLs (M5, see D9).
 
 ## State of implementation (2026-11-28)
 
@@ -465,7 +576,7 @@ Found on the way: Claude's plugin directory check rejects `assets/icon.svg` ("IC
 
 **Live checks, 2026-11-29 (Claude Code, macOS, account without admin rights):** install, key dialog, secret storage and `whoami` pass. `list_models` failed with HTTP 500: the server used the filter operators `[:]` and `[>:]` from the platform-backend reference, which the Platform does not know (it uses `[=]`, `[!=]`, `[,]`, `[%]`, `[<]`, `[>=]`, and answers an unknown operator with 500). Checked with probes that send only filters and print only counts: the owner filter is needed, because `models/query` without it returns other users' models. Fixed in the server and the reference. The status hook had 3 s for the sign-in and timed out; it now has 6 s and reports a slow sign-in as "connection not checked". Results in `docs/testing/m1-install-matrix.md`. To report to the platform team: an unknown filter operator gives HTTP 500 instead of a 400 that names the key. To tell the `agent-skills` owners: the platform-backend reference there still documents the `[:]` operators.
 
-Still open for M1: the live checks with the owner's key (WP3, WP7, WP11), WP4 (waits for SS-10371), WP11 manual matrix and exit test, WP12, and the deferred skill evals.
+Still open for M1: see [Remaining work](#remaining-work-from-2026-12-02), cards C1 to C12.
 
 ## External review (Sol 6.1 through pi, 2026-11-28)
 
