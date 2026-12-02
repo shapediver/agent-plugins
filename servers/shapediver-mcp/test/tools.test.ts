@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { DirectoryDiscovery, parseDiscoveryFile } from "../src/local/discovery.ts";
-import { callTool, TOOLS } from "../src/server.ts";
+import { callTool, callToolIn, TOOLS } from "../src/server.ts";
+import { buildInterfaceTools } from "../src/tools/models.ts";
 import { connectedAccount, FOREIGN_MODEL, ok, ORG_MODEL, OWN_MODEL, RUN_TICKET, sd, sessionResponse } from "./fixtures.ts";
 import { BACKEND, backendTokenValue, KEY_ID, KEY_SECRET, makeContext, MockFetch, ORG_ID, PLATFORM, platformToken, resultData, USER_ID } from "./helpers.ts";
 
@@ -18,6 +19,14 @@ function assertNoSecrets(value: unknown): void {
 async function call(mock: MockFetch | null, name: string, args: unknown, options = {}) {
   const ctx = makeContext(mock, options);
   const result = await callTool(ctx, name, args);
+  assertNoSecrets(result);
+  return { result, data: resultData(result as never), ctx };
+}
+
+/** Like `call`, over the tool list built with the local target switched on (it is off in M1, D21). */
+async function callLocal(mock: MockFetch | null, name: string, args: unknown, options = {}) {
+  const ctx = makeContext(mock, options);
+  const result = await callToolIn(buildInterfaceTools(true), ctx, name, args);
   assertNoSecrets(result);
   return { result, data: resultData(result as never), ctx };
 }
@@ -342,7 +351,27 @@ describe("export_computation_log", () => {
   });
 });
 
-describe("local compute target", () => {
+describe("local compute target (off in M1, D21)", () => {
+  it("is off: no target input and no local wording on the model tools", () => {
+    for (const name of ["get_model_interface", "compute", "export"]) {
+      const tool = TOOLS.find((t) => t.name === name);
+      assert.ok(tool, name);
+      assert.ok(!("target" in tool.input), `${name} lists a target input`);
+      assert.doesNotMatch(tool.description, /local/i, name);
+    }
+  });
+
+  it("rejects a target argument while it is off", async () => {
+    const { result } = await call(null, "compute", { model: "chair.gh", parameters: {}, target: "local" }, { env: {} });
+    assert.equal(result.isError, true);
+  });
+
+  it("lists target and the local credit sentence when switched on", () => {
+    for (const t of buildInterfaceTools(true)) assert.ok("target" in t.input, t.name);
+    const text = buildInterfaceTools(true).find((t) => t.name === "compute")?.description ?? "";
+    assert.match(text, /The local target consumes no credits\./);
+  });
+
   let dir: string;
   before(async () => {
     dir = await mkdtemp(join(tmpdir(), "sd-discovery-"));
@@ -353,7 +382,7 @@ describe("local compute target", () => {
   after(async () => rm(dir, { recursive: true, force: true }));
 
   it("says local compute is not available without a discovery directory", async () => {
-    const { data } = await call(null, "compute", { model: "chair.gh", parameters: {}, target: "local" }, { env: {}, discovery: new DirectoryDiscovery(undefined) });
+    const { data } = await callLocal(null, "compute", { model: "chair.gh", parameters: {}, target: "local" }, { env: {}, discovery: new DirectoryDiscovery(undefined) });
     assert.equal(data["local_compute"], "not available");
   });
 
@@ -371,7 +400,7 @@ describe("local compute target", () => {
       .on("POST", /^http:\/\/127\.0\.0\.1:8123\/api\/v2\/ticket\/[^/]+$/, { body: sessionResponse("local-s") })
       .on("PUT", /^http:\/\/127\.0\.0\.1:8123\/api\/v2\/session\/local-s\/output$/, { body: { outputs: { "o-price": { id: "o-price", version: "v", content: [{ format: "data", data: 7 }] } } } })
       .on("POST", /\/close$/, { body: {} });
-    const { data } = await call(mock, "compute", { model: "chair.gh", parameters: { Width: 300 }, target: "local" }, { env: {}, discovery: new DirectoryDiscovery(dir) });
+    const { data } = await callLocal(mock, "compute", { model: "chair.gh", parameters: { Width: 300 }, target: "local" }, { env: {}, discovery: new DirectoryDiscovery(dir) });
     assert.equal(data["target"], "local");
     assert.equal(data["credits"], "none (local compute)");
     assert.deepEqual(data["document"], { id: "doc-a", name: "chair.gh", port: 8123, document_path: "C:\\Models\\chair.gh" });
@@ -381,7 +410,7 @@ describe("local compute target", () => {
 
   it("redacts the ticket from local errors", async () => {
     const mock = new MockFetch().on("POST", /\/api\/v2\/ticket\//, { status: 409, body: { error: "SdErrorGenericClient", message: `ticket ${RUN_TICKET} closed` } });
-    const { data } = await call(mock, "get_model_interface", { model: "doc-a", target: "local" }, { env: {}, discovery: new DirectoryDiscovery(dir) });
+    const { data } = await callLocal(mock, "get_model_interface", { model: "doc-a", target: "local" }, { env: {}, discovery: new DirectoryDiscovery(dir) });
     assert.equal((data["error"] as Record<string, unknown>)["status"], 409);
   });
 });

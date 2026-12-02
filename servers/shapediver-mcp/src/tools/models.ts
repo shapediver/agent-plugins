@@ -10,6 +10,7 @@ import {
   backendFor,
   DATA_NOTE,
   defineTool,
+  LOCAL_TARGET_ENABLED,
   modelRef,
   READ_ONLY,
   target,
@@ -21,8 +22,14 @@ import {
 import type { AnyToolDef } from "./common.ts";
 
 const SKILL = "The shapediver-models skill explains the results.";
-const CREDITS =
-  "Each call may consume ShapeDiver credits of the model owner's account (online target); confirm batches of calls with the user first. The local target consumes no credits.";
+const CREDITS_ONLINE = "Each call may consume ShapeDiver credits of the model owner's account";
+const creditsText = (local: boolean): string =>
+  local
+    ? `${CREDITS_ONLINE} (online target); confirm batches of calls with the user first. The local target consumes no credits.`
+    : `${CREDITS_ONLINE}; confirm batches of calls with the user first.`;
+
+/** The optional `target` input, present only while the local target is enabled. */
+const targetInput = (local: boolean): { target?: typeof target } => (local ? { target } : {});
 
 type Rec = Record<string, unknown>;
 
@@ -165,76 +172,85 @@ export const getModel = defineTool({
     }),
 });
 
-export const getModelInterface = defineTool({
-  name: "get_model_interface",
-  title: "Get model interface",
-  description: `Parameters (id, name, type, range, choices, default), outputs and exports of a model, read through a Geometry Backend session that is closed afterwards. ${SKILL} ${DATA_NOTE}`,
-  input: { model: modelRef, target },
-  annotations: READ_ONLY,
-  run: (ctx, args) => {
-    if (args.target === "local") return withLocalSession(ctx, args.model, async (s, doc) => ({ document: doc, ...summarizeInterface(s.response) }));
-    return withPlatform(ctx, async (platform) => ({
-      data: await withOnlineSession(ctx, platform, args.model, ["group.view"], async (s, m) => ({
-        model: modelSummary(m),
-        ...summarizeInterface(s.response),
-      })),
-    }));
-  },
-});
-
 const parameterValues = z
   .record(z.string().max(200), z.union([z.string().max(100_000), z.number(), z.boolean()]))
   .describe("Parameter values keyed by parameter id or name; omitted parameters keep their defaults");
 
-export const compute = defineTool({
-  name: "compute",
-  title: "Compute model",
-  description: `Runs one of the user's models with the given parameter values and returns output summaries (status, sizes, bounding boxes, small data values, download links), never raw geometry. ${CREDITS} ${SKILL} ${DATA_NOTE}`,
-  input: { model: modelRef, parameters: parameterValues, target },
-  annotations: READ_ONLY,
-  run: (ctx, args) => {
-    const timing = { sleep: ctx.sleep, now: ctx.now };
-    if (args.target === "local") {
-      return withLocalSession(ctx, args.model, async (s, doc) => ({
-        document: doc,
-        credits: "none (local compute)",
-        ...(await computeOutputs(s, mapParameters(s.response, args.parameters), timing)),
+/**
+ * The three tools that can run on a locally served document. `local` is the
+ * `LOCAL_TARGET_ENABLED` switch (off in M1, D21): while it is false their input
+ * has no `target` and no description mentions local compute. The server always
+ * calls this with the switch; tests call it with `true` to test the local code.
+ */
+export function buildInterfaceTools(local: boolean): readonly AnyToolDef[] {
+  const getModelInterface = defineTool({
+    name: "get_model_interface",
+    title: "Get model interface",
+    description: `Parameters (id, name, type, range, choices, default), outputs and exports of a model, read through a Geometry Backend session that is closed afterwards. ${SKILL} ${DATA_NOTE}`,
+    input: { model: modelRef, ...targetInput(local) },
+    annotations: READ_ONLY,
+    run: (ctx, args) => {
+      if (local && args.target === "local") return withLocalSession(ctx, args.model, async (s, doc) => ({ document: doc, ...summarizeInterface(s.response) }));
+      return withPlatform(ctx, async (platform) => ({
+        data: await withOnlineSession(ctx, platform, args.model, ["group.view"], async (s, m) => ({
+          model: modelSummary(m),
+          ...summarizeInterface(s.response),
+        })),
       }));
-    }
-    return withPlatform(ctx, async (platform) => ({
-      data: await withOnlineSession(ctx, platform, args.model, ["group.view"], async (s, m) => ({
-        model: modelSummary(m),
-        credits: "This computation may have consumed credits unless its result came from cache.",
-        ...(await computeOutputs(s, mapParameters(s.response, args.parameters), timing)),
-      })),
-    }));
-  },
-});
+    },
+  });
 
-export const exportTool = defineTool({
-  name: "export",
-  title: "Export model",
-  description: `Runs an export of one of the user's models (by export id or name) with the given parameter values and returns the export's status and download links. ${CREDITS} ${SKILL} ${DATA_NOTE}`,
-  input: { model: modelRef, export: z.string().trim().min(1).max(200).describe("Export id or name"), parameters: parameterValues, target },
-  annotations: READ_ONLY,
-  run: (ctx, args) => {
-    const timing = { sleep: ctx.sleep, now: ctx.now };
-    if (args.target === "local") {
-      return withLocalSession(ctx, args.model, async (s, doc) => ({
-        document: doc,
-        credits: "none (local compute)",
-        ...(await runExport(s, findExport(s.response, args.export), mapParameters(s.response, args.parameters), timing)),
+  const compute = defineTool({
+    name: "compute",
+    title: "Compute model",
+    description: `Runs one of the user's models with the given parameter values and returns output summaries (status, sizes, bounding boxes, small data values, download links), never raw geometry. ${creditsText(local)} ${SKILL} ${DATA_NOTE}`,
+    input: { model: modelRef, parameters: parameterValues, ...targetInput(local) },
+    annotations: READ_ONLY,
+    run: (ctx, args) => {
+      const timing = { sleep: ctx.sleep, now: ctx.now };
+      if (local && args.target === "local") {
+        return withLocalSession(ctx, args.model, async (s, doc) => ({
+          document: doc,
+          credits: "none (local compute)",
+          ...(await computeOutputs(s, mapParameters(s.response, args.parameters), timing)),
+        }));
+      }
+      return withPlatform(ctx, async (platform) => ({
+        data: await withOnlineSession(ctx, platform, args.model, ["group.view"], async (s, m) => ({
+          model: modelSummary(m),
+          credits: "This computation may have consumed credits unless its result came from cache.",
+          ...(await computeOutputs(s, mapParameters(s.response, args.parameters), timing)),
+        })),
       }));
-    }
-    return withPlatform(ctx, async (platform) => ({
-      data: await withOnlineSession(ctx, platform, args.model, ["group.view", "group.export"], async (s, m) => ({
-        model: modelSummary(m),
-        credits: "This export may have consumed credits unless its result came from cache.",
-        ...(await runExport(s, findExport(s.response, args.export), mapParameters(s.response, args.parameters), timing)),
-      })),
-    }));
-  },
-});
+    },
+  });
+
+  const exportTool = defineTool({
+    name: "export",
+    title: "Export model",
+    description: `Runs an export of one of the user's models (by export id or name) with the given parameter values and returns the export's status and download links. ${creditsText(local)} ${SKILL} ${DATA_NOTE}`,
+    input: { model: modelRef, export: z.string().trim().min(1).max(200).describe("Export id or name"), parameters: parameterValues, ...targetInput(local) },
+    annotations: READ_ONLY,
+    run: (ctx, args) => {
+      const timing = { sleep: ctx.sleep, now: ctx.now };
+      if (local && args.target === "local") {
+        return withLocalSession(ctx, args.model, async (s, doc) => ({
+          document: doc,
+          credits: "none (local compute)",
+          ...(await runExport(s, findExport(s.response, args.export), mapParameters(s.response, args.parameters), timing)),
+        }));
+      }
+      return withPlatform(ctx, async (platform) => ({
+        data: await withOnlineSession(ctx, platform, args.model, ["group.view", "group.export"], async (s, m) => ({
+          model: modelSummary(m),
+          credits: "This export may have consumed credits unless its result came from cache.",
+          ...(await runExport(s, findExport(s.response, args.export), mapParameters(s.response, args.parameters), timing)),
+        })),
+      }));
+    },
+  });
+  return [getModelInterface, compute, exportTool];
+}
 
 export const listSavedStates = defineTool({
   name: "list_saved_states",
@@ -291,4 +307,11 @@ export const getEmbedLinks = defineTool({
     }),
 });
 
-export const MODEL_TOOLS: readonly AnyToolDef[] = [whoami, listModels, getModel, getModelInterface, compute, exportTool, listSavedStates, getEmbedLinks];
+export const MODEL_TOOLS: readonly AnyToolDef[] = [
+  whoami,
+  listModels,
+  getModel,
+  ...buildInterfaceTools(LOCAL_TARGET_ENABLED),
+  listSavedStates,
+  getEmbedLinks,
+];

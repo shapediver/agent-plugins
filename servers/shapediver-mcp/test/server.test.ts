@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { CAPABILITIES_URI, locateManifest, readVersionResource, VERSION_NOTES_URI } from "../src/grasshopper/manifest.ts";
-import { createServer } from "../src/server.ts";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { createServer, registerVersionResources } from "../src/server.ts";
 import { statusLines } from "../src/status.ts";
 import { connectedAccount } from "./fixtures.ts";
 import { CONNECTED_ENV, KEY_SECRET, makeContext, MockFetch, NOW, platformToken } from "./helpers.ts";
@@ -36,8 +37,24 @@ describe("MCP server", () => {
     await client.close();
   });
 
-  it("serves the version resources as not available", async () => {
+  it("lists no resources and no target input while the local target is off (D21)", async () => {
     const client = await connect();
+    assert.deepEqual(client.getServerCapabilities()?.resources, undefined);
+    const { tools } = await client.listTools();
+    for (const name of ["get_model_interface", "compute", "export"]) {
+      const props = Object.keys(tools.find((t) => t.name === name)?.inputSchema.properties ?? {});
+      assert.ok(props.includes("model") && !props.includes("target"), name);
+    }
+    assert.doesNotMatch(client.getInstructions() ?? "", /local/i);
+    await client.close();
+  });
+
+  it("serves the version resources as not available when registered", async () => {
+    const server = new McpServer({ name: "test", version: "0.0.0" });
+    registerVersionResources(server, makeContext(null, { env: {} }));
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test", version: "0.0.0" });
+    await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
     const { resources } = await client.listResources();
     assert.deepEqual(resources.map((r) => r.uri).sort(), [CAPABILITIES_URI, VERSION_NOTES_URI]);
     const read = await client.readResource({ uri: CAPABILITIES_URI });

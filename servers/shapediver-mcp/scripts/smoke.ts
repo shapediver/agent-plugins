@@ -1,4 +1,5 @@
-// Starts the bundled server over stdio, lists its tools and resources, and calls
+// Starts the bundled server over stdio, lists its tools, checks that it serves no
+// resources (the Grasshopper version resources are off in M1, D21) and calls
 // whoami without credentials. Fails unless all 13 tools are listed and whoami
 // answers "not connected". Run after `npm run build:server`.
 
@@ -40,8 +41,8 @@ try {
   process.stdout.write(`tools/list: ${names.length} tools: ${names.join(", ")}\n`);
   const missing = EXPECTED.filter((n) => !names.includes(n));
   if (missing.length > 0 || names.length !== EXPECTED.length) throw new Error(`unexpected tool list; missing: ${missing.join(", ") || "none"}`);
-  const { resources } = await client.listResources();
-  process.stdout.write(`resources/list: ${resources.map((r) => r.uri).join(", ")}\n`);
+  if (client.getServerCapabilities()?.resources !== undefined) throw new Error("the server must serve no resources in M1 (D21)");
+  process.stdout.write("resources: none\n");
   const result = await client.callTool({ name: "whoami", arguments: {} });
   const data = result.structuredContent as { connected?: boolean } | undefined;
   if (data?.connected !== false) throw new Error("whoami without credentials must report not connected");

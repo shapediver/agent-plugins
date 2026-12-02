@@ -5,8 +5,7 @@ limits) live in the build skills; this file covers how to run the tools safely f
 
 ## 1. Map the user's values
 
-1. Call `get_model_interface` with `target` `online` for a model on the account, or `local`
-   for the Grasshopper document open on this computer.
+1. Call `get_model_interface` for the model on the account.
 2. Match each value the user gave to one parameter, by display name first, then name, then id.
    Tell the user which parameter you used when the match is not exact ("width" → `Width (mm)`).
 3. Check the value against the interface:
@@ -25,13 +24,13 @@ Ask instead of guessing when a value is ambiguous, out of range or has no matchi
 
 ## 2. Credit gate
 
-Online runs use the user's ShapeDiver account. How credits arise (session billing windows,
+Runs use the user's ShapeDiver account. How credits arise (session billing windows,
 export requests, computation time, depending on the plan) is described in
 [credit-metrics-and-notifications.md](../../shapediver-platform-backend/references/credit-metrics-and-notifications.md#how-credits-arise).
 
 One run the user asked for explicitly:
 
-> I'll compute `chair-v2` online with Width 120 (other parameters at their defaults). This
+> I'll compute `chair-v2` with Width 120 (other parameters at their defaults). This
 > runs on your ShapeDiver account and may use credits.
 
 Then run it.
@@ -39,7 +38,7 @@ Then run it.
 A batch (more than one `compute` or `export`, a parameter sweep, "every colour", "all
 exports"): list the runs and wait for a clear yes.
 
-> This would run 12 exports of `chair-v2` online (Width 100–210 in steps of 10, STL each).
+> This would run 12 exports of `chair-v2` (Width 100–210 in steps of 10, STL each).
 > Each export request may be charged, and the session may start billing windows. Shall I run
 > all 12?
 
@@ -47,7 +46,6 @@ Rules:
 
 - Never start a batch on your own initiative, and never widen a batch the user approved.
 - Run batches one request at a time and stop at the first failure; report what ran.
-- The `local` target costs no credits; say so instead of the credit sentence.
 - After the run, mention credits only with numbers the tools returned. For actual usage,
   offer `shapediver-model-insights` (the latest period may still be aggregating).
 
@@ -68,6 +66,5 @@ Rules:
 | Output or export size exceeded | The result was bigger than the model's limit; quote the limit. |
 | Check pending or denied | The model cannot run until its check passes; quote the reasons from `get_model`. |
 | Not connected, missing scope | Step 1 of `shapediver-models`. |
-| Local target unavailable | Local compute is not running for the open document; the user starts it in Grasshopper. Offer the online target with its credit sentence. |
 
 Never retry a failed paid run in a loop. Retry once only when the user asks.

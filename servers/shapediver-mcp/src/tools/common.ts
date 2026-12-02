@@ -43,6 +43,14 @@ export const DATA_NOTE =
 
 export const modelRef = z.string().trim().min(1).max(200).describe("Model id (UUID) or slug");
 export const day = z.string().trim().min(10).max(40);
+/**
+ * Local compute target switch. Off in M1 (decision D21): the plugin's local
+ * compute has no discovery file yet, so no tool option, resource or text
+ * promises it. The local code stays and is reworked in M2 with the local
+ * development loop; turning this on is the one switch that brings it back.
+ */
+export const LOCAL_TARGET_ENABLED = false;
+
 export const target = z
   .enum(["online", "local"])
   .optional()

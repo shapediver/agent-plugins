@@ -24,17 +24,19 @@ Where the security rules live:
 | Session origins and referrers: no query, fragment, user info or IP-literal host | `src/analysis/sessions.ts` (`stripUrl`) |
 | Own models only (user or organization) | `PlatformClient.ownModel` in `src/platform.ts` |
 | Size-limited, structured results | `src/results.ts` |
-| Local compute: discovery, one request per document, ticket never returned | `src/local/` |
+| Local compute (M2, off in M1): discovery, one request per document, ticket never returned | `src/local/` |
 
 The OAuth client id in `src/config.ts` is the platform's existing public "Generic application" client. It is not a secret. It still needs one live sign-in to confirm (M1 plan, D7).
 
 Open items marked `TODO(grasshopper-plugin)` remain: the discovery file format and the capability manifest location (`src/local/discovery.ts`, `src/grasshopper/manifest.ts`), and the port range in `src/egress.ts`.
 
-`SHAPEDIVER_LOCAL_DISCOVERY_DIR` is a test override. Pointing it at a folder of discovery files turns local compute on. Users do not set it.
+**Local compute is M2 work and off in M1 (decision D21).** `LOCAL_TARGET_ENABLED` in `src/tools/common.ts` is `false`: `get_model_interface`, `compute` and `export` have no `target` input, the two Grasshopper version resources are not registered, and no description or instruction mentions local compute. The local code (`src/local/`, `src/grasshopper/`, the `withLocalSession` branches) stays and is tested with the switch on (`buildInterfaceTools(true)`, `registerVersionResources`). M2 reworks it against the Grasshopper plugin's real discovery format and turns the switch on.
+
+`SHAPEDIVER_LOCAL_DISCOVERY_DIR` is a test override for that M2 code; it has no effect while the switch is off. Users do not set it.
 
 ## MCP Inspector check
 
-2026-11-28, `@modelcontextprotocol/inspector` 2.15.0 in CLI mode against the bundle (`node plugins/shapediver/server/index.mjs`, no `SHAPEDIVER_*` variables): `tools/list` returns the 13 tools, each with a description and a JSON input schema; every tool is `readOnlyHint: true`, `destructiveHint: false`, except `export_computation_log` (`readOnlyHint: false`, `idempotentHint: false`, needs `confirm: true`). `resources/list` returns `shapediver://grasshopper/capabilities` and `shapediver://grasshopper/version-notes` (`application/json`); reading one answers `available: false` until the Grasshopper plugin publishes its manifest. `tools/call whoami` answers `connected: false`, `reason: credentials_absent`, with the client-timing message. Rerun after any change to tools or annotations:
+2026-11-28, `@modelcontextprotocol/inspector` 2.15.0 in CLI mode against the bundle (`node plugins/shapediver/server/index.mjs`, no `SHAPEDIVER_*` variables): `tools/list` returns the 13 tools, each with a description and a JSON input schema; every tool is `readOnlyHint: true`, `destructiveHint: false`, except `export_computation_log` (`readOnlyHint: false`, `idempotentHint: false`, needs `confirm: true`). Until D21 (2026-12-02) `resources/list` returned the two Grasshopper version resources; M1 registers none. `tools/call whoami` answers `connected: false`, `reason: credentials_absent`, with the client-timing message. Rerun after any change to tools or annotations:
 
 ```bash
 npx --yes @modelcontextprotocol/inspector@2.15.0 --cli node plugins/shapediver/server/index.mjs --method tools/list

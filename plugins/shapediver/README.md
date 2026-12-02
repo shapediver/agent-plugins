@@ -11,7 +11,7 @@ ShapeDiver for AI assistants. The plugin gives Claude, ChatGPT and Codex, and Go
 /plugin install shapediver@shapediver
 ```
 
-When the install asks for your access key ID and secret, enter them in Claude Code's own dialog. Claude Code keeps the secret in your operating system's secure storage and the key ID in Claude's settings. If you leave them empty, the account tools answer "not connected". Skills and local compute still work.
+When the install asks for your access key ID and secret, enter them in Claude Code's own dialog. Claude Code keeps the secret in your operating system's secure storage and the key ID in Claude's settings. If you leave them empty, the account tools answer "not connected". The skills still work.
 
 To enter or change the key later, run one of these:
 
@@ -69,9 +69,9 @@ Compute and export may use ShapeDiver credits of the model owner's account. Use 
 
 On claude.ai on the web and on mobile the local server does not run, so the account tools are not there. Cowork runs it only in sessions on your own computer and never asks for the key, so its account tools answer "not connected". Both get account access later, with a browser sign-in. In the ChatGPT desktop app and Codex, Antigravity, Vibe and Grok Build, the local server runs, but its account tools answer "not connected" until a browser sign-in is available.
 
-**Local compute** runs a Grasshopper document on your own machine, at 127.0.0.1, and uses no credits. It needs a release of the ShapeDiver Grasshopper plugin with local compute, which is not out yet.
+Work on a Grasshopper document open on your own computer comes with a later plugin update.
 
-The account tools and local compute run on Node.js 20 or newer. The server is bundled with the plugin and downloads nothing at runtime.
+The account tools run on Node.js 20 or newer. The server is bundled with the plugin and downloads nothing at runtime.
 
 ## Grasshopper: code in Rhino
 
@@ -100,7 +100,7 @@ With `run_csharp` denied or missing, the skill does not switch to `run_python`; 
 
 ## Privacy
 
-The skills send no data themselves. The local server sends requests only to ShapeDiver and to `127.0.0.1`, with your own key, and only in clients with account access. See [PRIVACY.md](PRIVACY.md) for details, and the [ShapeDiver privacy policy](https://www.shapediver.com/privacy).
+The skills send no data themselves. The local server sends requests only to ShapeDiver, with your own key, and only in clients with account access. See [PRIVACY.md](PRIVACY.md) for details, and the [ShapeDiver privacy policy](https://www.shapediver.com/privacy).
 
 ## Licence
 

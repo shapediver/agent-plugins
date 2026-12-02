@@ -11,7 +11,7 @@ This document describes what data the ShapeDiver plugin sends, and where.
 
 ## The local server `shapediver-local`
 
-- The plugin starts a small server on your computer. It sends requests only to ShapeDiver (`shapediver.com` and its subdomains) and, for local compute, to `127.0.0.1` on your own computer. It refuses any other address, including a platform URL that is not a ShapeDiver host.
+- The plugin starts a small server on your computer. It sends requests only to ShapeDiver (`shapediver.com` and its subdomains). It refuses any other address, including a platform URL that is not a ShapeDiver host.
 - It signs in with your own access key, which your client keeps in its own secure prompt (Claude Code and Claude Desktop). The key never appears in the chat, and the server stores no credentials: it reads them from its environment each time it starts.
 - What the tools return goes into your conversation, and so to your assistant's provider: your account name, email address and plan, model names and settings, computation and session statistics, credit usage and notifications. Session statistics include origins and referrers, never IP addresses. Keys, tokens and tickets are removed from results and error messages.
 - `export_computation_log` writes the raw computation records of a period to a file on your computer, after you approve it. Those records are ShapeDiver's computation log entries for your own models.

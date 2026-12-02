@@ -69,7 +69,7 @@ codex plugin marketplace add shapediver/agent-plugins
 
 **Deep link:** `codex://plugins/install/shapediver?marketplace=shapediver`. Use it once the marketplace is added.
 
-**Works without an account:** the ShapeDiver skills for App Builder, Viewer and backend code, setup help, and local compute once the Grasshopper plugin release with local compute is out.
+**Works without an account:** the ShapeDiver skills for App Builder, Viewer and backend code, and setup help.
 
 **Account access:** comes later through a browser sign-in. Until then the account tools answer "not connected". The user does not enter a key here.
 
@@ -83,7 +83,7 @@ agy plugin install https://github.com/shapediver/agent-plugins/plugins/shapedive
 
 The Antigravity App picks up the plugin.
 
-**Works without an account:** the ShapeDiver skills for App Builder, Viewer and backend code, setup help, and local compute once the Grasshopper plugin release with local compute is out.
+**Works without an account:** the ShapeDiver skills for App Builder, Viewer and backend code, and setup help.
 
 **Account access:** comes later through a browser sign-in. Until then the account tools answer "not connected". The user does not enter a key here. (The M0 condition on Antigravity's configuration variables is closed: there is no key entry before the browser sign-in.)
 
