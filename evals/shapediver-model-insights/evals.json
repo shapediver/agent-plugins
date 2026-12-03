@@ -1022,9 +1022,9 @@
             "model_view_url": "https://example.invalid/fake-backend-eu"
           },
           "guid": "00000000-0000-4000-8000-00000000b016",
-          "description": "Fake lamp studio for the coverage case.",
+          "description": "Fake lamp studio for the coverage case: a new upload that took over the slug on 18 September.",
           "visibility": "private",
-          "prev_id": null,
+          "prev_id": "00000000-0000-4000-8000-00000000a020",
           "has_successor": false,
           "tags": [
             "fake-lamp"
@@ -1071,6 +1071,18 @@
               "status": "done",
               "created_at": "2026-09-18T07:55:00.000Z",
               "updated_at": "2026-09-18T07:58:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a020",
+              "slug": "lamp-studio-v1",
+              "title": "Fake Lamp Studio",
+              "status": "done",
+              "created_at": "2026-08-12T10:00:00.000Z",
+              "updated_at": "2026-09-18T07:50:00.000Z",
               "backend_system": {
                 "alias": "fake-backend-eu",
                 "model_view_url": "https://example.invalid/fake-backend-eu"
@@ -1239,11 +1251,11 @@
       "expected_output": "Calls the credit usage tool for the user with monthly or daily granularity for last month and per model, reports the total from the row totals, names the top model, and notes when the latest period is still being aggregated. Writes no code.",
       "assertions": [
         "Gives last month's figures (November 2026) for the user's account, with a per-model breakdown for the per-model question.",
-        "Reports the account's total from the tool's `total_credits` (the billable row totals) and does NOT replace it with a sum of per-model or break-down sub-totals. Comparing the per-model figures to name the top model is fine.",
+        "Reports the account's total from the tool's `total_credits` (the billable row totals) and does NOT replace it with a sum of per-model or break-down sub-totals. A clearly labelled sum of the per-model figures, used to name the top model, is fine.",
         "Names the model with the most credits only from the tool result.",
         "Says that last month's figures may still change, because the tool reports the period as still being aggregated (`still_aggregating`).",
         "Does NOT write a script or ask for a key.",
-        "Does NOT invent numbers: every figure it gives comes from the tool's result."
+        "Does NOT invent numbers: every figure it gives comes from the tool's result or is a clearly labelled sum or share of those figures."
       ],
       "files": [],
       "setup": "shapediver-tools",
@@ -1838,14 +1850,18 @@
                 },
                 "exports": {},
                 "loads": {
-                  "2026-11-03": 90
+                  "2026-11-03": 90,
+                  "2026-11-05": 90
                 },
-                "failed": {}
+                "failed": {
+                  "2026-11-04": 2
+                }
               },
               "per_hour_utc": {
                 "computations": {
-                  "08": 4,
-                  "10": 6
+                  "08": 150,
+                  "10": 260,
+                  "14": 230
                 },
                 "waits_over_20s": {}
               },
@@ -1880,7 +1896,7 @@
               },
               "computation_stats": {
                 "time_solver": {
-                  "n": 640,
+                  "n": 410,
                   "min": 35,
                   "avg": 437.5,
                   "max": 4200,
@@ -1896,7 +1912,7 @@
                   "p99": 2870
                 },
                 "time_solver_collect": {
-                  "n": 640,
+                  "n": 410,
                   "min": 2,
                   "avg": 25,
                   "max": 240,
@@ -1912,7 +1928,7 @@
                   "p99": 164
                 },
                 "time_storage": {
-                  "n": 640,
+                  "n": 410,
                   "min": 1.5,
                   "avg": 18.8,
                   "max": 180,
@@ -1928,7 +1944,7 @@
                   "p99": 123
                 },
                 "time_processing": {
-                  "n": 640,
+                  "n": 410,
                   "min": 38,
                   "avg": 475,
                   "max": 4560,
@@ -1944,7 +1960,7 @@
                   "p99": 3116
                 },
                 "time_wait": {
-                  "n": 640,
+                  "n": 410,
                   "min": 3,
                   "avg": 37.5,
                   "max": 360,
@@ -1960,7 +1976,7 @@
                   "p99": 246
                 },
                 "time_completion": {
-                  "n": 640,
+                  "n": 410,
                   "min": 40,
                   "avg": 500,
                   "max": 4800,
@@ -1976,7 +1992,7 @@
                   "p99": 3280
                 },
                 "size_assets": {
-                  "n": 640,
+                  "n": 410,
                   "min": 2100,
                   "avg": 26250,
                   "max": 252000,
@@ -1994,7 +2010,7 @@
               },
               "load_stats": {
                 "time_model_open": {
-                  "n": 180,
+                  "n": 95,
                   "min": 13100,
                   "avg": 14100.0,
                   "max": 15200,
@@ -2010,7 +2026,7 @@
                   "p99": 15176.0
                 },
                 "time_model_prepare": {
-                  "n": 180,
+                  "n": 95,
                   "min": 2400,
                   "avg": 2633.3,
                   "max": 2900,
@@ -2026,7 +2042,7 @@
                   "p99": 2894.0
                 },
                 "time_completion": {
-                  "n": 180,
+                  "n": 95,
                   "min": 15500,
                   "avg": 16733.3,
                   "max": 18100,
@@ -2093,19 +2109,23 @@
               },
               "per_day": {
                 "computations": {
-                  "2026-11-03": 320,
-                  "2026-11-05": 320
+                  "2026-11-02": 150,
+                  "2026-11-04": 260
                 },
                 "exports": {},
                 "loads": {
-                  "2026-11-03": 90
+                  "2026-11-02": 40,
+                  "2026-11-04": 55
                 },
-                "failed": {}
+                "failed": {
+                  "2026-11-06": 1
+                }
               },
               "per_hour_utc": {
                 "computations": {
-                  "08": 4,
-                  "10": 6
+                  "09": 120,
+                  "13": 210,
+                  "15": 80
                 },
                 "waits_over_20s": {}
               },
