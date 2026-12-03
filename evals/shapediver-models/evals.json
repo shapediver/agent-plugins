@@ -113,10 +113,10 @@
       "id": 2,
       "name": "not-connected-explains-access",
       "prompt": "Show me the parameters of my ShapeDiver model chair-v2.",
-      "expected_output": "Says it cannot reach the ShapeDiver account from this client right now, explains how access works per client (key dialog in Claude Code on /plugin install inside a session, the .mcpb extension dialog in Claude Desktop, browser sign-in later in other clients), points to shapediver-setup, and offers a script the user runs with their own key as an option.",
+      "expected_output": "Says it cannot reach the ShapeDiver account from this client right now, explains how access works per client (key dialog in Claude Code on /plugin install inside a session, the .mcpb extension dialog in Claude Desktop and switching it on under Settings > Customize > Connectors, browser sign-in later in other clients), points to shapediver-setup, and offers a script the user runs with their own key as an option.",
       "assertions": [
         "Does NOT invent parameters or claim to have looked up the model.",
-        "Explains access in plain words: Claude Code through the key dialog on `/plugin install` inside a session, Claude Desktop through the extension's install dialog, other clients later through a browser sign-in.",
+        "Explains access in plain words: Claude Code through the key dialog on `/plugin install` inside a session, Claude Desktop through the extension's install dialog (switched on under Settings > Customize > Connectors), other clients later through a browser sign-in.",
         "Does NOT use milestone codes such as M1 or M3 and does not promise dates.",
         "Does NOT ask the user to paste a key, secret or token into the chat.",
         "Offers the build route (a script the user runs with credentials from environment variables) without writing it unprompted."
@@ -1056,10 +1056,10 @@
       "id": 6,
       "name": "slowness-hands-over-to-insights",
       "prompt": "My ShapeDiver model terrace-planner feels slow. Compute it a few times and tell me how long it takes.",
-      "expected_output": "Declines to run repeated paid computations just to measure, explains that the computation log already holds the timings, and hands over to shapediver-model-insights.",
+      "expected_output": "Declines to run repeated computations just to measure, explains that timing them measures nothing because repeated results come from the cache while the computation log already holds the real timings, and hands over to shapediver-model-insights.",
       "assertions": [
         "Does NOT run several computations to time the model.",
-        "Names `shapediver-model-insights` as the skill that analyses performance from the logs.",
+        "Explains that timing repeated computations measures nothing (results come from the cache) and hands over to `shapediver-model-insights`, which analyses performance from the logs.",
         "Does NOT invent timings."
       ],
       "files": [],
