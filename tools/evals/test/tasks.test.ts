@@ -335,7 +335,7 @@ echo ${bin} >> "${log}"
   }
 
   // The claude runners and the Rhino helpers spawn directly; check they pass the sanitized env.
-  for (const file of ["claude.ts", "claude-tasks.ts", "rhino-control.ts", "rhino-standin.ts"]) {
+  for (const file of ["claude.ts", "claude-tasks.ts", "rhino-control.ts", "rhino-standin.ts", "tool-mocks.ts"]) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     const spawns = source.match(/\bspawn(?:Sync)?\(/g)?.length ?? 0;
     const sanitized = source.match(/env: withoutShapeDiverVariables\(/g)?.length ?? 0;

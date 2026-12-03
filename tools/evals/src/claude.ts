@@ -14,6 +14,7 @@ import { filterCases, loadCases, pluginSkills, readJsonFile } from "./cases.ts";
 import { gradersFor, parseClaudeReport, writeClaudeCases } from "./claude-cases.ts";
 import { COMMON_USAGE, finish, makeTempDir, parseRunOptions, removeTempDir, runCli, withoutShapeDiverVariables } from "./cli-common.ts";
 import { type CaseOutcome, type OutcomeFields, outcomeFor, score, today } from "./score.ts";
+import { buildToolMocks, writeToolMocks } from "./tool-mocks.ts";
 
 const CLIENT = "claude";
 /** Eval dir inside the workspace plugin copy, relative as `claude plugin eval` requires. */
@@ -36,11 +37,15 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
 
+  // The bundled server's own tools/list answer and its "not connected" answers, so every case sees
+  // the account tools as in a fresh install (D19). Asked before anything is created or paid for.
+  const toolMocks = await buildToolMocks();
   const temp = makeTempDir("shapediver-claude-evals");
   try {
     const plugin = join(temp, "shapediver");
     cpSync(pluginSource, plugin, { recursive: true });
     writeClaudeCases(join(plugin, EVAL_DIR), cases, { knownSkills: known, runs: options.runs });
+    writeToolMocks(join(plugin, EVAL_DIR), toolMocks);
     const reportFile = join(temp, "report.json");
     const outputDir = join(temp, "output");
     mkdirSync(outputDir);
