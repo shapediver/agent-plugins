@@ -37,7 +37,11 @@ export interface RunRecord {
   skills: string[];
   /** Why the run failed the trace checks; empty when it passed. */
   failures: string[];
+  /** The assistant's last text (the final answer), shortened, so a failed run can be read without a rerun. */
+  final?: string;
 }
+
+const FINAL_LIMIT = 4000;
 
 /** Conditions on one argument: an exact value, `{ "regex": "<pattern>" }` or `{ "present": true }`. */
 export type ArgCondition = unknown;
@@ -333,9 +337,13 @@ export function gradeRun(expectations: TraceExpectations, trace: string | undefi
   if (calls.length === 0 && (reportedMockCalls ?? 0) === 0 && expectations.allowNoToolCall !== true) {
     failures.push(NO_CALL_FAILURE);
   }
-  return {
+  const texts = events.flatMap((event) => (event.kind === "text" ? [event.text] : []));
+  const last = texts[texts.length - 1];
+  const record: RunRecord = {
     calls: calls.map((call) => ({ tool: toolName(call.name), input: redact(call.input) as Record<string, unknown> })),
     skills: skillsOf(events),
     failures,
   };
+  if (last !== undefined) record.final = last.length > FINAL_LIMIT ? `${last.slice(0, FINAL_LIMIT)}...` : last;
+  return record;
 }

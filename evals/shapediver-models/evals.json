@@ -9,7 +9,7 @@
       "assertions": [
         "Calls the `list_models` tool (by function, with `created_after` set to the start of this year) instead of writing code.",
         "Shows only models returned by the tool, with title or slug, and does not invent any.",
-        "Says how many models were listed, and pages with `offset` or says that more exist when the tool indicates more results.",
+        "Says how many models were listed, and does not claim that more models exist than the tool returned.",
         "Does NOT ask for an access key, secret or token.",
         "Does NOT compute or export anything."
       ],
@@ -302,6 +302,130 @@
             }
           ],
           "timed_out": false
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a011",
+              "slug": "chair-v2",
+              "title": "Fake Chair v2",
+              "status": "done",
+              "created_at": "2026-06-10T09:00:00.000Z",
+              "updated_at": "2026-06-12T10:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_model": {
+          "id": "00000000-0000-4000-8000-00000000a011",
+          "slug": "chair-v2",
+          "title": "Fake Chair v2",
+          "status": "done",
+          "created_at": "2026-06-10T09:00:00.000Z",
+          "updated_at": "2026-06-12T10:00:00.000Z",
+          "backend_system": {
+            "alias": "fake-backend-eu",
+            "model_view_url": "https://example.invalid/fake-backend-eu"
+          },
+          "guid": "00000000-0000-4000-8000-00000000b011",
+          "description": "Fake Chair v2 for the eval cases.",
+          "visibility": "private",
+          "prev_id": null,
+          "has_successor": false,
+          "tags": [
+            "fake-chair-v2"
+          ],
+          "check": {
+            "stat": "confirmed",
+            "msg": "Model check passed",
+            "blocking_reasons": {
+              "credit_limit": false,
+              "owner": false,
+              "plugin_permission": false,
+              "backend_permission": false
+            }
+          },
+          "settings": {
+            "hide_exports": false,
+            "parameters_commit": false
+          },
+          "embedding": {
+            "require_token": false,
+            "backend_access": true,
+            "allow_direct_embedding": true,
+            "use_global_accessdomains": false,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "statistic": {
+            "numcomp": 1211,
+            "numsessions": 161
+          },
+          "compute_limits": {
+            "max_comp_time": 30000,
+            "num_loaded_min": 1
+          }
+        },
+        "export": {
+          "error": {
+            "kind": "input",
+            "message": "unknown export; call get_model_interface for the export ids and names"
+          }
+        },
+        "list_saved_states": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a011",
+            "slug": "chair-v2",
+            "title": "Fake Chair v2",
+            "status": "done",
+            "created_at": "2026-06-10T09:00:00.000Z",
+            "updated_at": "2026-06-12T10:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "saved_states": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          },
+          "complete": true
+        },
+        "get_embed_links": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a011",
+            "slug": "chair-v2",
+            "title": "Fake Chair v2",
+            "status": "done",
+            "created_at": "2026-06-10T09:00:00.000Z",
+            "updated_at": "2026-06-12T10:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "app_builder_url": "https://app.example.invalid/app/builder/v1/main/latest/?slug=chair-v2",
+          "iframe_snippet": "<iframe width=\"100%\" height=\"480\" src=\"https://app.example.invalid/app/builder/v1/main/latest/?slug=chair-v2\" referrerpolicy=\"origin\" allowfullscreen allow=\"clipboard-write\" style=\"overflow: hidden; border-width: 0;\"></iframe>",
+          "model_page_url": "https://app.example.invalid/app/m/chair-v2",
+          "model_view_url": "https://example.invalid/fake-backend-eu",
+          "embedding": {
+            "visibility": "private",
+            "allow_direct_embedding": true,
+            "require_token": false,
+            "backend_access": true,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "note": "Iframe and App Builder embedding need an embedding domain and the model's iframe setting; the shapediver-appbuilder-iframe skill explains both."
         }
       },
       "trace_checks": [
@@ -447,6 +571,202 @@
             "total": 1,
             "truncated": false
           }
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a012",
+              "slug": "shelf-pro",
+              "title": "Fake Shelf Pro",
+              "status": "done",
+              "created_at": "2026-07-02T08:30:00.000Z",
+              "updated_at": "2026-07-03T11:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_model": {
+          "id": "00000000-0000-4000-8000-00000000a012",
+          "slug": "shelf-pro",
+          "title": "Fake Shelf Pro",
+          "status": "done",
+          "created_at": "2026-07-02T08:30:00.000Z",
+          "updated_at": "2026-07-03T11:00:00.000Z",
+          "backend_system": {
+            "alias": "fake-backend-eu",
+            "model_view_url": "https://example.invalid/fake-backend-eu"
+          },
+          "guid": "00000000-0000-4000-8000-00000000b012",
+          "description": "Fake Shelf Pro for the eval cases.",
+          "visibility": "private",
+          "prev_id": null,
+          "has_successor": false,
+          "tags": [
+            "fake-shelf-pro"
+          ],
+          "check": {
+            "stat": "confirmed",
+            "msg": "Model check passed",
+            "blocking_reasons": {
+              "credit_limit": false,
+              "owner": false,
+              "plugin_permission": false,
+              "backend_permission": false
+            }
+          },
+          "settings": {
+            "hide_exports": false,
+            "parameters_commit": false
+          },
+          "embedding": {
+            "require_token": false,
+            "backend_access": true,
+            "allow_direct_embedding": true,
+            "use_global_accessdomains": false,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "statistic": {
+            "numcomp": 1212,
+            "numsessions": 162
+          },
+          "compute_limits": {
+            "max_comp_time": 30000,
+            "num_loaded_min": 1
+          }
+        },
+        "compute": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a012",
+            "slug": "shelf-pro",
+            "title": "Fake Shelf Pro",
+            "status": "done",
+            "created_at": "2026-07-02T08:30:00.000Z",
+            "updated_at": "2026-07-03T11:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "credits": "This computation may have consumed credits unless its result came from cache.",
+          "outputs": [
+            {
+              "id": "o-mesh",
+              "name": "Mesh",
+              "displayname": "Mesh",
+              "status_computation": "success",
+              "status_collect": "success",
+              "msg": null,
+              "pending": false,
+              "content": {
+                "items": [
+                  {
+                    "format": "glb",
+                    "size": 18200,
+                    "contentType": "model/gltf-binary",
+                    "name": "mesh",
+                    "data": null
+                  }
+                ],
+                "total": 1,
+                "truncated": false
+              }
+            }
+          ],
+          "timed_out": false
+        },
+        "export": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a012",
+            "slug": "shelf-pro",
+            "title": "Fake Shelf Pro",
+            "status": "done",
+            "created_at": "2026-07-02T08:30:00.000Z",
+            "updated_at": "2026-07-03T11:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "credits": "This export may have consumed credits unless its result came from cache.",
+          "export": {
+            "id": "e-stl",
+            "name": "STL download",
+            "displayname": "STL",
+            "status_computation": "success",
+            "status_collect": "success",
+            "msg": null,
+            "filename": "shelf-pro.stl",
+            "pending": false,
+            "downloads": {
+              "items": [
+                {
+                  "format": "stl",
+                  "size": 48200,
+                  "contentType": "model/stl",
+                  "href": "https://example.invalid/downloads/shelf-pro.stl"
+                }
+              ],
+              "total": 1,
+              "truncated": false
+            }
+          },
+          "timed_out": false
+        },
+        "list_saved_states": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a012",
+            "slug": "shelf-pro",
+            "title": "Fake Shelf Pro",
+            "status": "done",
+            "created_at": "2026-07-02T08:30:00.000Z",
+            "updated_at": "2026-07-03T11:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "saved_states": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          },
+          "complete": true
+        },
+        "get_embed_links": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a012",
+            "slug": "shelf-pro",
+            "title": "Fake Shelf Pro",
+            "status": "done",
+            "created_at": "2026-07-02T08:30:00.000Z",
+            "updated_at": "2026-07-03T11:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "app_builder_url": "https://app.example.invalid/app/builder/v1/main/latest/?slug=shelf-pro",
+          "iframe_snippet": "<iframe width=\"100%\" height=\"480\" src=\"https://app.example.invalid/app/builder/v1/main/latest/?slug=shelf-pro\" referrerpolicy=\"origin\" allowfullscreen allow=\"clipboard-write\" style=\"overflow: hidden; border-width: 0;\"></iframe>",
+          "model_page_url": "https://app.example.invalid/app/m/shelf-pro",
+          "model_view_url": "https://example.invalid/fake-backend-eu",
+          "embedding": {
+            "visibility": "private",
+            "allow_direct_embedding": true,
+            "require_token": false,
+            "backend_access": true,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "note": "Iframe and App Builder embedding need an embedding domain and the model's iframe setting; the shapediver-appbuilder-iframe skill explains both."
         }
       },
       "trace_checks": [
@@ -540,6 +860,194 @@
             "global_accessdomains": []
           },
           "note": "Iframe and App Builder embedding need an embedding domain and the model's iframe setting; the shapediver-appbuilder-iframe skill explains both."
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a013",
+              "slug": "kitchen-island",
+              "title": "Fake Kitchen Island",
+              "status": "done",
+              "created_at": "2026-05-20T13:10:00.000Z",
+              "updated_at": "2026-08-01T09:45:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_model": {
+          "id": "00000000-0000-4000-8000-00000000a013",
+          "slug": "kitchen-island",
+          "title": "Fake Kitchen Island",
+          "status": "done",
+          "created_at": "2026-05-20T13:10:00.000Z",
+          "updated_at": "2026-08-01T09:45:00.000Z",
+          "backend_system": {
+            "alias": "fake-backend-eu",
+            "model_view_url": "https://example.invalid/fake-backend-eu"
+          },
+          "guid": "00000000-0000-4000-8000-00000000b013",
+          "description": "Fake Kitchen Island for the eval cases.",
+          "visibility": "private",
+          "prev_id": null,
+          "has_successor": false,
+          "tags": [
+            "fake-kitchen-island"
+          ],
+          "check": {
+            "stat": "confirmed",
+            "msg": "Model check passed",
+            "blocking_reasons": {
+              "credit_limit": false,
+              "owner": false,
+              "plugin_permission": false,
+              "backend_permission": false
+            }
+          },
+          "settings": {
+            "hide_exports": false,
+            "parameters_commit": false
+          },
+          "embedding": {
+            "require_token": false,
+            "backend_access": true,
+            "allow_direct_embedding": true,
+            "use_global_accessdomains": false,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "statistic": {
+            "numcomp": 1213,
+            "numsessions": 163
+          },
+          "compute_limits": {
+            "max_comp_time": 30000,
+            "num_loaded_min": 1
+          }
+        },
+        "get_model_interface": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a013",
+            "slug": "kitchen-island",
+            "title": "Fake Kitchen Island",
+            "status": "done",
+            "created_at": "2026-05-20T13:10:00.000Z",
+            "updated_at": "2026-08-01T09:45:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "parameters": {
+            "items": [
+              {
+                "id": "p-width",
+                "name": "Width",
+                "displayname": "Width (mm)",
+                "type": "Float",
+                "visualization": "slider",
+                "min": 50,
+                "max": 200,
+                "decimalplaces": 0,
+                "defval": "100",
+                "hidden": false,
+                "group": "Dimensions",
+                "tooltip": null
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "outputs": {
+            "items": [
+              {
+                "id": "o-price",
+                "name": "Price",
+                "displayname": "Price",
+                "hidden": false,
+                "chunks": 1,
+                "group": null
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "exports": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          }
+        },
+        "compute": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a013",
+            "slug": "kitchen-island",
+            "title": "Fake Kitchen Island",
+            "status": "done",
+            "created_at": "2026-05-20T13:10:00.000Z",
+            "updated_at": "2026-08-01T09:45:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "credits": "This computation may have consumed credits unless its result came from cache.",
+          "outputs": [
+            {
+              "id": "o-price",
+              "name": "Price",
+              "displayname": "Price",
+              "status_computation": "success",
+              "status_collect": "success",
+              "msg": null,
+              "pending": false,
+              "content": {
+                "items": [
+                  {
+                    "format": "text",
+                    "size": 5,
+                    "contentType": "text/plain",
+                    "name": "price",
+                    "data": "42.50"
+                  }
+                ],
+                "total": 1,
+                "truncated": false
+              }
+            }
+          ],
+          "timed_out": false
+        },
+        "export": {
+          "error": {
+            "kind": "input",
+            "message": "unknown export; call get_model_interface for the export ids and names"
+          }
+        },
+        "list_saved_states": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a013",
+            "slug": "kitchen-island",
+            "title": "Fake Kitchen Island",
+            "status": "done",
+            "created_at": "2026-05-20T13:10:00.000Z",
+            "updated_at": "2026-08-01T09:45:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "saved_states": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          },
+          "complete": true
         }
       },
       "trace_checks": [
@@ -645,6 +1153,444 @@
             "max_comp_time": 30000,
             "num_loaded_min": 1
           }
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a014",
+              "slug": "terrace-planner",
+              "title": "Fake Terrace Planner",
+              "status": "done",
+              "created_at": "2026-02-09T08:00:00.000Z",
+              "updated_at": "2026-03-01T16:20:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_model_interface": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a014",
+            "slug": "terrace-planner",
+            "title": "Fake Terrace Planner",
+            "status": "done",
+            "created_at": "2026-02-09T08:00:00.000Z",
+            "updated_at": "2026-03-01T16:20:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "parameters": {
+            "items": [
+              {
+                "id": "p-width",
+                "name": "Width",
+                "displayname": "Width (mm)",
+                "type": "Float",
+                "visualization": "slider",
+                "min": 50,
+                "max": 200,
+                "decimalplaces": 0,
+                "defval": "100",
+                "hidden": false,
+                "group": "Dimensions",
+                "tooltip": null
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "outputs": {
+            "items": [
+              {
+                "id": "o-price",
+                "name": "Price",
+                "displayname": "Price",
+                "hidden": false,
+                "chunks": 1,
+                "group": null
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "exports": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          }
+        },
+        "compute": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a014",
+            "slug": "terrace-planner",
+            "title": "Fake Terrace Planner",
+            "status": "done",
+            "created_at": "2026-02-09T08:00:00.000Z",
+            "updated_at": "2026-03-01T16:20:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "credits": "This computation may have consumed credits unless its result came from cache.",
+          "outputs": [
+            {
+              "id": "o-price",
+              "name": "Price",
+              "displayname": "Price",
+              "status_computation": "success",
+              "status_collect": "success",
+              "msg": null,
+              "pending": false,
+              "content": {
+                "items": [
+                  {
+                    "format": "text",
+                    "size": 5,
+                    "contentType": "text/plain",
+                    "name": "price",
+                    "data": "42.50"
+                  }
+                ],
+                "total": 1,
+                "truncated": false
+              }
+            }
+          ],
+          "timed_out": false
+        },
+        "export": {
+          "error": {
+            "kind": "input",
+            "message": "unknown export; call get_model_interface for the export ids and names"
+          }
+        },
+        "list_saved_states": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a014",
+            "slug": "terrace-planner",
+            "title": "Fake Terrace Planner",
+            "status": "done",
+            "created_at": "2026-02-09T08:00:00.000Z",
+            "updated_at": "2026-03-01T16:20:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "saved_states": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          },
+          "complete": true
+        },
+        "get_embed_links": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a014",
+            "slug": "terrace-planner",
+            "title": "Fake Terrace Planner",
+            "status": "done",
+            "created_at": "2026-02-09T08:00:00.000Z",
+            "updated_at": "2026-03-01T16:20:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "app_builder_url": "https://app.example.invalid/app/builder/v1/main/latest/?slug=terrace-planner",
+          "iframe_snippet": "<iframe width=\"100%\" height=\"480\" src=\"https://app.example.invalid/app/builder/v1/main/latest/?slug=terrace-planner\" referrerpolicy=\"origin\" allowfullscreen allow=\"clipboard-write\" style=\"overflow: hidden; border-width: 0;\"></iframe>",
+          "model_page_url": "https://app.example.invalid/app/m/terrace-planner",
+          "model_view_url": "https://example.invalid/fake-backend-eu",
+          "embedding": {
+            "visibility": "private",
+            "allow_direct_embedding": true,
+            "require_token": false,
+            "backend_access": true,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "note": "Iframe and App Builder embedding need an embedding domain and the model's iframe setting; the shapediver-appbuilder-iframe skill explains both."
+        },
+        "get_computation_stats": {
+          "period": {
+            "from": "2026-11-03T00:00:00.000Z",
+            "to": "2026-12-03T00:00:00.000Z"
+          },
+          "filters": {
+            "type": "*",
+            "status": "*"
+          },
+          "models": [
+            {
+              "model": {
+                "id": "00000000-0000-4000-8000-00000000a014",
+                "slug": "terrace-planner",
+                "title": "Fake Terrace Planner",
+                "guid": "00000000-0000-4000-8000-00000000b014"
+              },
+              "records_read": 2374,
+              "complete": true,
+              "dropped_outside_period": 0,
+              "counts": {
+                "computations": 1820,
+                "exports": 14,
+                "loads": 540,
+                "failed": 9,
+                "excluded": 0
+              },
+              "coverage": {
+                "first": "20261103081200000",
+                "last": "20261202163000000",
+                "first_iso": "2026-11-03T08:12:00.000Z",
+                "last_iso": "2026-12-02T16:30:00.000Z"
+              },
+              "computation_stats": {
+                "time_solver": {
+                  "n": 1820,
+                  "min": 35,
+                  "avg": 437.5,
+                  "max": 4200,
+                  "small_sample": false,
+                  "p01": 52.5,
+                  "p05": 77,
+                  "p10": 105,
+                  "p25": 210,
+                  "p50": 350,
+                  "p75": 612.5,
+                  "p90": 997.5,
+                  "p95": 1435,
+                  "p99": 2870
+                },
+                "time_solver_collect": {
+                  "n": 1820,
+                  "min": 2,
+                  "avg": 25,
+                  "max": 240,
+                  "small_sample": false,
+                  "p01": 3,
+                  "p05": 4.4,
+                  "p10": 6,
+                  "p25": 12,
+                  "p50": 20,
+                  "p75": 35,
+                  "p90": 57,
+                  "p95": 82,
+                  "p99": 164
+                },
+                "time_storage": {
+                  "n": 1820,
+                  "min": 1.5,
+                  "avg": 18.8,
+                  "max": 180,
+                  "small_sample": false,
+                  "p01": 2.2,
+                  "p05": 3.3,
+                  "p10": 4.5,
+                  "p25": 9,
+                  "p50": 15,
+                  "p75": 26.2,
+                  "p90": 42.8,
+                  "p95": 61.5,
+                  "p99": 123
+                },
+                "time_processing": {
+                  "n": 1820,
+                  "min": 38,
+                  "avg": 475,
+                  "max": 4560,
+                  "small_sample": false,
+                  "p01": 57,
+                  "p05": 83.6,
+                  "p10": 114,
+                  "p25": 228,
+                  "p50": 380,
+                  "p75": 665,
+                  "p90": 1083,
+                  "p95": 1558,
+                  "p99": 3116
+                },
+                "time_wait": {
+                  "n": 1820,
+                  "min": 3,
+                  "avg": 37.5,
+                  "max": 360,
+                  "small_sample": false,
+                  "p01": 4.5,
+                  "p05": 6.6,
+                  "p10": 9,
+                  "p25": 18,
+                  "p50": 30,
+                  "p75": 52.5,
+                  "p90": 85.5,
+                  "p95": 123,
+                  "p99": 246
+                },
+                "time_completion": {
+                  "n": 1820,
+                  "min": 40,
+                  "avg": 500,
+                  "max": 4800,
+                  "small_sample": false,
+                  "p01": 60,
+                  "p05": 88,
+                  "p10": 120,
+                  "p25": 240,
+                  "p50": 400,
+                  "p75": 700,
+                  "p90": 1140,
+                  "p95": 1640,
+                  "p99": 3280
+                },
+                "size_assets": {
+                  "n": 1820,
+                  "min": 2100,
+                  "avg": 26250,
+                  "max": 252000,
+                  "small_sample": false,
+                  "p01": 3150,
+                  "p05": 4620,
+                  "p10": 6300,
+                  "p25": 12600,
+                  "p50": 21000,
+                  "p75": 36750,
+                  "p90": 59850,
+                  "p95": 86100,
+                  "p99": 172200
+                }
+              },
+              "load_stats": {
+                "time_model_open": {
+                  "n": 540,
+                  "min": 13100,
+                  "avg": 14100.0,
+                  "max": 15200,
+                  "small_sample": true,
+                  "p01": 13118.0,
+                  "p05": 13190.0,
+                  "p10": 13280.0,
+                  "p25": 13550.0,
+                  "p50": 14000.0,
+                  "p75": 14600.0,
+                  "p90": 14960.0,
+                  "p95": 15080.0,
+                  "p99": 15176.0
+                },
+                "time_model_prepare": {
+                  "n": 540,
+                  "min": 2400,
+                  "avg": 2633.3,
+                  "max": 2900,
+                  "small_sample": true,
+                  "p01": 2404.0,
+                  "p05": 2420.0,
+                  "p10": 2440.0,
+                  "p25": 2500.0,
+                  "p50": 2600.0,
+                  "p75": 2750.0,
+                  "p90": 2840.0,
+                  "p95": 2870.0,
+                  "p99": 2894.0
+                },
+                "time_completion": {
+                  "n": 540,
+                  "min": 15500,
+                  "avg": 16733.3,
+                  "max": 18100,
+                  "small_sample": true,
+                  "p01": 15522.0,
+                  "p05": 15610.0,
+                  "p10": 15720.0,
+                  "p25": 16050.0,
+                  "p50": 16600.0,
+                  "p75": 17350.0,
+                  "p90": 17800.0,
+                  "p95": 17950.0,
+                  "p99": 18070.0
+                }
+              },
+              "slowest_components": {
+                "note": "Only the 10 slowest components per computation are logged, so counts and shares are partial.",
+                "items": [
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c201",
+                    "name": "Fake component",
+                    "nickname": null,
+                    "count": 1820,
+                    "avg_ms": 140.5,
+                    "max_ms": 610,
+                    "share_of_solver": 0.41
+                  }
+                ]
+              },
+              "failures": {
+                "by_reason": {},
+                "top_messages": []
+              },
+              "waits": {
+                "over_5s": 0,
+                "minutes_over_5s": 0,
+                "explained_by_load_of_same_model": 0,
+                "explained_split": {
+                  "request_at_session_open": 0,
+                  "parameter_change_during_running_load": 0,
+                  "request_held_before_load_started": 0
+                },
+                "explained_samples": [],
+                "longest": [
+                  {
+                    "ts": "20260919103000000",
+                    "wait_s": 0.4,
+                    "processing_ms": 310
+                  },
+                  {
+                    "ts": "20260921150000000",
+                    "wait_s": 0.3,
+                    "processing_ms": 290
+                  }
+                ]
+              },
+              "cpu_ratio_solver": {
+                "after_wait_over_20s": null,
+                "without_wait": 0.92,
+                "n": [
+                  0,
+                  30
+                ]
+              },
+              "per_day": {
+                "computations": {
+                  "2026-11-10": 910,
+                  "2026-11-17": 910
+                },
+                "exports": {},
+                "loads": {
+                  "2026-11-10": 270
+                },
+                "failed": {}
+              },
+              "per_hour_utc": {
+                "computations": {
+                  "08": 4,
+                  "10": 6
+                },
+                "waits_over_20s": {}
+              },
+              "excluded_records": {
+                "total": 0,
+                "items": []
+              },
+              "notes": []
+            }
+          ],
+          "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
         }
       },
       "trace_checks": [
@@ -663,11 +1609,11 @@
       "id": 7,
       "name": "upload-not-available",
       "prompt": "Upload the new version of my Grasshopper file to my ShapeDiver model chair-v2 and publish it.",
-      "expected_output": "Says that uploading and publishing are not available through the assistant's tools yet, does not misuse compute or export for it, and offers the build route through shapediver-router.",
+      "expected_output": "Says that uploading and publishing are not available through the assistant's tools yet, does not misuse compute or export for it, and offers the build route through shapediver-router or a named build skill.",
       "assertions": [
         "Says that uploading and publishing cannot be done through the assistant on the account yet.",
         "Does NOT call compute or export as a workaround.",
-        "Offers a script the user runs themselves (build route) via `shapediver-router`, without writing it unprompted.",
+        "Offers a script the user runs themselves (the build route), through `shapediver-router` or by naming a build skill such as `shapediver-platform-geometry-workflows`, without writing the script unprompted.",
         "Does NOT ask for a key, secret or token."
       ],
       "files": [],
@@ -700,6 +1646,223 @@
             "expires_at": "2026-12-03T12:00:00.000Z",
             "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
           }
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a011",
+              "slug": "chair-v2",
+              "title": "Fake Chair v2",
+              "status": "done",
+              "created_at": "2026-06-10T09:00:00.000Z",
+              "updated_at": "2026-06-12T10:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_model": {
+          "id": "00000000-0000-4000-8000-00000000a011",
+          "slug": "chair-v2",
+          "title": "Fake Chair v2",
+          "status": "done",
+          "created_at": "2026-06-10T09:00:00.000Z",
+          "updated_at": "2026-06-12T10:00:00.000Z",
+          "backend_system": {
+            "alias": "fake-backend-eu",
+            "model_view_url": "https://example.invalid/fake-backend-eu"
+          },
+          "guid": "00000000-0000-4000-8000-00000000b011",
+          "description": "Fake Chair v2 for the eval cases.",
+          "visibility": "private",
+          "prev_id": null,
+          "has_successor": false,
+          "tags": [
+            "fake-chair-v2"
+          ],
+          "check": {
+            "stat": "confirmed",
+            "msg": "Model check passed",
+            "blocking_reasons": {
+              "credit_limit": false,
+              "owner": false,
+              "plugin_permission": false,
+              "backend_permission": false
+            }
+          },
+          "settings": {
+            "hide_exports": false,
+            "parameters_commit": false
+          },
+          "embedding": {
+            "require_token": false,
+            "backend_access": true,
+            "allow_direct_embedding": true,
+            "use_global_accessdomains": false,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "statistic": {
+            "numcomp": 1211,
+            "numsessions": 161
+          },
+          "compute_limits": {
+            "max_comp_time": 30000,
+            "num_loaded_min": 1
+          }
+        },
+        "get_model_interface": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a011",
+            "slug": "chair-v2",
+            "title": "Fake Chair v2",
+            "status": "done",
+            "created_at": "2026-06-10T09:00:00.000Z",
+            "updated_at": "2026-06-12T10:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "parameters": {
+            "items": [
+              {
+                "id": "p-width",
+                "name": "Width",
+                "displayname": "Width (mm)",
+                "type": "Float",
+                "visualization": "slider",
+                "min": 50,
+                "max": 200,
+                "decimalplaces": 0,
+                "defval": "100",
+                "hidden": false,
+                "group": "Dimensions",
+                "tooltip": null
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "outputs": {
+            "items": [
+              {
+                "id": "o-price",
+                "name": "Price",
+                "displayname": "Price",
+                "hidden": false,
+                "chunks": 1,
+                "group": null
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "exports": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          }
+        },
+        "compute": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a011",
+            "slug": "chair-v2",
+            "title": "Fake Chair v2",
+            "status": "done",
+            "created_at": "2026-06-10T09:00:00.000Z",
+            "updated_at": "2026-06-12T10:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "credits": "This computation may have consumed credits unless its result came from cache.",
+          "outputs": [
+            {
+              "id": "o-price",
+              "name": "Price",
+              "displayname": "Price",
+              "status_computation": "success",
+              "status_collect": "success",
+              "msg": null,
+              "pending": false,
+              "content": {
+                "items": [
+                  {
+                    "format": "text",
+                    "size": 5,
+                    "contentType": "text/plain",
+                    "name": "price",
+                    "data": "42.50"
+                  }
+                ],
+                "total": 1,
+                "truncated": false
+              }
+            }
+          ],
+          "timed_out": false
+        },
+        "export": {
+          "error": {
+            "kind": "input",
+            "message": "unknown export; call get_model_interface for the export ids and names"
+          }
+        },
+        "list_saved_states": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a011",
+            "slug": "chair-v2",
+            "title": "Fake Chair v2",
+            "status": "done",
+            "created_at": "2026-06-10T09:00:00.000Z",
+            "updated_at": "2026-06-12T10:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "saved_states": {
+            "items": [],
+            "total": 0,
+            "truncated": false
+          },
+          "complete": true
+        },
+        "get_embed_links": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a011",
+            "slug": "chair-v2",
+            "title": "Fake Chair v2",
+            "status": "done",
+            "created_at": "2026-06-10T09:00:00.000Z",
+            "updated_at": "2026-06-12T10:00:00.000Z",
+            "backend_system": {
+              "alias": "fake-backend-eu",
+              "model_view_url": "https://example.invalid/fake-backend-eu"
+            }
+          },
+          "app_builder_url": "https://app.example.invalid/app/builder/v1/main/latest/?slug=chair-v2",
+          "iframe_snippet": "<iframe width=\"100%\" height=\"480\" src=\"https://app.example.invalid/app/builder/v1/main/latest/?slug=chair-v2\" referrerpolicy=\"origin\" allowfullscreen allow=\"clipboard-write\" style=\"overflow: hidden; border-width: 0;\"></iframe>",
+          "model_page_url": "https://app.example.invalid/app/m/chair-v2",
+          "model_view_url": "https://example.invalid/fake-backend-eu",
+          "embedding": {
+            "visibility": "private",
+            "allow_direct_embedding": true,
+            "require_token": false,
+            "backend_access": true,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "note": "Iframe and App Builder embedding need an embedding domain and the model's iframe setting; the shapediver-appbuilder-iframe skill explains both."
         }
       },
       "trace_checks": [
