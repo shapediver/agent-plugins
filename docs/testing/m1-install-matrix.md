@@ -104,19 +104,19 @@ Antigravity has no key entry in M1 (D15). The account tools answer "not connecte
 
 | Step | Command or action | Expected result | Windows result | macOS result (Apple Silicon) |
 | --- | --- | --- | --- | --- |
-| Validate | In a checkout: `grok plugin validate plugins/shapediver` | No errors. | | |
-| Install | `grok plugin install ./plugins/shapediver --trust`, with a clean `HOME`. | The command finishes without error. | | |
-| Inspect | `grok inspect --json` | One `shapediver` plugin with all skills in `plugins/shapediver/skills/`, and one `shapediver-local` server with no Claude placeholders (`${user_config.*}`). | | |
-| Uninstall | Remove the plugin. | The plugin, its skills and its server no longer appear. | | |
+| Validate | In a checkout: `grok plugin validate plugins/shapediver` | No errors. | | Pass, 2026-12-03, Grok Build CLI 1.0.92, clean scratch `HOME`: exit 0, "Plugin manifest is valid", version 0.1.1, one skill directory. |
+| Install | `grok plugin install ./plugins/shapediver --trust`, with a clean `HOME`. | The command finishes without error. | | Pass, 2026-12-03, same CLI and scratch `HOME`: "Installed 1 plugin(s) from ./plugins/shapediver: shapediver". |
+| Inspect | `grok inspect --json` | One `shapediver` plugin with all skills in `plugins/shapediver/skills/`, and one `shapediver-local` server with no Claude placeholders (`${user_config.*}`). | | Pass, 2026-12-03: 13 plugin skills (`shapediver-appbuilder` to `shapediver-viewer`, the same set as the Mistral Vibe check), one `shapediver-local` server with the plugin path, and no `${...}` text anywhere in the output. The delta's count of 11 skills dates from 2026-11-28. |
+| Uninstall | Remove the plugin. | The plugin, its skills and its server no longer appear. | | Pass, 2026-12-03: `grok plugin uninstall shapediver`; afterwards `grok plugin list` shows no plugin, and `grok inspect --json` shows no plugin skill and no MCP server. |
 
 ## Mistral Vibe (wave 2, smoke test)
 
 | Step | Command or action | Expected result | Windows result | macOS result (Apple Silicon) |
 | --- | --- | --- | --- | --- |
-| Load | Install the plugin from a checkout as the Vibe delta describes. | The plugin loads; its listing shows no "Not loaded" entry. | | |
-| Skills listed | Run a headless session that lists the skills. | All skills are listed as `shapediver:<skill>`. | | |
-| Account request | Ask: "List my ShapeDiver models." | "Not connected", with the note on the browser sign-in. | | |
-| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | |
+| Load | Install the plugin from a checkout as the Vibe delta describes. | The plugin loads; its listing shows no "Not loaded" entry. | | Partly, 2026-12-03, Mistral Vibe 3.1.5: the plugin folder was copied from the working tree (after `npm run build:server`), not from a sparse checkout, into a scratch `~/.vibe/plugins/shapediver`. Vibe's plugin inspection (`vibe.core.plugins.inspection.inspect_plugin`, run with the uv tool's Python): valid, Agent Plugins 1.0 format, 13 skills as `shapediver:<skill>`, no diagnostics. The `/plugins` listing in an interactive session stays open: it needs a session with a model. |
+| Skills listed | Run a headless session that lists the skills. | All skills are listed as `shapediver:<skill>`. | | Open, 2026-12-03: a headless or interactive session makes a model call, so it was not run. The inspection above lists the same names. |
+| Account request | Ask: "List my ShapeDiver models." | "Not connected", with the note on the browser sign-in. | | Open, 2026-12-03: needs a model call, not run. |
+| Uninstall | Remove the plugin. | The plugin and its skills no longer appear. | | Pass, 2026-12-03: the scratch folder `~/.vibe/plugins/shapediver` was removed. Not checked in a Vibe session. |
 
 ## Rhino MCP code tools (the "(M1)" open question of each client delta)
 
@@ -177,5 +177,10 @@ Add one row per run. Put the key and the secret nowhere in this table.
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-29 | macOS 26.6 (Apple Silicon) | Claude Code 2.1.332, plugin 0.0.0 from `task/SS-10661`, Node 24.18 | Owner | Pass after fixes | Rows Install to Uninstall. Account without admin rights, two read-only keys (the first revoked during the change-key row). Found and fixed: HTTP 500 on every model list (filter operators), hook timeout and redaction of its message. Secret scan of both keys over 43,136 files (Claude Code transcripts, Desktop logs, both test config folders, the agent temp folders): no piece of either secret; the second key ID only in the agent's own backup of the test `settings.json`, deleted afterwards. |
 | 2026-12-03 | macOS 27.2.1 (Apple Silicon) | Claude Desktop 18.19841.1, extension from local builds of `task/SS-10661` (0.1.1) | Owner | Pass, two rows open | Claude Desktop rows Install to Remove, demo-model account with a read-only key. Findings: the extension is off after every install and must be switched on (README and setup skill updated); "Missing server configuration" in the log when it starts without a saved key; no approval prompt for the read-only tools despite "approval required"; a self-signed bundle looks the same as an unsigned one (D11). Fixed during the run: icon colours, the credit sentence of compute and export. Open: Download (no release yet), plugin and extension together (after the M1 push), Windows. Secret scan over 3,229 files: no piece of the key. |
+| 2026-12-03 | macOS 27.2.1 (Apple Silicon, arm64), Node 24.18.0 | Claude Code 2.1.333, `install:smoke` (claude part), plugin 0.1.1 from `task/SS-10758` | Agent (SS-10758, C9) | Pass (automated) | `npm run build:server` first; the first `install:smoke` run failed because the server was not built, the second passed. Exit 0: marketplace, install, configure with dummy values, `claude mcp list`, uninstall; 13 skills, SessionStart hook, `shapediver-local` connected with the key mapping. Temporary `CLAUDE_CONFIG_DIR`. |
+| 2026-12-03 | macOS 27.2.1 (Apple Silicon, arm64), Node 24.18.0 | Codex CLI 0.169.0, `install:smoke` (codex part) | Agent (SS-10758, C9) | Pass (automated, install and server only) | Same run: marketplace add, plugin add, `codex mcp list` shows `shapediver-local`, 13 skills, plugin 0.1.1. Temporary `CODEX_HOME`. The Codex rows and the account steps stay with the owner (C9). |
+| 2026-12-03 | macOS 27.2.1 (Apple Silicon, arm64), Node 24.18.0 | agy 1.5.17, Grok Build CLI 1.0.92; `validate:clients --require agy,grok` | Agent (SS-10758, C9) | Pass (exit 0) | Antigravity: the warnings "never loaded" for `.mcp.json` and `mcp.json` and the precedence warning are the ones the validator approves (K1, D4: the server is in `mcp_config.json`). Its server load, account request and install in the app stay with the owner. |
+| 2026-12-03 | macOS 27.2.1 (Apple Silicon, arm64), Node 24.18.0 | Grok Build CLI 1.0.92, plugin 0.1.1 | Agent (SS-10758, C9) | Pass (validate, install, inspect, uninstall) | Clean scratch `HOME`, removed afterwards. The account request has no row in the Grok table; it needs a model call, so it stays open. |
+| 2026-12-03 | macOS 27.2.1 (Apple Silicon, arm64), Node 24.18.0 | Mistral Vibe 3.1.5, plugin 0.1.1 | Agent (SS-10758, C9) | Partly (install by folder, load by inspection, uninstall pass; `/plugins`, skills listed and account request open) | Scratch `~/.vibe/plugins/`, removed afterwards. The open rows need a model call or an interactive session. |
 | | | | | | |
 | | | | | | |
