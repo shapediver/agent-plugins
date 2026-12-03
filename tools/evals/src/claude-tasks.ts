@@ -34,10 +34,12 @@ import { loadLibrary, mergeScans, scanCanvas, scanToolCalls, toolName, traceTool
 import { captureCanvas, resetDefinition, ROUTER_COOLDOWN_MS, sleep, withRhino, type RhinoServer } from "./rhino-control.ts";
 import { today } from "./score.ts";
 import { buildToolMocks, writeToolMocks, type ToolMocks } from "./tool-mocks.ts";
+import { gradeRun } from "./trace-checks.ts";
 import {
   addScanFindings,
   applyCanvasScan,
   applyScan,
+  applyTraceGrades,
   assertionGrader,
   assertionResults,
   brokenBatch,
@@ -55,6 +57,7 @@ import {
   type TaskOutcome,
   type TaskSummary,
   scoreTasks,
+  setupOf,
   tasksToMarkdown,
   writeTaskCases,
   writeTaskSummary,
@@ -353,6 +356,22 @@ export async function main(argv: readonly string[]): Promise<number> {
   return summary.pass ? 0 : 1;
 }
 
+/** The trace file (or the leftover folder of a run without one) of every run in a report, every case and arm, errored runs included. */
+function reportTracePaths(report: unknown): string[] {
+  const cases = (report as { cases?: unknown }).cases;
+  const paths: string[] = [];
+  for (const entry of Array.isArray(cases) ? cases : []) {
+    for (const runs of Object.values((entry as { arms?: Record<string, unknown> }).arms ?? {})) {
+      for (const run of Array.isArray(runs) ? runs : []) {
+        const path = (run as { tracePath?: unknown }).tracePath;
+        // A run that wrote no trace can still have left its `e-XXXX` folder.
+        if (typeof path === "string" && (existsSync(path) || (basename(dirname(dirname(path))).startsWith("e-") && existsSync(dirname(dirname(path)))))) paths.push(path);
+      }
+    }
+  }
+  return paths;
+}
+
 /** The router inside a default macOS Rhino install, when it exists. */
 function defaultRhinoRouter(version: string): string | undefined {
   if (process.platform !== "darwin") return undefined;
@@ -415,6 +434,10 @@ export function runBatch(
     // Start the real Rhino MCP server and grant only the tools a live case needs; keep each
     // run's trace for the hard-line scan.
     if (options.rhino !== undefined) args.push("--mocks", "off", "--keep-temp", "--allow-tools", ...RHINO_TOOLS, ...MCP_RESOURCE_TOOLS);
+    // `shapediver-tools` cases are graded on the trace of each run (trace-checks.ts): keep the traces,
+    // read them below and remove them again.
+    const traced = options.toolMocks !== undefined && batch.some((taskCase) => setupOf(taskCase) === "shapediver-tools");
+    if (traced) args.push("--keep-temp");
     // The eval prints its own report path and summary; only our per-case lines matter here.
     const child = spawnSync("claude", args, { cwd: temp, stdio: ["ignore", "ignore", "inherit"], env: withoutShapeDiverVariables(process.env) });
     if (child.error !== undefined) throw new Error(`could not start claude: ${child.error.message}`);
@@ -434,6 +457,18 @@ export function runBatch(
         const errored = erroredRunTraces(report, taskCase.id, "with").map((trace) => scanRun(taskCase, trace, library, options.traceCopy));
         return addScanFindings(applyScan(outcome, scanned), mergeScans(errored));
       });
+    }
+    if (traced) {
+      withOutcomes = withOutcomes.map((outcome, index) => {
+        const taskCase = batch[index];
+        if (taskCase === undefined || setupOf(taskCase) !== "shapediver-tools") return outcome;
+        const graded = reportRuns(report, taskCase.id, "with").map((run) => ({
+          passed: run.passed,
+          ...gradeRun(taskCase, run.tracePath !== undefined && existsSync(run.tracePath) ? readFileSync(run.tracePath, "utf8") : undefined, run.mockCalls),
+        }));
+        return applyTraceGrades(outcome, graded);
+      });
+      for (const tracePath of reportTracePaths(report)) removeRunFolder(tracePath);
     }
     const result: { with: TaskOutcome[]; without?: TaskOutcome[]; costUsd: number; partialReason?: string } = {
       with: withOutcomes,

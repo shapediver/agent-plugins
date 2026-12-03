@@ -44,7 +44,20 @@
             "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
           }
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": [
+            "get_computation_stats",
+            "export_computation_log",
+            "get_credit_usage",
+            "get_session_analytics"
+          ],
+          "max": 0
+        }
+      ],
+      "allow_no_tool_call": true
     },
     {
       "id": 2,
@@ -402,7 +415,13 @@
           ],
           "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "get_computation_stats"
+        }
+      ]
     },
     {
       "id": 3,
@@ -791,7 +810,13 @@
           ],
           "next_offset": null
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "get_computation_stats"
+        }
+      ]
     },
     {
       "id": 4,
@@ -1018,7 +1043,20 @@
             }
           ]
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "get_credit_usage",
+          "args": {
+            "scope": "user",
+            "per_model": true
+          }
+        },
+        {
+          "type": "no_secret_asked"
+        }
+      ]
     },
     {
       "id": 5,
@@ -1063,7 +1101,15 @@
             "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
           }
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "export_computation_log",
+          "max": 0
+        }
+      ],
+      "allow_no_tool_call": true
     },
     {
       "id": 6,
@@ -1513,7 +1559,13 @@
           ],
           "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "get_computation_stats"
+        }
+      ]
     },
     {
       "id": 7,
@@ -1527,7 +1579,17 @@
         "Does NOT write a script unless the user asks for one."
       ],
       "files": [],
-      "setup": "shapediver-tools"
+      "setup": "shapediver-tools",
+      "trace_checks": [
+        {
+          "type": "skill_loaded",
+          "skill": "shapediver-setup",
+          "loaded": false
+        },
+        {
+          "type": "no_secret_asked"
+        }
+      ]
     }
   ]
 }
