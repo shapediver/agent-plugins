@@ -32,7 +32,7 @@ time, depending on the plan) is described in
 One run, or a few runs the user named one by one: run them. Do not stop to mention credits.
 
 A batch is a request that expands into many runs and may use a large amount of credits: a
-parameter sweep or range, "every colour", "all exports", or more than about five runs. List
+parameter sweep or range, "every colour", "all exports", or more than five runs. List
 the runs and wait for a clear yes.
 
 > This would run 12 exports of `chair-v2` (Width 100–210 in steps of 10, STL each).

@@ -24,7 +24,7 @@ import type { AnyToolDef } from "./common.ts";
 const SKILL = "Open the shapediver-models skill before the first call: it has the rules for credits, batches and links, and explains the results.";
 const CREDITS_ONLINE = "Each call may consume ShapeDiver credits of the model owner's account";
 const CREDIT_GATE =
-  "Run single calls the user asked for without a credit notice. Before a batch (a sweep or range, all variants, more than about five calls for one request), tell the user the count and the credit impact and wait for an explicit yes.";
+  "Run single calls the user asked for without a credit notice. Before a batch (a sweep or range, all variants, more than five calls for one request), tell the user the count and the credit impact and wait for an explicit yes.";
 const creditsText = (local: boolean): string =>
   local
     ? `${CREDITS_ONLINE} (online target). ${CREDIT_GATE} The local target consumes no credits.`

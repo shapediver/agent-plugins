@@ -125,7 +125,7 @@ Follow [references/compute-and-export.md](references/compute-and-export.md). In 
    names or ids. Check types, ranges and choices; ask when a value is ambiguous or out of
    range. Unmentioned parameters keep their defaults; say so.
 2. **Batches.** Users know that runs use credits; do not stop a run the user asked for to
-   say so. A **batch** (a sweep or range, "all variants", more than about five runs) may use
+   say so. A **batch** (a sweep or range, "all variants", more than five runs) may use
    a large amount of credits: list the runs, their count and the credit impact, and wait
    for an explicit yes. Never start a batch on your own initiative.
 3. Report the result: output summaries, export download links (they expire; say so), the
