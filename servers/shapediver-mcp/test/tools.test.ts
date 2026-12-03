@@ -162,7 +162,29 @@ describe("account and model tools", () => {
     assert.equal(mock.calls.filter((c) => c.url.includes("attacker")).length, 0);
   });
 
-  it("get_model_interface opens a view session and closes it", async () => {
+  it("get_model_interface reads the model's definitions without opening a session", async () => {
+    const { sessionId: _unused, ...definitions } = sessionResponse();
+    const mock = connectedAccount().on("GET", /\/api\/v2\/model\/g-0001$/, { body: { model: { id: "g-0001" }, statistic: {}, setting: {}, ...definitions } });
+    const { data } = await call(mock, "get_model_interface", { model: "m-0001" });
+    const params = (data["parameters"] as { items: Array<Record<string, unknown>> }).items;
+    assert.deepEqual(params.map((p) => p["id"]), ["p-width", "p-color"]);
+    assert.equal((data["exports"] as { items: Array<Record<string, unknown>> }).items[0]?.["name"], "STL download");
+    assert.equal(mock.callsTo(/\/session$/).length, 0);
+    assert.deepEqual(mock.callsTo(/\/api\/v1\/tokens$/)[0]?.body, { id: "m-0001", scope: ["group.view"] });
+  });
+
+  it("get_model_interface falls back to a session when the definitions are missing", async () => {
+    const mock = connectedAccount()
+      .on("GET", /\/api\/v2\/model\/g-0001$/, { body: { model: { id: "g-0001" }, statistic: {}, setting: {} } })
+      .on("POST", /\/api\/v2\/model\/g-0001\/session$/, { status: 201, body: sessionResponse() })
+      .on("POST", /\/api\/v2\/session\/s-0001\/close$/, { body: {} });
+    const { data } = await call(mock, "get_model_interface", { model: "m-0001" });
+    assert.equal((data["parameters"] as { items: unknown[] }).items.length, 2);
+    assert.equal(mock.callsTo(/\/close$/).length, 1);
+    assert.equal(mock.callsTo(/\/api\/v1\/tokens$/).length, 1);
+  });
+
+  it("get_model_interface opens a view session and closes it when reading the definitions fails", async () => {
     const mock = connectedAccount()
       .on("POST", /\/api\/v2\/model\/g-0001\/session$/, { status: 201, body: sessionResponse() })
       .on("POST", /\/api\/v2\/session\/s-0001\/close$/, { body: {} });

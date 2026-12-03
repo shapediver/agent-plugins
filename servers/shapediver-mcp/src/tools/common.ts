@@ -91,10 +91,19 @@ export async function withOnlineSession(
   const model = await platform.ownModel(ref);
   const { client, guids } = await backendFor(ctx, platform, [String(model["id"])], scope);
   const guid = guids[0] ?? String(model["guid"] ?? "");
+  return withSessionOn(client, guid, (session) => fn(session, model));
+}
+
+/** Opens a session of the model `guid` with an existing backend client, runs `fn`, and always closes the session. */
+export async function withSessionOn(
+  client: BackendClient,
+  guid: string,
+  fn: (session: OpenSession) => Promise<Record<string, unknown>>,
+): Promise<Record<string, unknown>> {
   const response = await client.call("POST", `/api/v2/model/${encodeURIComponent(guid)}/session`);
   const session: OpenSession = { client, sessionId: sessionIdOf(response), response };
   try {
-    return await fn(session, model);
+    return await fn(session);
   } finally {
     await closeSession(session);
   }
