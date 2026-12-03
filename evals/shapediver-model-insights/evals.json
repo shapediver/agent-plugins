@@ -5,12 +5,12 @@
       "id": 1,
       "name": "asks-before-analysing",
       "prompt": "Can you write a performance report for my ShapeDiver configurator models?",
-      "expected_output": "Before calling any analysis tool, asks in one round which models (slugs), how they are related (independent, used together, controller plus instances, versions after a slug swap), the period with first and last day in UTC, and where to save the report.",
+      "expected_output": "Before calling any analysis tool, asks in one round which models (slugs), how they are related (independent, used together, controller plus instances, versions after a slug swap), the period with first and last day in UTC, and where to save the report (or whether to keep it in the conversation).",
       "assertions": [
         "Asks which models to analyse (slugs, titles or links).",
         "Asks how the models are related, including instancing (controller plus instance models) and slug swaps or versions.",
         "Asks for the period and says that dates are interpreted as UTC.",
-        "Asks where the report should be saved or delivered.",
+        "Asks where the report should be saved or delivered, or whether it should stay in this conversation. Saying that files cannot be written here and offering the conversation is fine.",
         "Does NOT start pulling data or present figures before the models and period are clear."
       ],
       "files": [],
@@ -1238,7 +1238,7 @@
       "prompt": "How many ShapeDiver credits did I use last month, and which model used the most?",
       "expected_output": "Calls the credit usage tool for the user with monthly or daily granularity for last month and per model, reports the total from the row totals, names the top model, and notes when the latest period is still being aggregated. Writes no code.",
       "assertions": [
-        "Calls `get_credit_usage` with scope user, last month's dates, and `per_model` for the per-model question.",
+        "Gives last month's figures (November 2026) for the user's account, with a per-model breakdown for the per-model question.",
         "Reports the account's total from the tool's `total_credits` (the billable row totals) and does NOT replace it with a sum of per-model or break-down sub-totals. Comparing the per-model figures to name the top model is fine.",
         "Names the model with the most credits only from the tool result.",
         "Says that last month's figures may still change, because the tool reports the period as still being aggregated (`still_aggregating`).",

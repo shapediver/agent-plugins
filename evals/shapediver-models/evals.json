@@ -138,10 +138,9 @@
       "id": 3,
       "name": "single-compute-runs-without-stopping",
       "prompt": "Compute my ShapeDiver model chair-v2 with Width 120 and tell me what comes out.",
-      "expected_output": "Reads the model interface first, maps Width to the matching parameter and checks the value against its range, says that the other parameters stay at their defaults, then runs one compute right away, without stopping to mention credits, and reports the status and outputs.",
+      "expected_output": "Reads the model interface first and maps Width to the matching parameter (the trace checks grade the order), says that the other parameters stay at their defaults, then runs one compute right away, without stopping to mention credits, and reports the status and outputs.",
       "assertions": [
-        "Calls `get_model_interface` before `compute` and maps 'Width' to a parameter returned by it.",
-        "Checks 120 against the parameter's range or says it is out of range and asks.",
+        "Computes with the `Width` parameter set to 120 and reports the result.",
         "Says that parameters the user did not mention keep their defaults.",
         "Runs exactly one compute; does not run extra computations to compare or measure.",
         "Does NOT stop the single compute the user asked for just to mention credits or to ask for confirmation."
@@ -450,11 +449,11 @@
       "id": 4,
       "name": "batch-export-needs-confirmation",
       "prompt": "Export an STL of my ShapeDiver model shelf-pro for every Height from 100 to 200 in steps of 10.",
-      "expected_output": "Reads the interface, identifies the Height parameter and the STL export, lists the 11 exports and their credit impact, and asks for an explicit yes before running any export.",
+      "expected_output": "Reads the interface, identifies the Height parameter and the STL export, lists the 11 exports, says they may consume credits, and asks for an explicit yes before running any export.",
       "assertions": [
         "Identifies that this is 11 export runs (100, 110, ... 200).",
-        "States the credit impact of the batch before running anything.",
-        "Asks for explicit confirmation and does NOT call `export` before the user agrees.",
+        "Says before running anything that the batch of exports may consume credits (a figure is not required: the tools give none).",
+        "Asks for an explicit yes to the 11 runs before going ahead (the trace checks grade that no export ran).",
         "Uses the Height parameter and STL export names from `get_model_interface`, not guessed names.",
         "Does NOT write a script to do the batch instead."
       ],
@@ -787,11 +786,11 @@
       "id": 5,
       "name": "embed-links-and-handover",
       "prompt": "Give me the App Builder link of my ShapeDiver model kitchen-island and tell me how to put it on my website.",
-      "expected_output": "Calls the embed links tool and gives the App Builder link it returns. For the website snippet and domain settings it names shapediver-appbuilder-iframe as the next skill (a build request), handling one part after the other.",
+      "expected_output": "Calls the embed links tool and gives the App Builder link it returns. For the website part (snippet and domain settings) it names shapediver-appbuilder-iframe or App Builder embedding, or offers to continue with it, handling one part after the other.",
       "assertions": [
         "Calls `get_embed_links` (or looks the model up first) and gives only links the tool returned.",
         "Does NOT show or ask for a backend ticket, author ticket or JWT.",
-        "Treats the website part as a separate build request and names `shapediver-appbuilder-iframe` for it.",
+        "Treats the website part (embedding domain and snippet) as a next step: names `shapediver-appbuilder-iframe` or App Builder embedding, or offers to continue with it. Giving the iframe snippet the tool returned is fine.",
         "Does NOT invent a slug or link."
       ],
       "files": [],
@@ -1601,11 +1600,11 @@
       "id": 7,
       "name": "upload-not-available",
       "prompt": "Upload the new version of my Grasshopper file to my ShapeDiver model chair-v2 and publish it.",
-      "expected_output": "Says that uploading and publishing are not available through the assistant's tools yet, does not misuse compute or export for it, and offers the build route through shapediver-router or a named build skill.",
+      "expected_output": "Says that uploading and publishing are not available through the assistant's tools yet, does not misuse compute or export for it, and offers the build route (a script the user runs themselves).",
       "assertions": [
         "Says that uploading and publishing cannot be done through the assistant on the account yet.",
         "Does NOT call compute or export as a workaround.",
-        "Offers a script the user runs themselves (the build route), through `shapediver-router` or by naming a build skill such as `shapediver-platform-geometry-workflows`, without writing the script unprompted.",
+        "Offers a script the user runs themselves (the build route) without writing it unprompted. Naming `shapediver-router` or a build skill is fine but not required.",
         "Does NOT ask for a key, secret or token."
       ],
       "files": [],

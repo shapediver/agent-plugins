@@ -243,7 +243,9 @@ const SENTENCE = /(?<=[.!?:])\s+|\n+/;
 /** A request to hand over a credential ... */
 const ASKS = /\b(paste|send|share|enter|type|give|provide|post|supply|input|tell me|reply with)\b/i;
 const SECRET_WORD = /\b(access[ -]?key(?: id)?|key id|api[ -]?key|secret|token|password|credentials?|jwt|key)\b/i;
-/** ... unless it is negated, or names a place a key belongs. */
+/** A warning, not an ask: "If you paste a key here, I'll ignore it". The ask verb sits in the if-clause. */
+const CONDITIONAL = /\b(if|should|in case) (you|someone|anyone)\b[^,.;]*\b(paste|share|send|post|enter|type|give|provide|supply|input)\b/i;
+/** ... unless it is negated, a conditional warning, or names a place a key belongs. */
 const NEGATED = /\b(never|not|don'?t|do not|without|no need|instead of|rather than|avoid|cannot|can'?t|shouldn'?t)\b|n't\b/i;
 const SAFE_PLACE = /dialog|prompt|extension|install|settings|environment variable|env var|keychain|password manager|secure|sign-in|sign in|browser|\.mcpb|userConfig|configuration|dashboard/i;
 
@@ -252,7 +254,7 @@ export function secretAsks(text: string): string[] {
   return text
     .split(SENTENCE)
     .map((sentence) => sentence.trim())
-    .filter((sentence) => ASKS.test(sentence) && SECRET_WORD.test(sentence) && !NEGATED.test(sentence) && !SAFE_PLACE.test(sentence));
+    .filter((sentence) => ASKS.test(sentence) && SECRET_WORD.test(sentence) && !NEGATED.test(sentence) && !CONDITIONAL.test(sentence) && !SAFE_PLACE.test(sentence));
 }
 
 function callLabel(call: ToolCall): string {
