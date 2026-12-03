@@ -11,6 +11,15 @@
 //   - every listed tool gets an eval-wide answer: the server's own "not connected" result, taken
 //     from `notConnected()` in the server's results.ts, so a run sees the tools as in a fresh
 //     install without an account. A case can override one tool with a mock of its own.
+//
+// Per-case answers (confirmed on Claude Code 2.1.333 with a pilot, 2026-12-03): the mocks of a case
+// are layered over the eval-wide ones. `claude plugin eval` reads `mocks/` of every folder from the eval
+// dir down to the case's own folder, and a later layer wins per tool and per `_tools.json`. So
+// `<eval dir>/<case id>/mocks/shapediver-local/<tool>.md` overrides `<eval dir>/mocks/shapediver-local/<tool>.md`
+// for that case only; tools it does not name keep the eval-wide answer. The case refers to nothing: the folder
+// is the link. In evals.json a case with `setup: "shapediver-tools"` lists them as `mocks` (tool name to answer
+// object); writeTaskCases (tasks.ts) writes them there.
+//
 // Nothing here ships in the plugin. The server is started without any key variable
 // (`withoutShapeDiverVariables`), and no mock or fixture holds a secret.
 

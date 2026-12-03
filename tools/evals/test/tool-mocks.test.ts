@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { main as routing } from "../src/claude.ts";
 import { runBatch } from "../src/claude-tasks.ts";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
-import { loadTaskCases } from "../src/tasks.ts";
+import { isLive, loadTaskCases, setupOf, taskCases, writeTaskCases } from "../src/tasks.ts";
 import { notConnected } from "../../../servers/shapediver-mcp/src/results.ts";
 import { buildToolMocks, bundledServer, listServerTools, MOCK_SERVER, notConnectedAnswer, TOOLS_FILE, writeToolMocks } from "../src/tool-mocks.ts";
 
@@ -170,5 +170,68 @@ test("the task runner puts them into the eval dir of an offline batch, and none 
     });
   } finally {
     console.error = quiet;
+  }
+});
+
+const MOCK_CASE = {
+  id: 1,
+  name: "List models",
+  prompt: "List my models",
+  expected_output: "A table",
+  assertions: ["Lists models"],
+  files: [],
+  setup: "shapediver-tools",
+  mocks: { list_models: { models: [{ slug: "fake-chair" }], next_offset: null } },
+};
+
+test("a shapediver-tools case lists per-tool answers, runs offline, and writes them into its own folder", () => {
+  const [taskCase] = taskCases("shapediver-models", { skill_name: "shapediver-models", evals: [MOCK_CASE] });
+  assert.ok(taskCase !== undefined);
+  assert.equal(setupOf(taskCase), "shapediver-tools");
+  assert.equal(isLive(taskCase), false);
+  assert.deepEqual(taskCase.mocks, { list_models: `${JSON.stringify(MOCK_CASE.mocks.list_models)}\n` });
+  const dir = tempDir();
+  try {
+    writeTaskCases(dir, [taskCase], { runs: 1 });
+    const folder = join(dir, taskCase.id, "mocks", MOCK_SERVER);
+    assert.deepEqual(readdirSync(folder), ["list_models.md"]);
+    assert.deepEqual(JSON.parse(readFileSync(join(folder, "list_models.md"), "utf8")), MOCK_CASE.mocks.list_models);
+    // A case without mocks writes none of its own: the eval-wide answers apply.
+    const [plain] = taskCases("shapediver-models", { evals: [{ ...MOCK_CASE, mocks: undefined }] });
+    writeTaskCases(dir, [{ ...plain!, id: "plain" }], { runs: 1 });
+    assert.equal(existsSync(join(dir, "plain", "mocks")), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("mocks must go with the shapediver-tools setup and name tools with JSON answers", () => {
+  const load = (change: Record<string, unknown>): unknown => taskCases("shapediver-models", { evals: [{ ...MOCK_CASE, ...change }] });
+  assert.throws(() => load({ setup: undefined }), /mocks go with setup "shapediver-tools"/);
+  assert.throws(() => load({ mocks: [] }), /mocks must be an object/);
+  assert.throws(() => load({ mocks: { "../x": {} } }), /not a tool name/);
+  assert.throws(() => load({ mocks: { list_models: "text" } }), /must be a JSON object or array/);
+  assert.throws(() => load({ setup: "bogus" }), /setup must be one of/);
+});
+
+const ACT_SKILLS = ["shapediver-models", "shapediver-model-insights"];
+/** Cases that assume no connected account: the eval-wide "not connected" answer is what they need. */
+const NOT_CONNECTED_CASES = ["task-shapediver-models-002-not-connected-explains-access", "task-shapediver-model-insights-007-not-connected-no-code"];
+
+test("the 14 act-skill cases run with tool mocks, none holds pasted tool answers, and the fake data stays fake", { skip: NO_BUNDLE }, async () => {
+  const cases = loadTaskCases(REPO_ROOT).filter((item) => ACT_SKILLS.includes(item.skill));
+  assert.equal(cases.length, 14);
+  const known = new Set((await listServerTools()).tools.map((tool) => tool.name));
+  for (const item of cases) {
+    assert.equal(setupOf(item), "shapediver-tools", `${item.id}: setup`);
+    assert.doesNotMatch(item.prompt, /\(The (ShapeDiver tools|computation stats)|\(Computation stats/, `${item.id}: a tool answer is pasted into the prompt`);
+    const mocks = item.mocks ?? {};
+    if (NOT_CONNECTED_CASES.includes(item.id)) assert.deepEqual(Object.keys(mocks), [], `${item.id}: assumes not connected, so it needs no mocks`);
+    else assert.ok("whoami" in mocks, `${item.id}: a connected case answers whoami as connected`);
+    for (const [tool, answer] of Object.entries(mocks)) {
+      assert.ok(known.has(tool), `${item.id}: ${tool} is not a tool of the server`);
+      assert.doesNotMatch(answer, /shapediver\.com|Bearer |ticket|jwt|secret/i, `${item.id}: ${tool} mentions a real host or a credential word`);
+    }
+    if (!NOT_CONNECTED_CASES.includes(item.id)) assert.equal((JSON.parse(mocks.whoami ?? "{}") as { connected?: boolean }).connected, true, `${item.id}: whoami`);
   }
 });

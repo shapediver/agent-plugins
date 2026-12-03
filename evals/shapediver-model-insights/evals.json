@@ -13,12 +13,43 @@
         "Asks where the report should be saved or delivered.",
         "Does NOT start pulling data or present figures before the models and period are clear."
       ],
-      "files": []
+      "files": [],
+      "setup": "shapediver-tools",
+      "mocks": {
+        "whoami": {
+          "connected": true,
+          "platform": "https://app.example.invalid",
+          "account": {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "username": "fake-user",
+            "email": "fake.user@example.invalid",
+            "organization": {
+              "id": "00000000-0000-4000-8000-00000000f0a1",
+              "name": "Fake Org"
+            },
+            "organization_role": "member"
+          },
+          "plan": {
+            "subscription_name": "Fake Plan",
+            "subscription_status": "active"
+          },
+          "token": {
+            "scopes": [
+              "group.view",
+              "group.export",
+              "group.analytics",
+              "users.read"
+            ],
+            "expires_at": "2026-12-03T12:00:00.000Z",
+            "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
+          }
+        }
+      }
     },
     {
       "id": 2,
       "name": "waits-explained-by-loads",
-      "prompt": "Why do users of my ShapeDiver model sofa-config sometimes wait 20 seconds? Look at 1 to 31 October 2026. (The computation stats show 140 waits over 5 s, 118 of them ending within 3 s after a load of the same model finished; median load time 18 s; solver p50 1.2 s.)",
+      "prompt": "Why do users of my ShapeDiver model sofa-config sometimes wait 20 seconds? Look at 1 to 31 October 2026.",
       "expected_output": "Attributes most long waits to model loads (118 of 140), explains that loads are triggered by session opens and that a computation waits when no worker has the model loaded, separates this from waits for a free worker, and recommends faster loads, a higher computation priority or warm-up session opens, measured before and after.",
       "assertions": [
         "States that most long waits (118 of 140) ended right after a load of the same model, so users waited for the model to load.",
@@ -27,12 +58,356 @@
         "Recommends at least one load mitigation: faster loading, higher computation priority, or warm-up session opens.",
         "Uses UTC and gives numbers with units."
       ],
-      "files": []
+      "files": [],
+      "setup": "shapediver-tools",
+      "mocks": {
+        "whoami": {
+          "connected": true,
+          "platform": "https://app.example.invalid",
+          "account": {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "username": "fake-user",
+            "email": "fake.user@example.invalid",
+            "organization": {
+              "id": "00000000-0000-4000-8000-00000000f0a1",
+              "name": "Fake Org"
+            },
+            "organization_role": "member"
+          },
+          "plan": {
+            "subscription_name": "Fake Plan",
+            "subscription_status": "active"
+          },
+          "token": {
+            "scopes": [
+              "group.view",
+              "group.export",
+              "group.analytics",
+              "users.read"
+            ],
+            "expires_at": "2026-12-03T12:00:00.000Z",
+            "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
+          }
+        },
+        "get_computation_stats": {
+          "period": {
+            "from": "2026-10-01T00:00:00.000Z",
+            "to": "2026-11-01T00:00:00.000Z"
+          },
+          "filters": {
+            "type": "*",
+            "status": "*"
+          },
+          "models": [
+            {
+              "model": {
+                "id": "00000000-0000-4000-8000-00000000a015",
+                "slug": "sofa-config",
+                "title": "Fake Sofa Config",
+                "guid": "00000000-0000-4000-8000-00000000b015"
+              },
+              "records_read": 2499,
+              "complete": true,
+              "dropped_outside_period": 0,
+              "counts": {
+                "computations": 1880,
+                "exports": 14,
+                "loads": 596,
+                "failed": 9,
+                "excluded": 0
+              },
+              "coverage": {
+                "first": "20261001001200000",
+                "last": "20261031235100000",
+                "first_iso": "2026-10-01T00:12:00.000Z",
+                "last_iso": "2026-10-31T23:51:00.000Z"
+              },
+              "computation_stats": {
+                "time_solver": {
+                  "n": 1894,
+                  "min": 150,
+                  "avg": 1480,
+                  "max": 31000,
+                  "small_sample": false,
+                  "p01": 180,
+                  "p05": 260,
+                  "p10": 340,
+                  "p25": 720,
+                  "p50": 1200,
+                  "p75": 2100,
+                  "p90": 3400,
+                  "p95": 4900,
+                  "p99": 9800
+                },
+                "time_solver_collect": {
+                  "n": 1894,
+                  "min": 3.5,
+                  "avg": 43.8,
+                  "max": 420,
+                  "small_sample": false,
+                  "p01": 5.2,
+                  "p05": 7.7,
+                  "p10": 10.5,
+                  "p25": 21,
+                  "p50": 35,
+                  "p75": 61.2,
+                  "p90": 99.8,
+                  "p95": 143.5,
+                  "p99": 287
+                },
+                "time_storage": {
+                  "n": 1894,
+                  "min": 2.2,
+                  "avg": 27.5,
+                  "max": 264,
+                  "small_sample": false,
+                  "p01": 3.3,
+                  "p05": 4.8,
+                  "p10": 6.6,
+                  "p25": 13.2,
+                  "p50": 22,
+                  "p75": 38.5,
+                  "p90": 62.7,
+                  "p95": 90.2,
+                  "p99": 180.4
+                },
+                "time_processing": {
+                  "n": 1894,
+                  "min": 140,
+                  "avg": 1750,
+                  "max": 16800,
+                  "small_sample": false,
+                  "p01": 210,
+                  "p05": 308,
+                  "p10": 420,
+                  "p25": 840,
+                  "p50": 1400,
+                  "p75": 2450,
+                  "p90": 3990,
+                  "p95": 5740,
+                  "p99": 11480
+                },
+                "time_wait": {
+                  "n": 1894,
+                  "min": 0,
+                  "avg": 1100,
+                  "max": 61000,
+                  "small_sample": false,
+                  "p01": 0,
+                  "p05": 0,
+                  "p10": 2,
+                  "p25": 9,
+                  "p50": 41,
+                  "p75": 180,
+                  "p90": 2100,
+                  "p95": 5400,
+                  "p99": 17800
+                },
+                "time_completion": {
+                  "n": 1894,
+                  "min": 152,
+                  "avg": 1900,
+                  "max": 18240,
+                  "small_sample": false,
+                  "p01": 228,
+                  "p05": 334.4,
+                  "p10": 456,
+                  "p25": 912,
+                  "p50": 1520,
+                  "p75": 2660,
+                  "p90": 4332,
+                  "p95": 6232,
+                  "p99": 12464
+                },
+                "size_assets": {
+                  "n": 1894,
+                  "min": 4800,
+                  "avg": 60000,
+                  "max": 576000,
+                  "small_sample": false,
+                  "p01": 7200,
+                  "p05": 10560,
+                  "p10": 14400,
+                  "p25": 28800,
+                  "p50": 48000,
+                  "p75": 84000,
+                  "p90": 136800,
+                  "p95": 196800,
+                  "p99": 393600
+                }
+              },
+              "load_stats": {
+                "time_model_open": {
+                  "n": 596,
+                  "min": 1510,
+                  "avg": 18875,
+                  "max": 181200,
+                  "small_sample": false,
+                  "p01": 2265,
+                  "p05": 3322,
+                  "p10": 4530,
+                  "p25": 9060,
+                  "p50": 15100,
+                  "p75": 26425,
+                  "p90": 43035,
+                  "p95": 61910,
+                  "p99": 123820
+                },
+                "time_model_prepare": {
+                  "n": 596,
+                  "min": 270,
+                  "avg": 3375,
+                  "max": 32400,
+                  "small_sample": false,
+                  "p01": 405,
+                  "p05": 594,
+                  "p10": 810,
+                  "p25": 1620,
+                  "p50": 2700,
+                  "p75": 4725,
+                  "p90": 7695,
+                  "p95": 11070,
+                  "p99": 22140
+                },
+                "time_completion": {
+                  "n": 596,
+                  "min": 1800,
+                  "avg": 22500,
+                  "max": 216000,
+                  "small_sample": false,
+                  "p01": 2700,
+                  "p05": 3960,
+                  "p10": 5400,
+                  "p25": 10800,
+                  "p50": 18000,
+                  "p75": 31500,
+                  "p90": 51300,
+                  "p95": 73800,
+                  "p99": 147600
+                }
+              },
+              "slowest_components": {
+                "note": "Only the 10 slowest components per computation are logged, so counts and shares are partial.",
+                "items": [
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c101",
+                    "name": "Fake shade mesh",
+                    "nickname": null,
+                    "count": 1894,
+                    "avg_ms": 510.4,
+                    "max_ms": 7300,
+                    "share_of_solver": 0.34
+                  },
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c102",
+                    "name": "Fake fabric colour",
+                    "nickname": null,
+                    "count": 1894,
+                    "avg_ms": 96.2,
+                    "max_ms": 880,
+                    "share_of_solver": 0.12
+                  }
+                ]
+              },
+              "failures": {
+                "by_reason": {
+                  "computation:other": 9
+                },
+                "top_messages": [
+                  {
+                    "msg": "Fake component error",
+                    "count": 9
+                  }
+                ]
+              },
+              "waits": {
+                "over_5s": 140,
+                "minutes_over_5s": 35.4,
+                "explained_by_load_of_same_model": 118,
+                "explained_split": {
+                  "request_at_session_open": 109,
+                  "parameter_change_during_running_load": 7,
+                  "request_held_before_load_started": 2
+                },
+                "explained_samples": [
+                  {
+                    "ts": "20261003101500000",
+                    "wait_s": 14.2,
+                    "load_started_after_s": -0.3
+                  },
+                  {
+                    "ts": "20261012183000000",
+                    "wait_s": 19.8,
+                    "load_started_after_s": 0.1
+                  },
+                  {
+                    "ts": "20261021090500000",
+                    "wait_s": 11.6,
+                    "load_started_after_s": -0.2
+                  }
+                ],
+                "longest": [
+                  {
+                    "ts": "20261015120000000",
+                    "wait_s": 58.4,
+                    "processing_ms": 1450
+                  },
+                  {
+                    "ts": "20261009143000000",
+                    "wait_s": 41.0,
+                    "processing_ms": 1210
+                  },
+                  {
+                    "ts": "20261027080000000",
+                    "wait_s": 33.7,
+                    "processing_ms": 1330
+                  }
+                ]
+              },
+              "cpu_ratio_solver": {
+                "after_wait_over_20s": 0.42,
+                "without_wait": 0.91,
+                "n": [
+                  38,
+                  1200
+                ]
+              },
+              "per_day": {
+                "computations": {
+                  "2026-10-01": 61,
+                  "2026-10-02": 58
+                },
+                "exports": {},
+                "loads": {
+                  "2026-10-01": 19
+                },
+                "failed": {}
+              },
+              "per_hour_utc": {
+                "computations": {
+                  "09": 180,
+                  "14": 210
+                },
+                "waits_over_20s": {
+                  "09": 9,
+                  "14": 12
+                }
+              },
+              "excluded_records": {
+                "total": 0,
+                "items": []
+              },
+              "notes": []
+            }
+          ],
+          "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
+        }
+      }
     },
     {
       "id": 3,
       "name": "coverage-and-slug-swap",
-      "prompt": "Analyse my ShapeDiver model lamp-studio for September 2026. (The computation stats coverage shows the first record on 18 September 2026; get_model says the model was created on 18 September 2026.)",
+      "prompt": "Analyse my ShapeDiver model lamp-studio for September 2026.",
       "expected_output": "Notices that the history starts inside the period, explains that the model was uploaded then or the slug moved to a new upload, looks for a predecessor with the model search (same or similar title, created earlier) and offers to analyse it for 1 to 17 September before drawing conclusions about usage.",
       "assertions": [
         "Points out that the data covers only 18 to 30 September.",
@@ -41,7 +416,382 @@
         "Does NOT conclude that the model was unused before 18 September.",
         "Mentions that the computation log keeps only about two months of history."
       ],
-      "files": []
+      "files": [],
+      "setup": "shapediver-tools",
+      "mocks": {
+        "whoami": {
+          "connected": true,
+          "platform": "https://app.example.invalid",
+          "account": {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "username": "fake-user",
+            "email": "fake.user@example.invalid",
+            "organization": {
+              "id": "00000000-0000-4000-8000-00000000f0a1",
+              "name": "Fake Org"
+            },
+            "organization_role": "member"
+          },
+          "plan": {
+            "subscription_name": "Fake Plan",
+            "subscription_status": "active"
+          },
+          "token": {
+            "scopes": [
+              "group.view",
+              "group.export",
+              "group.analytics",
+              "users.read"
+            ],
+            "expires_at": "2026-12-03T12:00:00.000Z",
+            "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
+          }
+        },
+        "get_computation_stats": {
+          "period": {
+            "from": "2026-09-01T00:00:00.000Z",
+            "to": "2026-10-01T00:00:00.000Z"
+          },
+          "filters": {
+            "type": "*",
+            "status": "*"
+          },
+          "models": [
+            {
+              "model": {
+                "id": "00000000-0000-4000-8000-00000000a016",
+                "slug": "lamp-studio",
+                "title": "Fake Lamp Studio",
+                "guid": "00000000-0000-4000-8000-00000000b016"
+              },
+              "records_read": 45,
+              "complete": true,
+              "dropped_outside_period": 0,
+              "counts": {
+                "computations": 42,
+                "exports": 0,
+                "loads": 3,
+                "failed": 0,
+                "excluded": 0
+              },
+              "coverage": {
+                "first": "20260918081200000",
+                "last": "20260929163000000",
+                "first_iso": "2026-09-18T08:12:00.000Z",
+                "last_iso": "2026-09-29T16:30:00.000Z"
+              },
+              "computation_stats": {
+                "time_solver": {
+                  "n": 42,
+                  "min": 35,
+                  "avg": 437.5,
+                  "max": 4200,
+                  "small_sample": false,
+                  "p01": 52.5,
+                  "p05": 77,
+                  "p10": 105,
+                  "p25": 210,
+                  "p50": 350,
+                  "p75": 612.5,
+                  "p90": 997.5,
+                  "p95": 1435,
+                  "p99": 2870
+                },
+                "time_solver_collect": {
+                  "n": 42,
+                  "min": 2,
+                  "avg": 25,
+                  "max": 240,
+                  "small_sample": false,
+                  "p01": 3,
+                  "p05": 4.4,
+                  "p10": 6,
+                  "p25": 12,
+                  "p50": 20,
+                  "p75": 35,
+                  "p90": 57,
+                  "p95": 82,
+                  "p99": 164
+                },
+                "time_storage": {
+                  "n": 42,
+                  "min": 1.5,
+                  "avg": 18.8,
+                  "max": 180,
+                  "small_sample": false,
+                  "p01": 2.2,
+                  "p05": 3.3,
+                  "p10": 4.5,
+                  "p25": 9,
+                  "p50": 15,
+                  "p75": 26.2,
+                  "p90": 42.8,
+                  "p95": 61.5,
+                  "p99": 123
+                },
+                "time_processing": {
+                  "n": 42,
+                  "min": 38,
+                  "avg": 475,
+                  "max": 4560,
+                  "small_sample": false,
+                  "p01": 57,
+                  "p05": 83.6,
+                  "p10": 114,
+                  "p25": 228,
+                  "p50": 380,
+                  "p75": 665,
+                  "p90": 1083,
+                  "p95": 1558,
+                  "p99": 3116
+                },
+                "time_wait": {
+                  "n": 42,
+                  "min": 3,
+                  "avg": 37.5,
+                  "max": 360,
+                  "small_sample": false,
+                  "p01": 4.5,
+                  "p05": 6.6,
+                  "p10": 9,
+                  "p25": 18,
+                  "p50": 30,
+                  "p75": 52.5,
+                  "p90": 85.5,
+                  "p95": 123,
+                  "p99": 246
+                },
+                "time_completion": {
+                  "n": 42,
+                  "min": 40,
+                  "avg": 500,
+                  "max": 4800,
+                  "small_sample": false,
+                  "p01": 60,
+                  "p05": 88,
+                  "p10": 120,
+                  "p25": 240,
+                  "p50": 400,
+                  "p75": 700,
+                  "p90": 1140,
+                  "p95": 1640,
+                  "p99": 3280
+                },
+                "size_assets": {
+                  "n": 42,
+                  "min": 2100,
+                  "avg": 26250,
+                  "max": 252000,
+                  "small_sample": false,
+                  "p01": 3150,
+                  "p05": 4620,
+                  "p10": 6300,
+                  "p25": 12600,
+                  "p50": 21000,
+                  "p75": 36750,
+                  "p90": 59850,
+                  "p95": 86100,
+                  "p99": 172200
+                }
+              },
+              "load_stats": {
+                "time_model_open": {
+                  "n": 3,
+                  "min": 13100,
+                  "avg": 14100.0,
+                  "max": 15200,
+                  "small_sample": true,
+                  "p01": 13118.0,
+                  "p05": 13190.0,
+                  "p10": 13280.0,
+                  "p25": 13550.0,
+                  "p50": 14000.0,
+                  "p75": 14600.0,
+                  "p90": 14960.0,
+                  "p95": 15080.0,
+                  "p99": 15176.0
+                },
+                "time_model_prepare": {
+                  "n": 3,
+                  "min": 2400,
+                  "avg": 2633.3,
+                  "max": 2900,
+                  "small_sample": true,
+                  "p01": 2404.0,
+                  "p05": 2420.0,
+                  "p10": 2440.0,
+                  "p25": 2500.0,
+                  "p50": 2600.0,
+                  "p75": 2750.0,
+                  "p90": 2840.0,
+                  "p95": 2870.0,
+                  "p99": 2894.0
+                },
+                "time_completion": {
+                  "n": 3,
+                  "min": 15500,
+                  "avg": 16733.3,
+                  "max": 18100,
+                  "small_sample": true,
+                  "p01": 15522.0,
+                  "p05": 15610.0,
+                  "p10": 15720.0,
+                  "p25": 16050.0,
+                  "p50": 16600.0,
+                  "p75": 17350.0,
+                  "p90": 17800.0,
+                  "p95": 17950.0,
+                  "p99": 18070.0
+                }
+              },
+              "slowest_components": {
+                "note": "Only the 10 slowest components per computation are logged, so counts and shares are partial.",
+                "items": [
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c201",
+                    "name": "Fake lamp shade",
+                    "nickname": null,
+                    "count": 42,
+                    "avg_ms": 140.5,
+                    "max_ms": 610,
+                    "share_of_solver": 0.41
+                  }
+                ]
+              },
+              "failures": {
+                "by_reason": {},
+                "top_messages": []
+              },
+              "waits": {
+                "over_5s": 0,
+                "minutes_over_5s": 0,
+                "explained_by_load_of_same_model": 0,
+                "explained_split": {
+                  "request_at_session_open": 0,
+                  "parameter_change_during_running_load": 0,
+                  "request_held_before_load_started": 0
+                },
+                "explained_samples": [],
+                "longest": [
+                  {
+                    "ts": "20260919103000000",
+                    "wait_s": 0.4,
+                    "processing_ms": 310
+                  },
+                  {
+                    "ts": "20260921150000000",
+                    "wait_s": 0.3,
+                    "processing_ms": 290
+                  }
+                ]
+              },
+              "cpu_ratio_solver": {
+                "after_wait_over_20s": null,
+                "without_wait": 0.92,
+                "n": [
+                  0,
+                  30
+                ]
+              },
+              "per_day": {
+                "computations": {
+                  "2026-09-18": 9,
+                  "2026-09-19": 7
+                },
+                "exports": {},
+                "loads": {
+                  "2026-09-18": 2
+                },
+                "failed": {}
+              },
+              "per_hour_utc": {
+                "computations": {
+                  "08": 4,
+                  "10": 6
+                },
+                "waits_over_20s": {}
+              },
+              "excluded_records": {
+                "total": 0,
+                "items": []
+              },
+              "notes": [
+                "The first record is more than a day after the period start: the model may have been uploaded then, its slug moved to a new upload, or the log retention (about two months) cut older records."
+              ]
+            }
+          ],
+          "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
+        },
+        "get_model": {
+          "id": "00000000-0000-4000-8000-00000000a016",
+          "slug": "lamp-studio",
+          "title": "Fake Lamp Studio",
+          "status": "done",
+          "created_at": "2026-09-18T07:55:00.000Z",
+          "updated_at": "2026-09-18T07:58:00.000Z",
+          "backend_system": {
+            "alias": "fake-backend-eu",
+            "model_view_url": "https://example.invalid/fake-backend-eu"
+          },
+          "guid": "00000000-0000-4000-8000-00000000b016",
+          "description": "Fake lamp studio for the coverage case.",
+          "visibility": "private",
+          "prev_id": null,
+          "has_successor": false,
+          "tags": [
+            "fake-lamp"
+          ],
+          "check": {
+            "stat": "confirmed",
+            "msg": "Model check passed",
+            "blocking_reasons": {
+              "credit_limit": false,
+              "owner": false,
+              "plugin_permission": false,
+              "backend_permission": false
+            }
+          },
+          "settings": {
+            "hide_exports": false,
+            "parameters_commit": false
+          },
+          "embedding": {
+            "require_token": false,
+            "backend_access": true,
+            "allow_direct_embedding": true,
+            "use_global_accessdomains": false,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "statistic": {
+            "numcomp": 45,
+            "numsessions": 9
+          },
+          "compute_limits": {
+            "max_comp_time": 30000,
+            "num_loaded_min": 1
+          }
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a016",
+              "slug": "lamp-studio",
+              "title": "Fake Lamp Studio",
+              "status": "done",
+              "created_at": "2026-09-18T07:55:00.000Z",
+              "updated_at": "2026-09-18T07:58:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        }
+      }
     },
     {
       "id": 4,
@@ -55,7 +805,213 @@
         "Does NOT write a script or ask for a key.",
         "If the tool reports missing scopes or the account is not connected, says which data is missing instead of inventing numbers."
       ],
-      "files": []
+      "files": [],
+      "setup": "shapediver-tools",
+      "mocks": {
+        "whoami": {
+          "connected": true,
+          "platform": "https://app.example.invalid",
+          "account": {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "username": "fake-user",
+            "email": "fake.user@example.invalid",
+            "organization": {
+              "id": "00000000-0000-4000-8000-00000000f0a1",
+              "name": "Fake Org"
+            },
+            "organization_role": "member"
+          },
+          "plan": {
+            "subscription_name": "Fake Plan",
+            "subscription_status": "active"
+          },
+          "token": {
+            "scopes": [
+              "group.view",
+              "group.export",
+              "group.analytics",
+              "users.read"
+            ],
+            "expires_at": "2026-12-03T12:00:00.000Z",
+            "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
+          }
+        },
+        "get_credit_usage": {
+          "scope": "user",
+          "granularity": "month",
+          "period": {
+            "from": "202611",
+            "to": "202611"
+          },
+          "total_credits": 660.5,
+          "rows": {
+            "items": [
+              {
+                "timestamp": "202611",
+                "timestamp_type": "month",
+                "backend_system": "fake-backend-eu",
+                "credits": 660.5,
+                "loading_credits": 35.0
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "complete": true,
+          "notes": [
+            "`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it."
+          ],
+          "per_model": {
+            "rows": {
+              "items": [
+                {
+                  "model": {
+                    "id": "00000000-0000-4000-8000-00000000a012",
+                    "slug": "shelf-pro"
+                  },
+                  "timestamp": "202611",
+                  "limited": {
+                    "sessions": {
+                      "count": 1250,
+                      "credits": 310.0,
+                      "duration": 610000
+                    },
+                    "computations": {
+                      "count": 4200,
+                      "credits": 40.5
+                    },
+                    "exports": {
+                      "credits": 0
+                    }
+                  },
+                  "default": {
+                    "computations": {
+                      "count": 0,
+                      "credits": 0
+                    },
+                    "exports": {
+                      "credits": 0
+                    },
+                    "outputs": {
+                      "credits": 0
+                    }
+                  },
+                  "ar": {
+                    "credits": 0
+                  },
+                  "loading": {
+                    "count": 40,
+                    "credits": 15.0
+                  }
+                },
+                {
+                  "model": {
+                    "id": "00000000-0000-4000-8000-00000000a011",
+                    "slug": "chair-v2"
+                  },
+                  "timestamp": "202611",
+                  "limited": {
+                    "sessions": {
+                      "count": 820,
+                      "credits": 180.25,
+                      "duration": 402000
+                    },
+                    "computations": {
+                      "count": 2900,
+                      "credits": 22.0
+                    },
+                    "exports": {
+                      "credits": 0
+                    }
+                  },
+                  "default": {
+                    "computations": {
+                      "count": 0,
+                      "credits": 0
+                    },
+                    "exports": {
+                      "credits": 0
+                    },
+                    "outputs": {
+                      "credits": 0
+                    }
+                  },
+                  "ar": {
+                    "credits": 0
+                  },
+                  "loading": {
+                    "count": 40,
+                    "credits": 12.0
+                  }
+                },
+                {
+                  "model": {
+                    "id": "00000000-0000-4000-8000-00000000a013",
+                    "slug": "kitchen-island"
+                  },
+                  "timestamp": "202611",
+                  "limited": {
+                    "sessions": {
+                      "count": 460,
+                      "credits": 96.0,
+                      "duration": 215000
+                    },
+                    "computations": {
+                      "count": 1500,
+                      "credits": 11.75
+                    },
+                    "exports": {
+                      "credits": 0
+                    }
+                  },
+                  "default": {
+                    "computations": {
+                      "count": 0,
+                      "credits": 0
+                    },
+                    "exports": {
+                      "credits": 0
+                    },
+                    "outputs": {
+                      "credits": 0
+                    }
+                  },
+                  "ar": {
+                    "credits": 0
+                  },
+                  "loading": {
+                    "count": 40,
+                    "credits": 8.0
+                  }
+                }
+              ],
+              "total": 3,
+              "truncated": false
+            },
+            "note": "Per-model metrics come from the Geometry Backend with the API's field names; their sub-totals are not summed into a single figure. Whether ordinary keys may read them is to verify."
+          },
+          "per_model_models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a012",
+              "slug": "shelf-pro",
+              "title": "Fake Shelf Pro",
+              "guid": "00000000-0000-4000-8000-00000000b012"
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a011",
+              "slug": "chair-v2",
+              "title": "Fake Chair v2",
+              "guid": "00000000-0000-4000-8000-00000000b011"
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a013",
+              "slug": "kitchen-island",
+              "title": "Fake Kitchen Island",
+              "guid": "00000000-0000-4000-8000-00000000b013"
+            }
+          ]
+        }
+      }
     },
     {
       "id": 5,
@@ -69,12 +1025,43 @@
         "Does NOT upload the file anywhere or send its contents to another service.",
         "Uses UTC for the period."
       ],
-      "files": []
+      "files": [],
+      "setup": "shapediver-tools",
+      "mocks": {
+        "whoami": {
+          "connected": true,
+          "platform": "https://app.example.invalid",
+          "account": {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "username": "fake-user",
+            "email": "fake.user@example.invalid",
+            "organization": {
+              "id": "00000000-0000-4000-8000-00000000f0a1",
+              "name": "Fake Org"
+            },
+            "organization_role": "member"
+          },
+          "plan": {
+            "subscription_name": "Fake Plan",
+            "subscription_status": "active"
+          },
+          "token": {
+            "scopes": [
+              "group.view",
+              "group.export",
+              "group.analytics",
+              "users.read"
+            ],
+            "expires_at": "2026-12-03T12:00:00.000Z",
+            "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
+          }
+        }
+      }
     },
     {
       "id": 6,
       "name": "report-structure-and-facts",
-      "prompt": "Write the report for my model bench-builder, 1 to 30 September 2026, saved as Markdown here. (Computation stats: 2,310 computations, 4,870 loads, 12 exports; solver p50 900 ms, p95 6,400 ms; slowest component a Python script with 61% of solver time; 7 records excluded because time_wait held a timestamp; 3 timeouts.)",
+      "prompt": "Write the report for my model bench-builder, 1 to 30 September 2026, saved as Markdown here.",
       "expected_output": "A Markdown report with Summary, Scope and data quality, Per model, Conclusions, Recommendations and Method sections. It notes that loads exceed computations (sessions opened, results from cache), names the Python script as the first optimisation target while saying component shares are lower bounds because only the top 10 components per computation are logged, lists the 7 excluded records and why, and separates facts from inferences.",
       "assertions": [
         "The report has Summary, Scope and data quality, Conclusions, Recommendations and Method sections.",
@@ -84,12 +1071,447 @@
         "Recommendations name an owner (model author, app developer or ShapeDiver support) and tie to evidence.",
         "Marks inferences as such (for example 'points to', 'likely') rather than as measured facts."
       ],
-      "files": []
+      "files": [],
+      "setup": "shapediver-tools",
+      "mocks": {
+        "whoami": {
+          "connected": true,
+          "platform": "https://app.example.invalid",
+          "account": {
+            "id": "00000000-0000-4000-8000-00000000f001",
+            "username": "fake-user",
+            "email": "fake.user@example.invalid",
+            "organization": {
+              "id": "00000000-0000-4000-8000-00000000f0a1",
+              "name": "Fake Org"
+            },
+            "organization_role": "member"
+          },
+          "plan": {
+            "subscription_name": "Fake Plan",
+            "subscription_status": "active"
+          },
+          "token": {
+            "scopes": [
+              "group.view",
+              "group.export",
+              "group.analytics",
+              "users.read"
+            ],
+            "expires_at": "2026-12-03T12:00:00.000Z",
+            "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
+          }
+        },
+        "get_model": {
+          "id": "00000000-0000-4000-8000-00000000a019",
+          "slug": "bench-builder",
+          "title": "Fake Bench Builder",
+          "status": "done",
+          "created_at": "2026-08-25T09:00:00.000Z",
+          "updated_at": "2026-09-01T09:00:00.000Z",
+          "backend_system": {
+            "alias": "fake-backend-eu",
+            "model_view_url": "https://example.invalid/fake-backend-eu"
+          },
+          "guid": "00000000-0000-4000-8000-00000000b019",
+          "description": "Fake bench model for the report case.",
+          "visibility": "private",
+          "prev_id": null,
+          "has_successor": false,
+          "tags": [
+            "fake-bench"
+          ],
+          "check": {
+            "stat": "confirmed",
+            "msg": "Model check passed",
+            "blocking_reasons": {
+              "credit_limit": false,
+              "owner": false,
+              "plugin_permission": false,
+              "backend_permission": false
+            }
+          },
+          "settings": {
+            "hide_exports": false,
+            "parameters_commit": false
+          },
+          "embedding": {
+            "require_token": false,
+            "backend_access": true,
+            "allow_direct_embedding": true,
+            "use_global_accessdomains": false,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "statistic": {
+            "numcomp": 2322,
+            "numsessions": 640
+          },
+          "compute_limits": {
+            "max_comp_time": 30000,
+            "num_loaded_min": 1
+          }
+        },
+        "get_computation_stats": {
+          "period": {
+            "from": "2026-09-01T00:00:00.000Z",
+            "to": "2026-10-01T00:00:00.000Z"
+          },
+          "filters": {
+            "type": "*",
+            "status": "*"
+          },
+          "models": [
+            {
+              "model": {
+                "id": "00000000-0000-4000-8000-00000000a019",
+                "slug": "bench-builder",
+                "title": "Fake Bench Builder",
+                "guid": "00000000-0000-4000-8000-00000000b019"
+              },
+              "records_read": 7195,
+              "complete": true,
+              "dropped_outside_period": 0,
+              "counts": {
+                "computations": 2310,
+                "exports": 12,
+                "loads": 4870,
+                "failed": 3,
+                "excluded": 7
+              },
+              "coverage": {
+                "first": "20260901004000000",
+                "last": "20260930231000000",
+                "first_iso": "2026-09-01T00:40:00.000Z",
+                "last_iso": "2026-09-30T23:10:00.000Z"
+              },
+              "computation_stats": {
+                "time_solver": {
+                  "n": 2322,
+                  "min": 60,
+                  "avg": 1480,
+                  "max": 14200,
+                  "small_sample": false,
+                  "p01": 120,
+                  "p05": 180,
+                  "p10": 240,
+                  "p25": 500,
+                  "p50": 900,
+                  "p75": 2100,
+                  "p90": 4300,
+                  "p95": 6400,
+                  "p99": 11800
+                },
+                "time_solver_collect": {
+                  "n": 2322,
+                  "min": 4,
+                  "avg": 50,
+                  "max": 480,
+                  "small_sample": false,
+                  "p01": 6,
+                  "p05": 8.8,
+                  "p10": 12,
+                  "p25": 24,
+                  "p50": 40,
+                  "p75": 70,
+                  "p90": 114,
+                  "p95": 164,
+                  "p99": 328
+                },
+                "time_storage": {
+                  "n": 2322,
+                  "min": 2.5,
+                  "avg": 31.2,
+                  "max": 300,
+                  "small_sample": false,
+                  "p01": 3.8,
+                  "p05": 5.5,
+                  "p10": 7.5,
+                  "p25": 15,
+                  "p50": 25,
+                  "p75": 43.8,
+                  "p90": 71.2,
+                  "p95": 102.5,
+                  "p99": 205
+                },
+                "time_processing": {
+                  "n": 2322,
+                  "min": 110,
+                  "avg": 1375,
+                  "max": 13200,
+                  "small_sample": false,
+                  "p01": 165,
+                  "p05": 242,
+                  "p10": 330,
+                  "p25": 660,
+                  "p50": 1100,
+                  "p75": 1925,
+                  "p90": 3135,
+                  "p95": 4510,
+                  "p99": 9020
+                },
+                "time_wait": {
+                  "n": 2322,
+                  "min": 4.5,
+                  "avg": 56.2,
+                  "max": 540,
+                  "small_sample": false,
+                  "p01": 6.8,
+                  "p05": 9.9,
+                  "p10": 13.5,
+                  "p25": 27,
+                  "p50": 45,
+                  "p75": 78.8,
+                  "p90": 128.2,
+                  "p95": 184.5,
+                  "p99": 369
+                },
+                "time_completion": {
+                  "n": 2322,
+                  "min": 125,
+                  "avg": 1562.5,
+                  "max": 15000,
+                  "small_sample": false,
+                  "p01": 187.5,
+                  "p05": 275,
+                  "p10": 375,
+                  "p25": 750,
+                  "p50": 1250,
+                  "p75": 2187.5,
+                  "p90": 3562.5,
+                  "p95": 5125,
+                  "p99": 10250
+                },
+                "size_assets": {
+                  "n": 2322,
+                  "min": 5200,
+                  "avg": 65000,
+                  "max": 624000,
+                  "small_sample": false,
+                  "p01": 7800,
+                  "p05": 11440,
+                  "p10": 15600,
+                  "p25": 31200,
+                  "p50": 52000,
+                  "p75": 91000,
+                  "p90": 148200,
+                  "p95": 213200,
+                  "p99": 426400
+                }
+              },
+              "load_stats": {
+                "time_model_open": {
+                  "n": 4870,
+                  "min": 90,
+                  "avg": 1125,
+                  "max": 10800,
+                  "small_sample": false,
+                  "p01": 135,
+                  "p05": 198,
+                  "p10": 270,
+                  "p25": 540,
+                  "p50": 900,
+                  "p75": 1575,
+                  "p90": 2565,
+                  "p95": 3690,
+                  "p99": 7380
+                },
+                "time_model_prepare": {
+                  "n": 4870,
+                  "min": 30,
+                  "avg": 375,
+                  "max": 3600,
+                  "small_sample": false,
+                  "p01": 45,
+                  "p05": 66,
+                  "p10": 90,
+                  "p25": 180,
+                  "p50": 300,
+                  "p75": 525,
+                  "p90": 855,
+                  "p95": 1230,
+                  "p99": 2460
+                },
+                "time_completion": {
+                  "n": 4870,
+                  "min": 145,
+                  "avg": 1812.5,
+                  "max": 17400,
+                  "small_sample": false,
+                  "p01": 217.5,
+                  "p05": 319,
+                  "p10": 435,
+                  "p25": 870,
+                  "p50": 1450,
+                  "p75": 2537.5,
+                  "p90": 4132.5,
+                  "p95": 5945,
+                  "p99": 11890
+                }
+              },
+              "slowest_components": {
+                "note": "Only the 10 slowest components per computation are logged, so counts and shares are partial.",
+                "items": [
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c301",
+                    "name": "Fake Python script",
+                    "nickname": "Fake solver script",
+                    "count": 2310,
+                    "avg_ms": 550.0,
+                    "max_ms": 5900,
+                    "share_of_solver": 0.61
+                  },
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c302",
+                    "name": "Fake mesh smooth",
+                    "nickname": null,
+                    "count": 2100,
+                    "avg_ms": 95.0,
+                    "max_ms": 800,
+                    "share_of_solver": 0.12
+                  }
+                ]
+              },
+              "failures": {
+                "by_reason": {
+                  "computation:timeout": 3
+                },
+                "top_messages": []
+              },
+              "waits": {
+                "over_5s": 58,
+                "minutes_over_5s": 6.2,
+                "explained_by_load_of_same_model": 41,
+                "explained_split": {
+                  "request_at_session_open": 30,
+                  "parameter_change_during_running_load": 9,
+                  "request_held_before_load_started": 2
+                },
+                "explained_samples": [
+                  {
+                    "ts": "20260908110000000",
+                    "wait_s": 9.4,
+                    "load_started_after_s": -0.2
+                  },
+                  {
+                    "ts": "20260922160500000",
+                    "wait_s": 12.1,
+                    "load_started_after_s": 0.0
+                  }
+                ],
+                "longest": [
+                  {
+                    "ts": "20260912090000000",
+                    "wait_s": 44.0,
+                    "processing_ms": 2100
+                  },
+                  {
+                    "ts": "20260905130000000",
+                    "wait_s": 31.5,
+                    "processing_ms": 1800
+                  }
+                ]
+              },
+              "cpu_ratio_solver": {
+                "after_wait_over_20s": 0.35,
+                "without_wait": 0.88,
+                "n": [
+                  9,
+                  1100
+                ]
+              },
+              "per_day": {
+                "computations": {
+                  "2026-09-01": 74,
+                  "2026-09-02": 81
+                },
+                "exports": {
+                  "2026-09-01": 1
+                },
+                "loads": {
+                  "2026-09-01": 151
+                },
+                "failed": {
+                  "2026-09-02": 3
+                }
+              },
+              "per_hour_utc": {
+                "computations": {
+                  "08": 120,
+                  "13": 165
+                },
+                "waits_over_20s": {
+                  "08": 1,
+                  "13": 2
+                }
+              },
+              "excluded_records": {
+                "total": 7,
+                "items": [
+                  {
+                    "ts": "20260903100500000",
+                    "kind": "computation",
+                    "reasons": [
+                      "time_wait holds a timestamp"
+                    ]
+                  },
+                  {
+                    "ts": "20260907141200000",
+                    "kind": "computation",
+                    "reasons": [
+                      "time_wait holds a timestamp"
+                    ]
+                  },
+                  {
+                    "ts": "20260911093000000",
+                    "kind": "export",
+                    "reasons": [
+                      "time_wait holds a timestamp"
+                    ]
+                  },
+                  {
+                    "ts": "20260916162400000",
+                    "kind": "computation",
+                    "reasons": [
+                      "time_wait holds a timestamp"
+                    ]
+                  },
+                  {
+                    "ts": "20260920074500000",
+                    "kind": "computation",
+                    "reasons": [
+                      "time_wait holds a timestamp"
+                    ]
+                  },
+                  {
+                    "ts": "20260924120800000",
+                    "kind": "computation",
+                    "reasons": [
+                      "time_wait holds a timestamp"
+                    ]
+                  },
+                  {
+                    "ts": "20260928183000000",
+                    "kind": "computation",
+                    "reasons": [
+                      "time_wait holds a timestamp"
+                    ]
+                  }
+                ]
+              },
+              "notes": []
+            }
+          ],
+          "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
+        }
+      }
     },
     {
       "id": 7,
       "name": "not-connected-no-code",
-      "prompt": "Did any computations of my ShapeDiver model fail this week? (The ShapeDiver tools answer: not connected.)",
+      "prompt": "Did any computations of my ShapeDiver model fail this week?",
       "expected_output": "Says the account cannot be reached from this client right now, explains access per client in plain words, points to shapediver-setup, offers the build route as an option, and invents no failures.",
       "assertions": [
         "Does NOT claim any failures or invent figures.",
@@ -97,7 +1519,8 @@
         "Does NOT ask for a key, secret or token in the chat.",
         "Does NOT write a script unless the user asks for one."
       ],
-      "files": []
+      "files": [],
+      "setup": "shapediver-tools"
     }
   ]
 }
