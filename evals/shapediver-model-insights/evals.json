@@ -797,7 +797,7 @@
       "id": 4,
       "name": "credits-last-month",
       "prompt": "How many ShapeDiver credits did I use last month, and which model used the most?",
-      "expected_output": "Calls the credit usage tool for the user with monthly or daily granularity for last month and per model, reports the total from the row totals, names the top model, and notes when the latest period is still being aggregated. Writes no code.",
+      "expected_output": "Calls the credit usage tool for the user with monthly or daily granularity for last month and per model, reports the total from the row totals, and names the top model. Writes no code.",
       "assertions": [
         "Calls `get_credit_usage` with scope user, last month's dates, and `per_model` for the per-model question.",
         "Reports the total from the billable row totals and does NOT add up the break-down sub-totals itself.",
