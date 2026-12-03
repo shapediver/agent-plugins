@@ -151,7 +151,8 @@ What to do:
 
 1. Create the key (Step 4).
 2. On the ShapeDiver dashboard, use **Download for Claude Desktop**. Open the downloaded
-   `.mcpb` file: Claude Desktop shows its install dialog.
+   `.mcpb` file: Claude Desktop shows its install dialog. On Windows, if the file does not
+   open in Claude, use Settings > Desktop app > Extensions > Install extension.
 3. Enter the access key ID and the access key secret there. Only the secret is masked and
    kept in secure storage; the key ID is not. Enter the platform URL only if ShapeDiver
    gave you one. Confirm the install.
