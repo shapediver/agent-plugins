@@ -27,9 +27,11 @@ export type NotConnectedReason = "credentials_absent" | "oauth_client_not_config
  */
 const NOT_CONNECTED_MESSAGE =
   "The ShapeDiver account is not connected in this client. Claude Code and Claude Desktop can connect now, with a " +
-  "ShapeDiver access key entered in the client's own secure prompt (the plugin's settings dialog), never in the chat. " +
+  "ShapeDiver access key entered only in the client's own secure prompt, never in the chat: in Claude Code the key dialog " +
+  "that appears when the plugin is installed (`/plugin install` inside a session); in Claude Desktop the install dialog of " +
+  "the ShapeDiver extension (.mcpb), after which the extension must be switched on under Settings > Customize > Connectors. " +
   "Other clients (ChatGPT, Codex, Antigravity, Vibe, Grok Build, Cowork, claude.ai) get account access later through " +
-  "a browser sign-in; until then skills, code and local compute work without an account. Tell the user this in plain " +
+  "a browser sign-in; until then the skills and code written with them work without an account. Tell the user this in plain " +
   `words. Only if the user asks how to connect, use the ${SETUP_SKILL} skill for the steps.`;
 
 export function notConnected(reason: NotConnectedReason): ToolOutcome {

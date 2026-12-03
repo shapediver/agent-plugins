@@ -155,8 +155,9 @@ What to do:
 3. Enter the access key ID and the access key secret there. Only the secret is masked and
    kept in secure storage; the key ID is not. Enter the platform URL only if ShapeDiver
    gave you one. Confirm the install.
-4. The exact menu for changing the key later is still to verify; until then, remove the
-   extension and install the `.mcpb` again.
+4. Claude Desktop leaves the new extension switched off. Open Settings > Customize >
+   Connectors > ShapeDiver and switch it on; until then the ShapeDiver tools are missing.
+5. To change the key later, edit the fields on the same page and save.
 
 ### Reading the account check
 

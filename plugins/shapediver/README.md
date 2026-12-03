@@ -24,7 +24,7 @@ A changed key takes effect in the next session. An empty field in the dialog kee
 
 ### Claude Desktop
 
-Install the ShapeDiver extension file (`.mcpb`) from the [GitHub releases](https://github.com/shapediver/agent-plugins/releases) or from the ShapeDiver dashboard. Its install dialog asks for the access key ID and secret. Create the key as described above.
+Install the ShapeDiver extension file (`.mcpb`) from the [GitHub releases](https://github.com/shapediver/agent-plugins/releases) or from the ShapeDiver dashboard. Its install dialog asks for the access key ID and secret. Create the key as described above. Claude Desktop leaves the new extension switched off: open Settings > Customize > Connectors > ShapeDiver and switch it on. The same page lets you change the key later.
 
 The file has no certificate signature yet, so Claude Desktop shows it as unsigned. Each release lists its SHA-256 sums in `SHA256SUMS`, and `gh attestation verify shapediver-<version>.mcpb --repo shapediver/agent-plugins` confirms that this repository's release workflow built it.
 

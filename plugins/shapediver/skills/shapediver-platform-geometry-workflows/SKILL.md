@@ -8,12 +8,12 @@ description: >
   lookup, computation, exports, file uploads, sdTF, Geometry Backend analytics
   with a Platform-issued token, uploading and publishing a model once its check
   passes, or a browser embed with strong authorization (embedding ticket plus
-  model token, then the Viewer). It orchestrates the two backend skills. Do NOT
+  model token, then the Viewer). Do NOT
   use it for Platform-only work such as models, domains, saved states or API
   tokens; use `shapediver-platform-backend`. Do NOT use it when `modelViewUrl`
   and a ticket are known; use `shapediver-geometry-backend`. Do NOT use
-  it when the assistant should compute or export models now
-  (`shapediver-models`) or analyse them now (`shapediver-model-insights`); for
+  it when the assistant should compute or export models now, even for many
+  values (`shapediver-models`) or analyse them now (`shapediver-model-insights`); for
   uploads or account changes now, use `shapediver-router`.
 license: MIT
 ---
