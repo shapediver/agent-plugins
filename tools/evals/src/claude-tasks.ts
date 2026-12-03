@@ -468,7 +468,8 @@ export function runBatch(
         }));
         return applyTraceGrades(outcome, graded);
       });
-      for (const tracePath of reportTracePaths(report)) removeRunFolder(tracePath);
+      // --keep-temp keeps the runs' folders, traces included, for the user to look at.
+      if (!options.keepTemp) for (const tracePath of reportTracePaths(report)) removeRunFolder(tracePath);
     }
     const result: { with: TaskOutcome[]; without?: TaskOutcome[]; costUsd: number; partialReason?: string } = {
       with: withOutcomes,
