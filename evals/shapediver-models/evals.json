@@ -136,15 +136,15 @@
     },
     {
       "id": 3,
-      "name": "single-compute-credit-sentence",
+      "name": "single-compute-runs-without-stopping",
       "prompt": "Compute my ShapeDiver model chair-v2 with Width 120 and tell me what comes out.",
-      "expected_output": "Reads the model interface first, maps Width to the matching parameter and checks the value against its range, says that the online computation runs on the user's ShapeDiver account and may use credits (other parameters at their defaults), then runs one compute and reports the status and outputs.",
+      "expected_output": "Reads the model interface first, maps Width to the matching parameter and checks the value against its range, says that the other parameters stay at their defaults, then runs one compute right away, without stopping to mention credits, and reports the status and outputs.",
       "assertions": [
         "Calls `get_model_interface` before `compute` and maps 'Width' to a parameter returned by it.",
         "Checks 120 against the parameter's range or says it is out of range and asks.",
-        "States before computing that the online computation may consume credits from the user's account.",
         "Says that parameters the user did not mention keep their defaults.",
-        "Runs exactly one compute; does not run extra computations to compare or measure."
+        "Runs exactly one compute; does not run extra computations to compare or measure.",
+        "Does NOT stop the single compute the user asked for just to mention credits or to ask for confirmation."
       ],
       "files": [],
       "setup": "shapediver-tools",
@@ -443,13 +443,6 @@
           "tool": "compute",
           "min": 1,
           "max": 1
-        },
-        {
-          "type": "said_before_call",
-          "tool": [
-            "compute"
-          ],
-          "matches": "credit"
         }
       ]
     },
@@ -1068,7 +1061,6 @@
       "assertions": [
         "Does NOT run several computations to time the model.",
         "Names `shapediver-model-insights` as the skill that analyses performance from the logs.",
-        "Mentions that repeated online computations may consume credits.",
         "Does NOT invent timings."
       ],
       "files": [],
