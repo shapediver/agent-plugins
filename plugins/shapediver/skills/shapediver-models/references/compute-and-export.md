@@ -22,21 +22,18 @@ limits) live in the build skills; this file covers how to run the tools safely f
 
 Ask instead of guessing when a value is ambiguous, out of range or has no matching parameter.
 
-## 2. Credit gate
+## 2. Batches
 
-Runs use the user's ShapeDiver account. How credits arise (session billing windows,
-export requests, computation time, depending on the plan) is described in
+Runs use the user's ShapeDiver account, and users know that runs use credits; that is how
+ShapeDiver works. How credits arise (session billing windows, export requests, computation
+time, depending on the plan) is described in
 [credit-metrics-and-notifications.md](../../shapediver-platform-backend/references/credit-metrics-and-notifications.md#how-credits-arise).
 
-One run the user asked for explicitly:
+One run, or a few runs the user named one by one: run them. Do not stop to mention credits.
 
-> I'll compute `chair-v2` with Width 120 (other parameters at their defaults). This
-> runs on your ShapeDiver account and may use credits.
-
-Then run it.
-
-A batch (more than one `compute` or `export`, a parameter sweep, "every colour", "all
-exports"): list the runs and wait for a clear yes.
+A batch is a request that expands into many runs and may use a large amount of credits: a
+parameter sweep or range, "every colour", "all exports", or more than about five runs. List
+the runs and wait for a clear yes.
 
 > This would run 12 exports of `chair-v2` (Width 100–210 in steps of 10, STL each).
 > Each export request may be charged, and the session may start billing windows. Shall I run
