@@ -73,7 +73,7 @@ What is left of M1, as cards an agent can pick up. Each card has a Jira sub-task
 | C4 | SS-10753 | Tool mocks and act-skill task evals (WP6, D19) | Sonnet, Haiku; main model reviews | Step 1 done; step 2 after C1 |
 | C5 | SS-10754 | Small routing gate (D16) | Sonnet; main model judges | After C1 and C4 |
 | C6 | SS-10755 | Claude Desktop install check (WP7) | Haiku prepares; owner installs | Now |
-| C7 | SS-10756 | `.mcpb` without certificate signature: release workflow and texts (D11) | Main model; owner asks IT | Workflow and texts done 2026-12-03 on `task/SS-10756`; IT questions open |
+| C7 | SS-10756 | `.mcpb` without certificate signature: release workflow and texts (D11) | Main model; owner asks IT | Landed 2026-12-03 (`task/SS-10756`, owner reviewed); IT questions open |
 | C8 | SS-10757 | Release workflow dry run (WP9) | Owner sets up; Sonnet runs | After the owner's setup |
 | C9 | SS-10758 | Install matrix rows for the other clients (WP11) | Haiku or Sonnet (CLIs), owner (apps) | After C1 |
 | C10 | SS-10759 | Exit test with the demo-model account (WP11, D17, D20) | Owner, a tester new to the plugin | After C1 to C6 |
