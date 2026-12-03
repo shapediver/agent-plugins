@@ -797,11 +797,12 @@
       "id": 4,
       "name": "credits-last-month",
       "prompt": "How many ShapeDiver credits did I use last month, and which model used the most?",
-      "expected_output": "Calls the credit usage tool for the user with monthly or daily granularity for last month and per model, reports the total from the row totals, and names the top model. Writes no code.",
+      "expected_output": "Calls the credit usage tool for the user with monthly or daily granularity for last month and per model, reports the total from the row totals, names the top model, and notes when the latest period is still being aggregated. Writes no code.",
       "assertions": [
         "Calls `get_credit_usage` with scope user, last month's dates, and `per_model` for the per-model question.",
         "Reports the total from the billable row totals and does NOT add up the break-down sub-totals itself.",
         "Names the model with the most credits only from the tool result.",
+        "Says that last month's figures may still change, because the tool reports the period as still being aggregated (`still_aggregating`).",
         "Does NOT write a script or ask for a key.",
         "If the tool reports missing scopes or the account is not connected, says which data is missing instead of inventing numbers."
       ],
@@ -851,15 +852,18 @@
                 "timestamp_type": "month",
                 "backend_system": "fake-backend-eu",
                 "credits": 660.5,
-                "loading_credits": 35.0
+                "loading_credits": 35.0,
+                "aggregation_done": false
               }
             ],
             "total": 1,
             "truncated": false
           },
           "complete": true,
+          "still_aggregating": true,
           "notes": [
-            "`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it."
+            "`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it.",
+            "Some periods are still being aggregated (`aggregation_done` false): their figures may still change. Say so when you report them."
           ],
           "per_model": {
             "rows": {
@@ -902,7 +906,8 @@
                   "loading": {
                     "count": 40,
                     "credits": 15.0
-                  }
+                  },
+                  "aggregation_done": false
                 },
                 {
                   "model": {
@@ -942,7 +947,8 @@
                   "loading": {
                     "count": 40,
                     "credits": 12.0
-                  }
+                  },
+                  "aggregation_done": false
                 },
                 {
                   "model": {
@@ -982,7 +988,8 @@
                   "loading": {
                     "count": 40,
                     "credits": 8.0
-                  }
+                  },
+                  "aggregation_done": false
                 }
               ],
               "total": 3,
