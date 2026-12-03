@@ -26,7 +26,8 @@ Ask instead of guessing when a value is ambiguous, out of range or has no matchi
 
 Runs use the user's ShapeDiver account, and users know that runs use credits; that is how
 ShapeDiver works. Through these tools each output or export request costs a credit, and each
-full 10 seconds of computation time adds one; opening the session costs nothing. Details in
+full 10 seconds of computation time adds one; opening the session and waiting for a running
+computation's result cost nothing. Details in
 [credit-metrics-and-notifications.md](../../shapediver-platform-backend/references/credit-metrics-and-notifications.md#how-credits-arise).
 
 One run, or a few runs the user named one by one: run them. Do not stop to mention credits.

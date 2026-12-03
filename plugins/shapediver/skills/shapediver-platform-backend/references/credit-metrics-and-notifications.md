@@ -14,7 +14,8 @@ Credits are charged on the Geometry Backend and aggregated per hour, day and mon
 ([ShapeDiver help: credits](https://help.shapediver.com/doc/credits)). Sessions that a browser
 opens with an embedding ticket (configurator pages, App Builder) are billed per 10-minute
 period (timeslot pricing, `limited`). Calls through the API with a backend token are billed per
-request (default pricing): opening a session through the API costs nothing. The categories
+request (default pricing): opening a session through the API and polling a running
+computation's cache for its result cost nothing. The categories
 below are the fields of a credit metrics row (`data`):
 
 | Category | What is charged |
