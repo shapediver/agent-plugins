@@ -5,8 +5,9 @@
 // dist/shapediver-<version>.mcpb.
 //
 // Nothing is downloaded at run time: when the CLI is missing, the script prints
-// the command that installs it and exits 1. Signing is a release step; the
-// script never signs and only says how.
+// the command that installs it and exits 1. The script never signs: M1 releases
+// ship the .mcpb with SHA-256 sums and a build attestation, no certificate
+// signature (M1 plan, D11).
 
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -125,7 +126,7 @@ export function packMcpb(root: string): number {
     return 1;
   }
   console.log(`mcpb: wrote ${OUTPUT_DIR}/${bundleFileName(root)} (not signed)`);
-  console.log("mcpb: signing is a release step (.github/workflows/release.yml, protected environment)");
+  console.log("mcpb: no certificate signature in M1; releases add SHA256SUMS and a build attestation (M1 plan, D11)");
   return 0;
 }
 

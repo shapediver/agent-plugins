@@ -73,7 +73,7 @@ What is left of M1, as cards an agent can pick up. Each card has a Jira sub-task
 | C4 | SS-10753 | Tool mocks and act-skill task evals (WP6, D19) | Sonnet, Haiku; main model reviews | Step 1 done; step 2 after C1 |
 | C5 | SS-10754 | Small routing gate (D16) | Sonnet; main model judges | After C1 and C4 |
 | C6 | SS-10755 | Claude Desktop install check (WP7) | Haiku prepares; owner installs | Now |
-| C7 | SS-10756 | `.mcpb` without certificate signature: release workflow and texts (D11) | Main model; owner asks IT | Now |
+| C7 | SS-10756 | `.mcpb` without certificate signature: release workflow and texts (D11) | Main model; owner asks IT | Workflow and texts done 2026-12-03 on `task/SS-10756`; IT questions open |
 | C8 | SS-10757 | Release workflow dry run (WP9) | Owner sets up; Sonnet runs | After the owner's setup |
 | C9 | SS-10758 | Install matrix rows for the other clients (WP11) | Haiku or Sonnet (CLIs), owner (apps) | After C1 |
 | C10 | SS-10759 | Exit test with the demo-model account (WP11, D17, D20) | Owner, a tester new to the plugin | After C1 to C6 |
@@ -135,11 +135,11 @@ After C1 and C4. **Sonnet:** list the routing cases added or changed since v0.1.
 
 ### C7 · `.mcpb` signing for Windows and macOS (SS-10756)
 
-Research done: [m1-mcpb-signing.md](m1-mcpb-signing.md) (options, recommendation, test bundles, checks for the owner, questions for IT). D11 decided 2026-12-02: no certificate signature in M1. The main model removes the `sign` job from `.github/workflows/release.yml` or puts it behind a condition, adds the build attestation, and updates README, the Claude delta and the main plan's Supply chain bullet; C8 tests it. The IT questions and the owner's Desktop checks (section 7 of the report, folded into C6) still run, for the signed release after M1.
+Research done: [m1-mcpb-signing.md](m1-mcpb-signing.md) (options, recommendation, test bundles, checks for the owner, questions for IT). D11 decided 2026-12-02: no certificate signature in M1. The main model removes the `sign` job from `.github/workflows/release.yml` or puts it behind a condition, adds the build attestation, and updates README, the Claude delta and the main plan's Supply chain bullet; C8 tests it. The IT questions and the owner's Desktop checks (section 7 of the report, folded into C6) still run, for the signed release after M1. **Done 2026-12-03** on `task/SS-10756`: the `sign` job is replaced by an `attest` job (WP9), the release publishes the `.mcpb` with `SHA256SUMS`, and the plugin README, `tools/build/README.md` and the pack script say how to check an unsigned bundle. The Claude delta and the main plan already had the D11 wording. Still open: the IT questions.
 
 ### C8 · Release workflow dry run (SS-10757)
 
-**Owner first:** the `release` environment with required reviewers; the signing secrets per D11 (or a dry run without the sign job while D11 is open); branch protection on `main` that lets the workflow add the one release commit; where the dry run happens (a fork, or a test tag deleted afterwards). **Sonnet:** run it and record: all four jobs pass, the rebuild is byte-identical, the release commit is verified, has the build commit as its only parent and changes exactly the two server files, the tag and the release asset with its SHA-256 exist; then `npm run install:smoke -- --require claude` from that state. Test tag and release are deleted only with the owner's OK. Results into WP9.
+**Owner first:** the `release` environment with required reviewers; no signing secrets (D11: the release has no `sign` job; the `attest` job needs only the job's own OIDC token); branch protection on `main` that lets the workflow add the one release commit; where the dry run happens (a fork, or a test tag deleted afterwards). **Sonnet:** run it and record: all four jobs pass, the rebuild is byte-identical, `gh attestation verify` passes for the `.mcpb` and `SHA256SUMS` matches, the release commit is verified, has the build commit as its only parent and changes exactly the two server files, the tag and the release asset with its SHA-256 exist; then `npm run install:smoke -- --require claude` from that state. Test tag and release are deleted only with the owner's OK. Results into WP9.
 
 ### C9 · Install matrix rows for the other clients (SS-10758)
 
@@ -439,10 +439,10 @@ From D8 and D10: `skills/shapediver-setup/SKILL.md` reads `whoami` with the real
 
 Started by hand on `main` after the release pull request from `development` is merged (D14 option (a)). Four jobs on fresh runners, revised after the external review (X01, X06, X07, X08), so no job that runs repository code or dependencies holds a write token or the signing key:
 
-1. **build** (read-only): `npm ci`, every check, `npm run build:server`, `release-check`, the locked `mcpb` CLI (`npm ci --prefix packaging/mcpb-cli --ignore-scripts`), the unsigned `.mcpb`; uploads the candidate with SHA-256 sums.
+1. **build** (read-only): `npm ci`, every check, `npm run build:server`, `release-check`, the locked `mcpb` CLI (`npm ci --prefix packaging/mcpb-cli --ignore-scripts`), the `.mcpb`; uploads the candidate with SHA-256 sums of all three files.
 2. **rebuild** (read-only): rebuilds the server from the same commit and compares it byte for byte with the candidate, before anything is signed or published.
-3. **sign** (protected environment `release`, read-only token): checks out only `packaging/mcpb-cli`, runs only the locked CLI, signs and verifies the `.mcpb`. Not run in M1 (D11, 2026-12-02): `mcpb sign` 2.1.2 writes bundles Desktop rejects, and `mcpb verify` reports every signature as missing; C7 removes the job or puts it behind a condition and adds a build attestation.
-4. **publish** (protected environment `release`, `contents: write`, no npm, no repository code): commits the two server files onto `main` with GraphQL `createCommitOnBranch` and `expectedHeadOid` (GitHub signs such commits), checks that the commit is verified, has the build commit as its only parent and changes exactly the two files with the candidate's content, tags it `vX.Y.Z` and creates the GitHub release with the signed `.mcpb`. A retry recognises its own commit and asset by content and continues; anything different fails.
+3. **attest** (protected environment `release`; `contents: read`, `id-token: write`, `attestations: write`; no checkout, no npm): checks `SHA256SUMS` and creates a GitHub build provenance attestation (`actions/attest-build-provenance`, pinned) for `index.mjs`, its notices and the `.mcpb`. It replaced the **sign** job on 2026-12-03 (C7, D11): `mcpb sign` 2.1.2 writes bundles Desktop rejects, and `mcpb verify` reports every signature as missing. The signing job returns after M1 ([m1-mcpb-signing.md](m1-mcpb-signing.md)).
+4. **publish** (protected environment `release`, `contents: write`, no npm, no repository code): commits the two server files onto `main` with GraphQL `createCommitOnBranch` and `expectedHeadOid` (GitHub signs such commits), checks that the commit is verified, has the build commit as its only parent and changes exactly the two files with the candidate's content, tags it `vX.Y.Z` and creates the GitHub release with the `.mcpb` and `SHA256SUMS`; the release notes say how to check both. A retry recognises its own commit and assets by content and continues; anything different fails.
 
 Also:
 

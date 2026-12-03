@@ -6,7 +6,7 @@ Generator and validators. Node 24 runs the TypeScript sources directly; run `npm
 | --- | --- |
 | `npm run build` | Regenerates every generated file (`src/generate.ts`, list in `GENERATED_PATHS`) |
 | `npm run check` | Schemas, drift, package rules, MCP config and hooks, secrets, skills lint (`src/checks/`) |
-| `node tools/build/src/mcpb.ts` | Assembles `dist/mcpb/` (manifest, built `server/index.mjs`, `assets/icon.png`) and packs `dist/shapediver-<version>.mcpb` with the `mcpb` CLI; prints the install command when the CLI is missing; never signs (release step) |
+| `node tools/build/src/mcpb.ts` | Assembles `dist/mcpb/` (manifest, built `server/index.mjs`, `assets/icon.png`) and packs `dist/shapediver-<version>.mcpb` with the `mcpb` CLI; prints the install command when the CLI is missing; never signs (M1 releases are not certificate-signed; the release workflow adds SHA-256 sums and a build attestation, D11) |
 | `npm run release-check` | Fails while `tools/build/placeholder-assets.txt` lists files or the licence is missing |
 | `npm run validate:clients` | `claude plugin validate --strict` on the plugin and the marketplace; `agy` and `grok` validators when installed |
 | `npm run schemas:refresh` | Downloads the schemas in `src/schemas.ts` into `schemas/` with a `.meta.json` sidecar (URL, sha256, date) |

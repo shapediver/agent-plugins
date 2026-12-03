@@ -2,22 +2,27 @@ name: Release
 
 # Release workflow (M1 plan, WP9 and D14; external review X01, X06, X07, X08). Started by hand on
 # `main` after the release pull request from `development` is merged. Four jobs, each on a fresh
-# runner, so no job that runs repository code or dependencies holds a write token or the
-# signing key:
-#   build    read-only: checks, the bundled server and its notices, the unsigned .mcpb.
+# runner, so no job that runs repository code or dependencies holds a write token or an
+# OIDC token:
+#   build    read-only: checks, the bundled server and its notices, the .mcpb, SHA256SUMS.
 #   rebuild  read-only: rebuilds the server from the same commit and compares it byte for byte
-#            with the candidate, before anything is signed or published.
-#   sign     environment `release` (protected, needs approval): runs only the locked mcpb CLI
-#            (packaging/mcpb-cli), signs and verifies the .mcpb. No write token.
+#            with the candidate, before anything is attested or published.
+#   attest   environment `release` (protected, needs approval): runs no npm and no repository
+#            code; checks SHA256SUMS and creates a GitHub build provenance attestation for the
+#            server, its notices and the .mcpb.
 #   publish  environment `release`, `contents: write`: runs no npm and no repository code. It
 #            commits `plugins/shapediver/server/` onto `main` with GraphQL `createCommitOnBranch`
 #            (GitHub signs it), checks the signature and that exactly the two files changed,
-#            tags that commit `vX.Y.Z`, and creates the GitHub release with the signed .mcpb.
-# A retry after a partial publish recognises its own release commit and asset by content and
+#            tags that commit `vX.Y.Z`, and creates the GitHub release with the .mcpb and
+#            SHA256SUMS.
+# The .mcpb has no certificate signature in M1 (M1 plan, D11): `mcpb sign` 2.1.2 writes bundles
+# Claude Desktop rejects, and no Desktop version verifies a signature yet. Users check it with
+# SHA256SUMS or `gh attestation verify`. The signing job returns after M1 (docs/plan/m1-mcpb-signing.md).
+# A retry after a partial publish recognises its own release commit and assets by content and
 # continues; anything different fails instead of being overwritten.
-# Needs: the `release` environment with required reviewers and the secrets MCPB_SIGNING_CERT and
-# MCPB_SIGNING_KEY (PEM); branch protection on `main` that lets GitHub Actions add the one
-# release commit. Not run yet: the first run is a dry run on a fork (M1 plan, WP9).
+# Needs: the `release` environment with required reviewers; branch protection on `main` that lets
+# GitHub Actions add the one release commit. Not run yet: the first run is a dry run on a fork
+# (M1 plan, WP9).
 
 on:
   workflow_dispatch:
@@ -76,7 +81,7 @@ jobs:
           set -euo pipefail
           mkdir -p candidate
           cp plugins/shapediver/server/index.mjs plugins/shapediver/server/THIRD_PARTY_NOTICES.txt "dist/shapediver-$VERSION.mcpb" candidate/
-          (cd candidate && sha256sum index.mjs THIRD_PARTY_NOTICES.txt > SHA256SUMS)
+          (cd candidate && sha256sum index.mjs THIRD_PARTY_NOTICES.txt "shapediver-$VERSION.mcpb" > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-candidate
@@ -111,60 +116,38 @@ jobs:
           cmp candidate/index.mjs plugins/shapediver/server/index.mjs
           cmp candidate/THIRD_PARTY_NOTICES.txt plugins/shapediver/server/THIRD_PARTY_NOTICES.txt
 
-  sign:
-    name: Sign the .mcpb (protected, no write token)
+  attest:
+    name: Attest the build provenance (protected, no repository code)
     needs: [build, rebuild]
     runs-on: ubuntu-latest
     environment: release
     permissions:
       contents: read
+      id-token: write
+      attestations: write
     env:
       VERSION: ${{ needs.build.outputs.version }}
     steps:
-      # Only the locked CLI workspace is checked out: no repository code runs next to the key.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.build.outputs.head }}
-          persist-credentials: false
-          sparse-checkout: |
-            packaging/mcpb-cli
-            .nvmrc
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-      - run: npm ci --prefix packaging/mcpb-cli --ignore-scripts
+      # No checkout: nothing of the repository or its dependencies runs next to the OIDC token.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-candidate
           path: candidate
-      - name: Sign and verify
-        env:
-          MCPB_SIGNING_CERT: ${{ secrets.MCPB_SIGNING_CERT }}
-          MCPB_SIGNING_KEY: ${{ secrets.MCPB_SIGNING_KEY }}
+      - name: Check the sums
         run: |
           set -euo pipefail
           (cd candidate && sha256sum -c SHA256SUMS)
-          [ -n "$MCPB_SIGNING_CERT" ] && [ -n "$MCPB_SIGNING_KEY" ] || { echo "signing secrets missing"; exit 1; }
-          umask 077
-          keys=$(mktemp -d "$RUNNER_TEMP/sign.XXXXXX")
-          trap 'rm -rf "$keys"' EXIT
-          printf '%s\n' "$MCPB_SIGNING_CERT" > "$keys/cert.pem"
-          printf '%s\n' "$MCPB_SIGNING_KEY" > "$keys/key.pem"
-          mcpb=packaging/mcpb-cli/node_modules/.bin/mcpb
-          "$mcpb" sign "candidate/shapediver-$VERSION.mcpb" --cert "$keys/cert.pem" --key "$keys/key.pem"
-          "$mcpb" verify "candidate/shapediver-$VERSION.mcpb"
-          (cd candidate && sha256sum "shapediver-$VERSION.mcpb" >> SHA256SUMS)
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          [ -f "candidate/shapediver-$VERSION.mcpb" ] || { echo "shapediver-$VERSION.mcpb missing"; exit 1; }
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          name: release-signed
-          path: candidate/
-          if-no-files-found: error
-          retention-days: 30
+          subject-path: |
+            candidate/index.mjs
+            candidate/THIRD_PARTY_NOTICES.txt
+            candidate/shapediver-${{ needs.build.outputs.version }}.mcpb
 
   publish:
     name: Commit, tag and release (protected, no npm)
-    needs: [build, sign]
+    needs: [build, rebuild, attest]
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -178,7 +161,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-signed
+          name: release-candidate
           path: candidate
       - name: Release commit on main, signed by GitHub
         id: commit
@@ -225,17 +208,25 @@ jobs:
           check_commit "$commit"
           gh api "repos/$REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$commit" >/dev/null
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
-      - name: GitHub release with the signed .mcpb
+      - name: GitHub release with the .mcpb and SHA256SUMS
         run: |
           set -euo pipefail
-          asset="candidate/shapediver-$VERSION.mcpb"
+          (cd candidate && sha256sum -c SHA256SUMS)
+          assets=("candidate/shapediver-$VERSION.mcpb" candidate/SHA256SUMS)
           if gh release view "v$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+            # Retry after a partial publish: add what is missing, compare what is there.
             mkdir -p existing
-            gh release download "v$VERSION" --repo "$REPO" --pattern "shapediver-$VERSION.mcpb" --dir existing \
-              || { gh release upload "v$VERSION" "$asset" --repo "$REPO"; exit 0; }
-            cmp existing/"shapediver-$VERSION.mcpb" "$asset" || { echo "release v$VERSION has a different .mcpb"; exit 1; }
-            echo "release v$VERSION already has this .mcpb"
+            for asset in "${assets[@]}"; do
+              name=$(basename "$asset")
+              if gh release download "v$VERSION" --repo "$REPO" --pattern "$name" --dir existing 2>/dev/null; then
+                cmp "existing/$name" "$asset" || { echo "release v$VERSION has a different $name"; exit 1; }
+              else
+                gh release upload "v$VERSION" "$asset" --repo "$REPO"
+              fi
+            done
+            echo "release v$VERSION has this candidate's assets"
             exit 0
           fi
-          gh release create "v$VERSION" "$asset" --repo "$REPO" --verify-tag \
-            --title "v$VERSION" --notes "ShapeDiver plugin v$VERSION. Claude Desktop: download shapediver-$VERSION.mcpb and open it."
+          gh release create "v$VERSION" "${assets[@]}" --repo "$REPO" --verify-tag \
+            --title "v$VERSION" \
+            --notes "ShapeDiver plugin v$VERSION. Claude Desktop: download shapediver-$VERSION.mcpb and open it. The bundle has no certificate signature yet; check it against SHA256SUMS, or with \`gh attestation verify shapediver-$VERSION.mcpb --repo $REPO\`, which confirms it was built by this repository's release workflow."
