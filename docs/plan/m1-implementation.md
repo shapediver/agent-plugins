@@ -131,7 +131,7 @@ After C1 and C4. **Sonnet:** list the routing cases added or changed since v0.1.
 
 ### C6 · Claude Desktop install check (SS-10755)
 
-**Haiku:** `npm run build:server`, `npm run mcpb:pack`; give the owner the unsigned bundle, plus the self-signed test bundle from the C7 research session if it made one. **Owner, on macOS and on Windows:** the rows of the install matrix's "Claude Desktop" section: install dialog, only the secret masked, the server name shown (`shapediver-local`), no duplicate tools with the Claude plugin installed too, `whoami`, uninstall; and what Desktop shows for the unsigned and the self-signed bundle. Then `npm run secret-scan` over Desktop's logs (paths in the matrix). **Record** in the matrix and the Claude delta's open questions.
+**Haiku:** `npm run build:server`, then on a fresh checkout `npm ci --prefix packaging/mcpb-cli --ignore-scripts` (the mcpb CLI), then `npm run mcpb:pack`; done 2026-12-03 (`shapediver-0.1.1.mcpb`, SHA-256 `b86cbf97820a2b89efa51f0a0bd6a66464ea379d21bc8afe49e46c6a8cbdb61e`, and the self-signed `ext-selfsigned.mcpb` from the C7 research, both sent to the owner); give the owner the unsigned bundle, plus the self-signed test bundle from the C7 research session if it made one. **Owner, on macOS and on Windows:** the rows of the install matrix's "Claude Desktop" section: install dialog, only the secret masked, the server name shown (`shapediver-local`), no duplicate tools with the Claude plugin installed too, `whoami`, uninstall; and what Desktop shows for the unsigned and the self-signed bundle. Then `npm run secret-scan` over Desktop's logs (paths in the matrix). **Record** in the matrix and the Claude delta's open questions.
 
 ### C7 · `.mcpb` signing for Windows and macOS (SS-10756)
 
