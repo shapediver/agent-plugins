@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { runBatch } from "../src/claude-tasks.ts";
-import { applyTraceGrades, loadTaskCases, mergeOutcomes, tasksToMarkdown, scoreTasks, taskCases, type TaskOutcome } from "../src/tasks.ts";
+import { applyTraceGrades, assertionResults, loadTaskCases, mergeOutcomes, tasksToMarkdown, scoreTasks, taskCases, type TaskOutcome } from "../src/tasks.ts";
 import type { ToolMocks } from "../src/tool-mocks.ts";
 import {
   evaluateChecks,
@@ -361,7 +361,7 @@ test("the task runner grades shapediver-tools runs on their traces, records the 
       return found;
     };
     assert.equal(outcome(good).passed, 1);
-    assert.deepEqual(outcome(good).toolRuns, [{ calls: [{ tool: "list_models", input: { query: "chair" } }], skills: [], failures: [] }]);
+    assert.deepEqual(outcome(good).toolRuns, [{ calls: [{ tool: "list_models", input: { query: "chair" } }], skills: [], failures: [], final: "Here they are." }]);
     assert.equal(outcome(wrong).passed, 0);
     assert.match(outcome(wrong).failedAssertions?.[0]?.assertion ?? "", /^Passes the trace checks .*expected no call of export, found 1/);
     // No call reached a mock: failed and errored. A run without a trace fails too.
@@ -397,4 +397,44 @@ test("the task runner grades shapediver-tools runs on their traces, records the 
     }
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the judge's reason for each failed assertion is kept per run, merged across units, and printed", () => {
+  const taskCase = item(9, { assertions: ["Says one.", "Says two."] });
+  const verdict = (name: string, passed: boolean, extra: Record<string, unknown> = {}): Record<string, unknown> => ({ name, passed, weight: 1, explanation: passed ? "ok" : "not there", withOnly: false, ...extra });
+  const long = "x".repeat(900);
+  const report = {
+    cases: [
+      {
+        name: taskCase.id,
+        arms: {
+          with: [
+            { graders: [verdict("a01", true), verdict("a02", false, { explanation: "The answer never mentions two." })] },
+            { error: "timed out", graders: [] },
+            { graders: [verdict("a01", false, { explanation: long }), verdict("a02", false, { explanation: "No.", evidence: "the answer says: three" })] },
+          ],
+        },
+      },
+    ],
+  };
+  const results = assertionResults(report, taskCase, "with");
+  assert.equal(results.judged, 4);
+  assert.equal(results.passed, 1);
+  assert.deepEqual(results.failedAssertions.map((failed) => [failed.assertion, failed.failedRuns]), [["Says one.", 1], ["Says two.", 2]]);
+  // `run` counts the finished runs: the errored one has no graders and is not counted.
+  assert.deepEqual(results.failedAssertions[1]?.reasons, [
+    { run: 1, reason: "The answer never mentions two." },
+    { run: 2, reason: "No. | evidence: the answer says: three" },
+  ]);
+  assert.equal(results.failedAssertions[0]?.reasons?.[0]?.reason.length, 603);
+  assert.match(results.failedAssertions[0]?.reasons?.[0]?.reason ?? "", /\.\.\.$/);
+  // A verdict without an explanation adds no reason.
+  const bare = assertionResults({ cases: [{ name: taskCase.id, arms: { with: [{ graders: [{ name: "a01", passed: false }] }] } }] }, taskCase, "with");
+  assert.equal(bare.failedAssertions[0]?.reasons, undefined);
+  // Units of one case merge: the later unit's runs come after the earlier ones.
+  const unit = (reasons: { run: number; reason: string }[]): TaskOutcome => ({ id: taskCase.id, skill: taskCase.skill, requested: 1, trials: 1, passed: 0, failedAssertions: [{ assertion: "Says two.", failedRuns: 1, reasons }] });
+  const merged = mergeOutcomes([unit([{ run: 1, reason: "first" }]), unit([{ run: 1, reason: "second" }])]);
+  assert.deepEqual(merged[0]?.failedAssertions?.[0], { assertion: "Says two.", failedRuns: 2, reasons: [{ run: 1, reason: "first" }, { run: 2, reason: "second" }] });
+  const markdown = tasksToMarkdown(scoreTasks(merged, { client: "claude", date: "2026-12-03" }));
+  assert.match(markdown, /- \(2\/2\) Says two\.\n    - run 1: first\n    - run 2: second/);
 });

@@ -8,7 +8,7 @@ import { runBatch } from "../src/claude-tasks.ts";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { isLive, loadTaskCases, setupOf, taskCases, writeTaskCases } from "../src/tasks.ts";
 import { notConnected } from "../../../servers/shapediver-mcp/src/results.ts";
-import { buildToolMocks, bundledServer, listServerTools, MOCK_SERVER, notConnectedAnswer, TOOLS_FILE, writeToolMocks } from "../src/tool-mocks.ts";
+import { buildToolMocks, bundledServer, connectedFallbacks, listServerTools, MOCK_SERVER, notConnectedAnswer, TOOLS_FILE, writeToolMocks } from "../src/tool-mocks.ts";
 
 const HAS_BUNDLE = existsSync(bundledServer());
 const NO_BUNDLE = HAS_BUNDLE ? false : "run npm run build:server first";
@@ -194,8 +194,11 @@ test("a shapediver-tools case lists per-tool answers, runs offline, and writes t
   try {
     writeTaskCases(dir, [taskCase], { runs: 1 });
     const folder = join(dir, taskCase.id, "mocks", MOCK_SERVER);
-    assert.deepEqual(readdirSync(folder), ["list_models.md"]);
+    // The case's own answer, and for every other tool the connected fallback (an unknown model, an empty list).
+    assert.deepEqual(readdirSync(folder).sort(), [...new Set([...connectedFallbacks().keys(), "list_models"])].sort().map((tool) => `${tool}.md`));
     assert.deepEqual(JSON.parse(readFileSync(join(folder, "list_models.md"), "utf8")), MOCK_CASE.mocks.list_models);
+    const unknown = JSON.parse(readFileSync(join(folder, "get_model.md"), "utf8")) as { error: { kind: string; status: number } };
+    assert.deepEqual([unknown.error.kind, unknown.error.status], ["api", 404]);
     // A case without mocks writes none of its own: the eval-wide answers apply.
     const [plain] = taskCases("shapediver-models", { evals: [{ ...MOCK_CASE, mocks: undefined }] });
     writeTaskCases(dir, [{ ...plain!, id: "plain" }], { runs: 1 });
@@ -234,4 +237,67 @@ test("the 14 act-skill cases run with tool mocks, none holds pasted tool answers
     }
     if (!NOT_CONNECTED_CASES.includes(item.id)) assert.equal((JSON.parse(mocks.whoami ?? "{}") as { connected?: boolean }).connected, true, `${item.id}: whoami`);
   }
+});
+
+test("the connected fallbacks are the server's own not-found error and empty results, never \"not connected\"", () => {
+  const fallbacks = connectedFallbacks();
+  const notFound = fallbacks.get("get_model") ?? "";
+  const parsed = JSON.parse(notFound) as { error: { kind: string; status: number; message: string; hint: string } };
+  assert.equal(parsed.error.kind, "api");
+  assert.equal(parsed.error.status, 404);
+  assert.match(parsed.error.hint, /^Not found: check the id or slug/);
+  for (const tool of ["get_model_interface", "compute", "export", "list_saved_states", "get_embed_links", "get_computation_stats", "export_computation_log", "get_session_analytics"]) assert.equal(fallbacks.get(tool), notFound, tool);
+  assert.deepEqual(JSON.parse(fallbacks.get("list_models") ?? ""), { models: [], next_offset: null });
+  assert.deepEqual(JSON.parse(fallbacks.get("list_notifications") ?? ""), { notifications: { items: [], total: 0, truncated: false }, complete: true });
+  assert.equal((JSON.parse(fallbacks.get("get_credit_usage") ?? "") as { total_credits: number }).total_credits, 0);
+  assert.equal(fallbacks.has("whoami"), false);
+  for (const [tool, answer] of fallbacks) assert.doesNotMatch(answer, /not connected|credentials_absent|"connected":false/i, tool);
+});
+
+test("a connected case answers every server tool as a connected account would; a not-connected case keeps the eval-wide answer", { skip: NO_BUNDLE }, async () => {
+  const known = (await listServerTools()).tools.map((tool) => tool.name);
+  assert.deepEqual(known.filter((tool) => tool !== "whoami" && !connectedFallbacks().has(tool)), [], "a new server tool needs a connected fallback in tool-mocks.ts");
+  const cases = loadTaskCases(REPO_ROOT).filter((item) => ACT_SKILLS.includes(item.skill));
+  const dir = tempDir();
+  try {
+    writeTaskCases(dir, cases, { runs: 1 });
+    for (const item of cases) {
+      const folder = join(dir, item.id, "mocks", MOCK_SERVER);
+      if (NOT_CONNECTED_CASES.includes(item.id)) {
+        assert.equal(existsSync(folder), false, `${item.id}: no mocks of its own`);
+        continue;
+      }
+      const files = readdirSync(folder).sort();
+      assert.deepEqual(files, known.map((tool) => `${tool}.md`).sort(), `${item.id}: every tool answers`);
+      for (const file of files) assert.doesNotMatch(readFileSync(join(folder, file), "utf8"), /"connected":false|credentials_absent/, `${item.id}: ${file} says not connected next to a whoami that says connected`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a connected case gives every model one id, one title and one guid, the same across the cases", () => {
+  const seen = new Map<string, { id?: unknown; title?: unknown; guid?: unknown; case: string }>();
+  const visit = (value: unknown, where: string): void => {
+    if (Array.isArray(value)) return value.forEach((item) => visit(item, where));
+    if (typeof value !== "object" || value === null) return;
+    const object = value as Record<string, unknown>;
+    if (typeof object.slug === "string" && typeof object.id === "string") {
+      const first = seen.get(object.slug);
+      if (first === undefined) seen.set(object.slug, { id: object.id, title: object.title, guid: object.guid, case: where });
+      else {
+        assert.equal(object.id, first.id, `${object.slug}: id differs between ${where} and ${first.case}`);
+        if (object.title !== undefined && first.title !== undefined) assert.equal(object.title, first.title, `${object.slug}: title differs between ${where} and ${first.case}`);
+        if (object.guid !== undefined && first.guid !== undefined) assert.equal(object.guid, first.guid, `${object.slug}: guid differs between ${where} and ${first.case}`);
+        if (first.title === undefined && object.title !== undefined) first.title = object.title;
+        if (first.guid === undefined && object.guid !== undefined) first.guid = object.guid;
+      }
+    }
+    for (const item of Object.values(object)) visit(item, where);
+  };
+  for (const item of loadTaskCases(REPO_ROOT).filter((taskCase) => ACT_SKILLS.includes(taskCase.skill))) {
+    for (const answer of Object.values(item.mocks ?? {})) visit(JSON.parse(answer), item.id);
+  }
+  // The models of the cases are all there: a slug that two cases use is one model.
+  for (const slug of ["chair-v2", "shelf-pro", "kitchen-island", "terrace-planner", "sofa-config", "lamp-studio", "bench-builder", "stand-main", "stand-parts"]) assert.ok(seen.has(slug), slug);
 });

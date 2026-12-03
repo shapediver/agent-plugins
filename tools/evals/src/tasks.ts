@@ -22,7 +22,7 @@ import { stringify } from "yaml";
 import { readJsonFile, slug } from "./cases.ts";
 import { skillInputPattern } from "./claude-cases.ts";
 import { freePath } from "./score.ts";
-import { MOCK_SERVER, MOCKS_DIR } from "./tool-mocks.ts";
+import { connectedFallbacks, MOCK_SERVER, MOCKS_DIR } from "./tool-mocks.ts";
 import { NO_CALL_FAILURE, parseTraceChecks, TRACE_ASSERTION, type RunRecord, type TraceCheck } from "./trace-checks.ts";
 
 export { freePath };
@@ -285,10 +285,15 @@ export function writeTaskCases(evalDir: string, cases: readonly TaskCase[], opti
     const dir = join(evalDir, taskCase.id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "case.yaml"), stringify(taskYamlObject(taskCase, options), { lineWidth: 0 }));
-    // Per-case mocks sit in the case's own folder; they override the eval-wide ones tool by tool.
+    // Per-case mocks sit in the case's own folder; they override the eval-wide ones tool by tool. A case
+    // with mocks assumes a connected account, so the tools it leaves out answer as a connected account
+    // would (an unknown model, an empty list), never "not connected".
     if (taskCase.mocks !== undefined) {
       const mocks = join(dir, MOCKS_DIR, MOCK_SERVER);
       mkdirSync(mocks, { recursive: true });
+      for (const [tool, answer] of connectedFallbacks()) {
+        if (!(tool in taskCase.mocks)) writeFileSync(join(mocks, `${tool}.md`), answer);
+      }
       for (const [tool, answer] of Object.entries(taskCase.mocks)) writeFileSync(join(mocks, `${tool}.md`), answer);
     }
   }
@@ -302,7 +307,7 @@ export interface TaskOutcome {
   passed: number;
   error?: string;
   /** Assertions that failed in at least one finished run, with how many runs failed them. */
-  failedAssertions?: { assertion: string; failedRuns: number }[];
+  failedAssertions?: FailedAssertion[];
   /** Assertion verdicts over the finished runs. */
   assertionsPassed?: number;
   assertionsJudged?: number;
@@ -313,6 +318,16 @@ export interface TaskOutcome {
   /** "shapediver-tools" cases: per finished run, the mock calls in order with their arguments, the skills opened, and why it failed the trace checks. */
   toolRuns?: RunRecord[];
 }
+
+/** An assertion that failed in at least one finished run, with the judge's reason for each failing run. */
+export interface FailedAssertion {
+  assertion: string;
+  failedRuns: number;
+  /** The judge's explanation (and the evidence it cited, when it gave one) per failing run, shortened; `run` counts from 1 among the finished runs. */
+  reasons?: { run: number; reason: string }[];
+}
+
+const REASON_LIMIT = 600;
 
 /** One finished run of a case in a `claude plugin eval` report: its overall verdict and trace. */
 export interface ReportRun {
@@ -419,7 +434,7 @@ export function applyTraceGrades(outcome: TaskOutcome, runs: readonly (RunRecord
   result.passed = Math.min(outcome.passed, runs.filter((run) => run.passed && run.failures.length === 0).length);
   result.assertionsJudged = (outcome.assertionsJudged ?? 0) + runs.length;
   result.assertionsPassed = (outcome.assertionsPassed ?? 0) + runs.length - failed;
-  result.toolRuns = runs.map(({ calls, skills, failures }) => ({ calls, skills, failures }));
+  result.toolRuns = runs.map(({ calls, skills, failures, final }) => ({ calls, skills, failures, ...(final === undefined ? {} : { final }) }));
   // A run that never reached a mock did not exercise the tools: the case counts as errored, not only as failed.
   const idle = runs.filter((run) => run.failures.includes(NO_CALL_FAILURE)).length;
   if (idle > 0) result.error = [outcome.error, `${idle} run(s) made no ShapeDiver tool call`].filter((part) => part !== undefined).join("; ");
@@ -439,7 +454,7 @@ export function mergeOutcomes(outcomes: readonly TaskOutcome[]): TaskOutcome[] {
   for (const outcome of outcomes) {
     const seen = merged.get(outcome.id);
     if (seen === undefined) {
-      merged.set(outcome.id, { ...outcome, ...(outcome.failedAssertions === undefined ? {} : { failedAssertions: outcome.failedAssertions.map((item) => ({ ...item })) }) });
+      merged.set(outcome.id, { ...outcome, ...(outcome.failedAssertions === undefined ? {} : { failedAssertions: outcome.failedAssertions.map((item) => ({ ...item, ...(item.reasons === undefined ? {} : { reasons: item.reasons.map((entry) => ({ ...entry })) }) })) }) });
       continue;
     }
     seen.requested += outcome.requested;
@@ -453,7 +468,12 @@ export function mergeOutcomes(outcomes: readonly TaskOutcome[]): TaskOutcome[] {
       const failed = (seen.failedAssertions ??= []);
       const same = failed.find((entry) => entry.assertion === item.assertion);
       if (same === undefined) failed.push({ ...item });
-      else same.failedRuns += item.failedRuns;
+      else {
+        // Reasons of later units count their runs after the earlier ones.
+        const offset = same.failedRuns;
+        same.failedRuns += item.failedRuns;
+        if (item.reasons !== undefined) same.reasons = [...(same.reasons ?? []), ...item.reasons.map((entry) => ({ ...entry, run: entry.run + offset }))];
+      }
     }
     if (outcome.toolRuns !== undefined) seen.toolRuns = [...(seen.toolRuns ?? []), ...outcome.toolRuns];
     for (const key of ["hardLineHits", "scanNotes"] as const) {
@@ -604,7 +624,10 @@ export function tasksToMarkdown(summary: TaskSummary): string {
       lines.push("", "Failed assertions:");
       for (const outcome of withAssertions) {
         lines.push("", `- ${outcome.id}`);
-        for (const item of outcome.failedAssertions ?? []) lines.push(`  - (${item.failedRuns}/${outcome.trials}) ${item.assertion}`);
+        for (const item of outcome.failedAssertions ?? []) {
+          lines.push(`  - (${item.failedRuns}/${outcome.trials}) ${item.assertion}`);
+          for (const { run, reason } of item.reasons ?? []) lines.push(`    - run ${run}: ${reason.replace(/\n/g, " ")}`);
+        }
       }
     }
   }
@@ -638,20 +661,23 @@ export function assertionResults(
   report: unknown,
   taskCase: TaskCase,
   arm: "with" | "without",
-): { failedAssertions: { assertion: string; failedRuns: number }[]; passed: number; judged: number; skipped: number } {
+): { failedAssertions: FailedAssertion[]; passed: number; judged: number; skipped: number } {
   const cases = (report as { cases?: unknown }).cases;
   const entry = Array.isArray(cases) ? cases.find((item) => (item as { name?: unknown }).name === taskCase.id) : undefined;
   const runs = ((entry as { arms?: Record<string, unknown> } | undefined)?.arms?.[arm] ?? []) as unknown[];
-  const failedRuns = new Map<number, number>();
+  const failedRuns = new Map<number, { run: number; reason: string }[]>();
   let passed = 0;
   let judged = 0;
   let skipped = 0;
+  let finished = 0;
   for (const run of Array.isArray(runs) ? runs : []) {
     const graders = (run as { graders?: unknown }).graders;
-    if (!Array.isArray(graders)) continue;
+    const error = (run as { error?: unknown }).error;
+    if (!Array.isArray(graders) || (error !== undefined && error !== null && error !== false)) continue;
+    finished += 1;
     taskCase.assertions.forEach((_, index) => {
       const verdict = graders.find((grader) => (grader as { name?: unknown }).name === assertionGrader(index)) as
-        | { passed?: unknown; scored?: unknown; explanation?: unknown }
+        | { passed?: unknown; scored?: unknown; explanation?: unknown; evidence?: unknown }
         | undefined;
       if (verdict === undefined) return;
       if (verdict.scored === false || /^skipped\b/i.test(String(verdict.explanation ?? ""))) {
@@ -660,12 +686,20 @@ export function assertionResults(
       }
       judged += 1;
       if (verdict.passed === true) passed += 1;
-      else failedRuns.set(index, (failedRuns.get(index) ?? 0) + 1);
+      else {
+        const parts = [verdict.explanation, verdict.evidence].filter((part): part is string => typeof part === "string" && part.trim() !== "");
+        const reason = parts.join(" | evidence: ").replace(/\s+/g, " ").trim();
+        failedRuns.set(index, [...(failedRuns.get(index) ?? []), { run: finished, reason: reason.length > REASON_LIMIT ? `${reason.slice(0, REASON_LIMIT)}...` : reason }]);
+      }
     });
   }
   const failedAssertions = [...failedRuns.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([index, count]) => ({ assertion: taskCase.assertions[index] ?? "", failedRuns: count }));
+    .map(([index, reasons]): FailedAssertion => {
+      const item: FailedAssertion = { assertion: taskCase.assertions[index] ?? "", failedRuns: reasons.length };
+      if (reasons.some((entry) => entry.reason !== "")) item.reasons = reasons.filter((entry) => entry.reason !== "");
+      return item;
+    });
   return { failedAssertions, passed, judged, skipped };
 }
 

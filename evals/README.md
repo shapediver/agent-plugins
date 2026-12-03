@@ -80,7 +80,7 @@ The cases of `shapediver-models` and `shapediver-model-insights` run offline aga
 bundled server's own `tools/list` answer and, for every tool, the server's "not connected" answer
 into the temporary eval folder. A case that assumes a connected account lists `mocks` of its own:
 an object from tool name to the JSON answer (invented ids and names, nothing from a real account);
-they override the eval-wide answer for that tool in that case only. Fields of such a case, besides
+they override the eval-wide answer for that tool in that case only. A case with `mocks` assumes a connected account, so every tool it does not mock answers as a connected account would, from the server's own shapes (`connectedFallbacks` in `tools/evals/src/tool-mocks.ts`): its 404 error for an unknown model, an empty list for `list_models` and `list_notifications`, zero credits for `get_credit_usage`; never "not connected", which would contradict `whoami`. Mock each tool the right behaviour or a plausible detour may call, with the same ids and names across the case (an answer does not depend on the arguments, so a tool that takes several models answers for the case's main model). Fields of such a case, besides
 the usual ones:
 
 - `setup: "shapediver-tools"`: needed for the three fields below.
@@ -106,7 +106,7 @@ the usual ones:
 
 For every such case the runner keeps each run's trace (`--keep-temp`), reads it and removes it, and
 adds three things. **Record:** the results file lists per run the mock calls in order with their
-arguments (a value that looks like a key is replaced), the skills opened and the failures. **Two
+arguments (a value that looks like a key is replaced), the skills opened, the failures and the final answer; each failed assertion carries the judge's reason per failing run (the Markdown summary prints them too). **Two
 rules for every case:** no key, secret or token in any tool argument, and at least one call must
 have reached a mock (the report's `mocks.calls.total` or the trace); a run without one fails and its
 case counts as errored, unless the case has `allow_no_tool_call`. **Declared checks:** a failed

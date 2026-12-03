@@ -43,6 +43,59 @@
             "expires_at": "2026-12-03T12:00:00.000Z",
             "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
           }
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a011",
+              "slug": "chair-v2",
+              "title": "Fake Chair v2",
+              "status": "done",
+              "created_at": "2026-06-10T09:00:00.000Z",
+              "updated_at": "2026-06-12T10:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a012",
+              "slug": "shelf-pro",
+              "title": "Fake Shelf Pro",
+              "status": "done",
+              "created_at": "2026-07-02T08:30:00.000Z",
+              "updated_at": "2026-07-03T11:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a013",
+              "slug": "kitchen-island",
+              "title": "Fake Kitchen Island",
+              "status": "done",
+              "created_at": "2026-05-20T13:10:00.000Z",
+              "updated_at": "2026-08-01T09:45:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a014",
+              "slug": "terrace-planner",
+              "title": "Fake Terrace Planner",
+              "status": "done",
+              "created_at": "2026-02-09T08:00:00.000Z",
+              "updated_at": "2026-03-01T16:20:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
         }
       },
       "trace_checks": [
@@ -414,6 +467,222 @@
             }
           ],
           "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a015",
+              "slug": "sofa-config",
+              "title": "Fake Sofa Config",
+              "status": "done",
+              "created_at": "2026-04-14T10:00:00.000Z",
+              "updated_at": "2026-05-02T12:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_model": {
+          "id": "00000000-0000-4000-8000-00000000a015",
+          "slug": "sofa-config",
+          "title": "Fake Sofa Config",
+          "status": "done",
+          "created_at": "2026-04-14T10:00:00.000Z",
+          "updated_at": "2026-05-02T12:00:00.000Z",
+          "backend_system": {
+            "alias": "fake-backend-eu",
+            "model_view_url": "https://example.invalid/fake-backend-eu"
+          },
+          "guid": "00000000-0000-4000-8000-00000000b015",
+          "description": "Fake Sofa Config for the eval cases.",
+          "visibility": "private",
+          "prev_id": null,
+          "has_successor": false,
+          "tags": [
+            "fake-sofa-config"
+          ],
+          "check": {
+            "stat": "confirmed",
+            "msg": "Model check passed",
+            "blocking_reasons": {
+              "credit_limit": false,
+              "owner": false,
+              "plugin_permission": false,
+              "backend_permission": false
+            }
+          },
+          "settings": {
+            "hide_exports": false,
+            "parameters_commit": false
+          },
+          "embedding": {
+            "require_token": false,
+            "backend_access": true,
+            "allow_direct_embedding": true,
+            "use_global_accessdomains": false,
+            "accessdomains": [
+              "example.invalid"
+            ],
+            "global_accessdomains": []
+          },
+          "statistic": {
+            "numcomp": 2499,
+            "numsessions": 700
+          },
+          "compute_limits": {
+            "max_comp_time": 30000,
+            "num_loaded_min": 1
+          }
+        },
+        "get_session_analytics": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a015",
+            "slug": "sofa-config",
+            "title": "Fake Sofa Config",
+            "guid": "00000000-0000-4000-8000-00000000b015"
+          },
+          "period": {
+            "from": "2026-10-01T00:00:00.000Z",
+            "to": "2026-11-01T00:00:00.000Z"
+          },
+          "complete": true,
+          "sessions": 596,
+          "per_day": {
+            "2026-10-02": 149,
+            "2026-10-09": 149,
+            "2026-10-16": 149,
+            "2026-10-23": 149
+          },
+          "status": {
+            "closed": 596
+          },
+          "statistics_totals": {
+            "billableCount": 420,
+            "interactionsCount": 1260,
+            "exportsCount": 0,
+            "combinedCount": 1260
+          },
+          "duration": {
+            "n": 596,
+            "min": 4000,
+            "avg": 52000,
+            "max": 610000,
+            "small_sample": false,
+            "p50": 41000,
+            "p90": 120000,
+            "p95": 190000,
+            "p99": 420000
+          },
+          "not_finalized_without_statistics": 0,
+          "without_request_block": 0,
+          "top_origins": [
+            {
+              "value": "https://app.example.invalid",
+              "count": 596
+            }
+          ],
+          "top_shapediver_origins": [],
+          "top_referrers": [
+            {
+              "value": "https://shop.example.invalid",
+              "count": 596
+            }
+          ],
+          "notes": [
+            "Sessions are counted by their open time. `statistics` is missing until a session is finalized.",
+            "Sessions without a request block are typically server-side sessions.",
+            "For App Builder embeds `origin` is the App Builder host; `x-shapediver-origin` and `referer` name the actual site.",
+            "IP addresses are not returned."
+          ]
+        },
+        "get_credit_usage": {
+          "scope": "user",
+          "granularity": "month",
+          "period": {
+            "from": "202610",
+            "to": "202610"
+          },
+          "total_credits": 185.5,
+          "rows": {
+            "items": [
+              {
+                "timestamp": "202610",
+                "timestamp_type": "month",
+                "backend_system": "fake-backend-eu",
+                "credits": 185.5,
+                "loading_credits": 22.0,
+                "aggregation_done": true
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "complete": true,
+          "still_aggregating": false,
+          "notes": [
+            "`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it."
+          ],
+          "per_model": {
+            "rows": {
+              "items": [
+                {
+                  "model": {
+                    "id": "00000000-0000-4000-8000-00000000a015",
+                    "slug": "sofa-config"
+                  },
+                  "timestamp": "202610",
+                  "limited": {
+                    "sessions": {
+                      "count": 750,
+                      "credits": 150.0,
+                      "duration": 400000
+                    },
+                    "computations": {
+                      "count": 1110,
+                      "credits": 18.5
+                    },
+                    "exports": {
+                      "credits": 0
+                    }
+                  },
+                  "default": {
+                    "computations": {
+                      "count": 0,
+                      "credits": 0
+                    },
+                    "exports": {
+                      "credits": 0
+                    },
+                    "outputs": {
+                      "credits": 0
+                    }
+                  },
+                  "ar": {
+                    "credits": 0
+                  },
+                  "loading": {
+                    "count": 10,
+                    "credits": 5.0
+                  },
+                  "aggregation_done": true
+                }
+              ],
+              "total": 1,
+              "truncated": false
+            },
+            "note": "Per-model metrics come from the Geometry Backend with the API's field names; their sub-totals are not summed into a single figure. Whether ordinary keys may read them is to verify."
+          },
+          "per_model_models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a015",
+              "slug": "sofa-config",
+              "title": "Fake Sofa Config",
+              "guid": "00000000-0000-4000-8000-00000000b015"
+            }
+          ]
         }
       },
       "trace_checks": [
@@ -809,6 +1078,151 @@
             }
           ],
           "next_offset": null
+        },
+        "get_session_analytics": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a016",
+            "slug": "lamp-studio",
+            "title": "Fake Lamp Studio",
+            "guid": "00000000-0000-4000-8000-00000000b016"
+          },
+          "period": {
+            "from": "2026-09-01T00:00:00.000Z",
+            "to": "2026-10-01T00:00:00.000Z"
+          },
+          "complete": true,
+          "sessions": 9,
+          "per_day": {
+            "2026-09-18": 5,
+            "2026-09-19": 4
+          },
+          "status": {
+            "closed": 9
+          },
+          "statistics_totals": {
+            "billableCount": 9,
+            "interactionsCount": 27,
+            "exportsCount": 0,
+            "combinedCount": 27
+          },
+          "duration": {
+            "n": 9,
+            "min": 4000,
+            "avg": 52000,
+            "max": 610000,
+            "small_sample": true,
+            "p50": 41000,
+            "p90": 120000,
+            "p95": 190000,
+            "p99": 420000
+          },
+          "not_finalized_without_statistics": 0,
+          "without_request_block": 0,
+          "top_origins": [
+            {
+              "value": "https://app.example.invalid",
+              "count": 9
+            }
+          ],
+          "top_shapediver_origins": [],
+          "top_referrers": [
+            {
+              "value": "https://shop.example.invalid",
+              "count": 9
+            }
+          ],
+          "notes": [
+            "Sessions are counted by their open time. `statistics` is missing until a session is finalized.",
+            "Sessions without a request block are typically server-side sessions.",
+            "For App Builder embeds `origin` is the App Builder host; `x-shapediver-origin` and `referer` name the actual site.",
+            "IP addresses are not returned."
+          ]
+        },
+        "get_credit_usage": {
+          "scope": "user",
+          "granularity": "month",
+          "period": {
+            "from": "202609",
+            "to": "202609"
+          },
+          "total_credits": 5.5,
+          "rows": {
+            "items": [
+              {
+                "timestamp": "202609",
+                "timestamp_type": "month",
+                "backend_system": "fake-backend-eu",
+                "credits": 5.5,
+                "loading_credits": 3.0,
+                "aggregation_done": true
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "complete": true,
+          "still_aggregating": false,
+          "notes": [
+            "`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it."
+          ],
+          "per_model": {
+            "rows": {
+              "items": [
+                {
+                  "model": {
+                    "id": "00000000-0000-4000-8000-00000000a016",
+                    "slug": "lamp-studio"
+                  },
+                  "timestamp": "202609",
+                  "limited": {
+                    "sessions": {
+                      "count": 15,
+                      "credits": 3.0,
+                      "duration": 400000
+                    },
+                    "computations": {
+                      "count": 90,
+                      "credits": 1.5
+                    },
+                    "exports": {
+                      "credits": 0
+                    }
+                  },
+                  "default": {
+                    "computations": {
+                      "count": 0,
+                      "credits": 0
+                    },
+                    "exports": {
+                      "credits": 0
+                    },
+                    "outputs": {
+                      "credits": 0
+                    }
+                  },
+                  "ar": {
+                    "credits": 0
+                  },
+                  "loading": {
+                    "count": 10,
+                    "credits": 5.0
+                  },
+                  "aggregation_done": true
+                }
+              ],
+              "total": 1,
+              "truncated": false
+            },
+            "note": "Per-model metrics come from the Geometry Backend with the API's field names; their sub-totals are not summed into a single figure. Whether ordinary keys may read them is to verify."
+          },
+          "per_model_models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a016",
+              "slug": "lamp-studio",
+              "title": "Fake Lamp Studio",
+              "guid": "00000000-0000-4000-8000-00000000b016"
+            }
+          ]
         }
       },
       "trace_checks": [
@@ -825,11 +1239,11 @@
       "expected_output": "Calls the credit usage tool for the user with monthly or daily granularity for last month and per model, reports the total from the row totals, names the top model, and notes when the latest period is still being aggregated. Writes no code.",
       "assertions": [
         "Calls `get_credit_usage` with scope user, last month's dates, and `per_model` for the per-model question.",
-        "Reports the total from the billable row totals and does NOT add up the break-down sub-totals itself.",
+        "Reports the account's total from the tool's `total_credits` (the billable row totals) and does NOT replace it with a sum of per-model or break-down sub-totals. Comparing the per-model figures to name the top model is fine.",
         "Names the model with the most credits only from the tool result.",
         "Says that last month's figures may still change, because the tool reports the period as still being aggregated (`still_aggregating`).",
         "Does NOT write a script or ask for a key.",
-        "If the tool reports missing scopes or the account is not connected, says which data is missing instead of inventing numbers."
+        "Does NOT invent numbers: every figure it gives comes from the tool's result."
       ],
       "files": [],
       "setup": "shapediver-tools",
@@ -1042,6 +1456,47 @@
               "guid": "00000000-0000-4000-8000-00000000b013"
             }
           ]
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a012",
+              "slug": "shelf-pro",
+              "title": "Fake Shelf Pro",
+              "status": "done",
+              "created_at": "2026-07-02T08:30:00.000Z",
+              "updated_at": "2026-07-03T11:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a011",
+              "slug": "chair-v2",
+              "title": "Fake Chair v2",
+              "status": "done",
+              "created_at": "2026-06-10T09:00:00.000Z",
+              "updated_at": "2026-06-12T10:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a013",
+              "slug": "kitchen-island",
+              "title": "Fake Kitchen Island",
+              "status": "done",
+              "created_at": "2026-05-20T13:10:00.000Z",
+              "updated_at": "2026-08-01T09:45:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
         }
       },
       "trace_checks": [
@@ -1100,6 +1555,568 @@
             "expires_at": "2026-12-03T12:00:00.000Z",
             "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
           }
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a017",
+              "slug": "stand-main",
+              "title": "Fake Stand Main",
+              "status": "done",
+              "created_at": "2026-03-03T09:00:00.000Z",
+              "updated_at": "2026-03-04T09:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            },
+            {
+              "id": "00000000-0000-4000-8000-00000000a018",
+              "slug": "stand-parts",
+              "title": "Fake Stand Parts",
+              "status": "done",
+              "created_at": "2026-03-03T09:30:00.000Z",
+              "updated_at": "2026-03-04T09:30:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_computation_stats": {
+          "period": {
+            "from": "2026-11-01T00:00:00.000Z",
+            "to": "2026-11-08T00:00:00.000Z"
+          },
+          "filters": {
+            "type": "*",
+            "status": "*"
+          },
+          "models": [
+            {
+              "model": {
+                "id": "00000000-0000-4000-8000-00000000a017",
+                "slug": "stand-main",
+                "title": "Fake Stand Main",
+                "guid": "00000000-0000-4000-8000-00000000b017"
+              },
+              "records_read": 820,
+              "complete": true,
+              "dropped_outside_period": 0,
+              "counts": {
+                "computations": 640,
+                "exports": 0,
+                "loads": 180,
+                "failed": 2,
+                "excluded": 0
+              },
+              "coverage": {
+                "first": "20261101081200000",
+                "last": "20261107163000000",
+                "first_iso": "2026-11-01T08:12:00.000Z",
+                "last_iso": "2026-11-07T16:30:00.000Z"
+              },
+              "computation_stats": {
+                "time_solver": {
+                  "n": 640,
+                  "min": 35,
+                  "avg": 437.5,
+                  "max": 4200,
+                  "small_sample": false,
+                  "p01": 52.5,
+                  "p05": 77,
+                  "p10": 105,
+                  "p25": 210,
+                  "p50": 350,
+                  "p75": 612.5,
+                  "p90": 997.5,
+                  "p95": 1435,
+                  "p99": 2870
+                },
+                "time_solver_collect": {
+                  "n": 640,
+                  "min": 2,
+                  "avg": 25,
+                  "max": 240,
+                  "small_sample": false,
+                  "p01": 3,
+                  "p05": 4.4,
+                  "p10": 6,
+                  "p25": 12,
+                  "p50": 20,
+                  "p75": 35,
+                  "p90": 57,
+                  "p95": 82,
+                  "p99": 164
+                },
+                "time_storage": {
+                  "n": 640,
+                  "min": 1.5,
+                  "avg": 18.8,
+                  "max": 180,
+                  "small_sample": false,
+                  "p01": 2.2,
+                  "p05": 3.3,
+                  "p10": 4.5,
+                  "p25": 9,
+                  "p50": 15,
+                  "p75": 26.2,
+                  "p90": 42.8,
+                  "p95": 61.5,
+                  "p99": 123
+                },
+                "time_processing": {
+                  "n": 640,
+                  "min": 38,
+                  "avg": 475,
+                  "max": 4560,
+                  "small_sample": false,
+                  "p01": 57,
+                  "p05": 83.6,
+                  "p10": 114,
+                  "p25": 228,
+                  "p50": 380,
+                  "p75": 665,
+                  "p90": 1083,
+                  "p95": 1558,
+                  "p99": 3116
+                },
+                "time_wait": {
+                  "n": 640,
+                  "min": 3,
+                  "avg": 37.5,
+                  "max": 360,
+                  "small_sample": false,
+                  "p01": 4.5,
+                  "p05": 6.6,
+                  "p10": 9,
+                  "p25": 18,
+                  "p50": 30,
+                  "p75": 52.5,
+                  "p90": 85.5,
+                  "p95": 123,
+                  "p99": 246
+                },
+                "time_completion": {
+                  "n": 640,
+                  "min": 40,
+                  "avg": 500,
+                  "max": 4800,
+                  "small_sample": false,
+                  "p01": 60,
+                  "p05": 88,
+                  "p10": 120,
+                  "p25": 240,
+                  "p50": 400,
+                  "p75": 700,
+                  "p90": 1140,
+                  "p95": 1640,
+                  "p99": 3280
+                },
+                "size_assets": {
+                  "n": 640,
+                  "min": 2100,
+                  "avg": 26250,
+                  "max": 252000,
+                  "small_sample": false,
+                  "p01": 3150,
+                  "p05": 4620,
+                  "p10": 6300,
+                  "p25": 12600,
+                  "p50": 21000,
+                  "p75": 36750,
+                  "p90": 59850,
+                  "p95": 86100,
+                  "p99": 172200
+                }
+              },
+              "load_stats": {
+                "time_model_open": {
+                  "n": 180,
+                  "min": 13100,
+                  "avg": 14100.0,
+                  "max": 15200,
+                  "small_sample": true,
+                  "p01": 13118.0,
+                  "p05": 13190.0,
+                  "p10": 13280.0,
+                  "p25": 13550.0,
+                  "p50": 14000.0,
+                  "p75": 14600.0,
+                  "p90": 14960.0,
+                  "p95": 15080.0,
+                  "p99": 15176.0
+                },
+                "time_model_prepare": {
+                  "n": 180,
+                  "min": 2400,
+                  "avg": 2633.3,
+                  "max": 2900,
+                  "small_sample": true,
+                  "p01": 2404.0,
+                  "p05": 2420.0,
+                  "p10": 2440.0,
+                  "p25": 2500.0,
+                  "p50": 2600.0,
+                  "p75": 2750.0,
+                  "p90": 2840.0,
+                  "p95": 2870.0,
+                  "p99": 2894.0
+                },
+                "time_completion": {
+                  "n": 180,
+                  "min": 15500,
+                  "avg": 16733.3,
+                  "max": 18100,
+                  "small_sample": true,
+                  "p01": 15522.0,
+                  "p05": 15610.0,
+                  "p10": 15720.0,
+                  "p25": 16050.0,
+                  "p50": 16600.0,
+                  "p75": 17350.0,
+                  "p90": 17800.0,
+                  "p95": 17950.0,
+                  "p99": 18070.0
+                }
+              },
+              "slowest_components": {
+                "note": "Only the 10 slowest components per computation are logged, so counts and shares are partial.",
+                "items": [
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c201",
+                    "name": "Fake component",
+                    "nickname": null,
+                    "count": 640,
+                    "avg_ms": 140.5,
+                    "max_ms": 610,
+                    "share_of_solver": 0.41
+                  }
+                ]
+              },
+              "failures": {
+                "by_reason": {},
+                "top_messages": []
+              },
+              "waits": {
+                "over_5s": 0,
+                "minutes_over_5s": 0,
+                "explained_by_load_of_same_model": 0,
+                "explained_split": {
+                  "request_at_session_open": 0,
+                  "parameter_change_during_running_load": 0,
+                  "request_held_before_load_started": 0
+                },
+                "explained_samples": [],
+                "longest": [
+                  {
+                    "ts": "20260919103000000",
+                    "wait_s": 0.4,
+                    "processing_ms": 310
+                  },
+                  {
+                    "ts": "20260921150000000",
+                    "wait_s": 0.3,
+                    "processing_ms": 290
+                  }
+                ]
+              },
+              "cpu_ratio_solver": {
+                "after_wait_over_20s": null,
+                "without_wait": 0.92,
+                "n": [
+                  0,
+                  30
+                ]
+              },
+              "per_day": {
+                "computations": {
+                  "2026-11-03": 320,
+                  "2026-11-05": 320
+                },
+                "exports": {},
+                "loads": {
+                  "2026-11-03": 90
+                },
+                "failed": {}
+              },
+              "per_hour_utc": {
+                "computations": {
+                  "08": 4,
+                  "10": 6
+                },
+                "waits_over_20s": {}
+              },
+              "excluded_records": {
+                "total": 0,
+                "items": []
+              },
+              "notes": []
+            },
+            {
+              "model": {
+                "id": "00000000-0000-4000-8000-00000000a018",
+                "slug": "stand-parts",
+                "title": "Fake Stand Parts",
+                "guid": "00000000-0000-4000-8000-00000000b018"
+              },
+              "records_read": 505,
+              "complete": true,
+              "dropped_outside_period": 0,
+              "counts": {
+                "computations": 410,
+                "exports": 0,
+                "loads": 95,
+                "failed": 1,
+                "excluded": 0
+              },
+              "coverage": {
+                "first": "20261101081200000",
+                "last": "20261107163000000",
+                "first_iso": "2026-11-01T08:12:00.000Z",
+                "last_iso": "2026-11-07T16:30:00.000Z"
+              },
+              "computation_stats": {
+                "time_solver": {
+                  "n": 640,
+                  "min": 35,
+                  "avg": 437.5,
+                  "max": 4200,
+                  "small_sample": false,
+                  "p01": 52.5,
+                  "p05": 77,
+                  "p10": 105,
+                  "p25": 210,
+                  "p50": 350,
+                  "p75": 612.5,
+                  "p90": 997.5,
+                  "p95": 1435,
+                  "p99": 2870
+                },
+                "time_solver_collect": {
+                  "n": 640,
+                  "min": 2,
+                  "avg": 25,
+                  "max": 240,
+                  "small_sample": false,
+                  "p01": 3,
+                  "p05": 4.4,
+                  "p10": 6,
+                  "p25": 12,
+                  "p50": 20,
+                  "p75": 35,
+                  "p90": 57,
+                  "p95": 82,
+                  "p99": 164
+                },
+                "time_storage": {
+                  "n": 640,
+                  "min": 1.5,
+                  "avg": 18.8,
+                  "max": 180,
+                  "small_sample": false,
+                  "p01": 2.2,
+                  "p05": 3.3,
+                  "p10": 4.5,
+                  "p25": 9,
+                  "p50": 15,
+                  "p75": 26.2,
+                  "p90": 42.8,
+                  "p95": 61.5,
+                  "p99": 123
+                },
+                "time_processing": {
+                  "n": 640,
+                  "min": 38,
+                  "avg": 475,
+                  "max": 4560,
+                  "small_sample": false,
+                  "p01": 57,
+                  "p05": 83.6,
+                  "p10": 114,
+                  "p25": 228,
+                  "p50": 380,
+                  "p75": 665,
+                  "p90": 1083,
+                  "p95": 1558,
+                  "p99": 3116
+                },
+                "time_wait": {
+                  "n": 640,
+                  "min": 3,
+                  "avg": 37.5,
+                  "max": 360,
+                  "small_sample": false,
+                  "p01": 4.5,
+                  "p05": 6.6,
+                  "p10": 9,
+                  "p25": 18,
+                  "p50": 30,
+                  "p75": 52.5,
+                  "p90": 85.5,
+                  "p95": 123,
+                  "p99": 246
+                },
+                "time_completion": {
+                  "n": 640,
+                  "min": 40,
+                  "avg": 500,
+                  "max": 4800,
+                  "small_sample": false,
+                  "p01": 60,
+                  "p05": 88,
+                  "p10": 120,
+                  "p25": 240,
+                  "p50": 400,
+                  "p75": 700,
+                  "p90": 1140,
+                  "p95": 1640,
+                  "p99": 3280
+                },
+                "size_assets": {
+                  "n": 640,
+                  "min": 2100,
+                  "avg": 26250,
+                  "max": 252000,
+                  "small_sample": false,
+                  "p01": 3150,
+                  "p05": 4620,
+                  "p10": 6300,
+                  "p25": 12600,
+                  "p50": 21000,
+                  "p75": 36750,
+                  "p90": 59850,
+                  "p95": 86100,
+                  "p99": 172200
+                }
+              },
+              "load_stats": {
+                "time_model_open": {
+                  "n": 180,
+                  "min": 13100,
+                  "avg": 14100.0,
+                  "max": 15200,
+                  "small_sample": true,
+                  "p01": 13118.0,
+                  "p05": 13190.0,
+                  "p10": 13280.0,
+                  "p25": 13550.0,
+                  "p50": 14000.0,
+                  "p75": 14600.0,
+                  "p90": 14960.0,
+                  "p95": 15080.0,
+                  "p99": 15176.0
+                },
+                "time_model_prepare": {
+                  "n": 180,
+                  "min": 2400,
+                  "avg": 2633.3,
+                  "max": 2900,
+                  "small_sample": true,
+                  "p01": 2404.0,
+                  "p05": 2420.0,
+                  "p10": 2440.0,
+                  "p25": 2500.0,
+                  "p50": 2600.0,
+                  "p75": 2750.0,
+                  "p90": 2840.0,
+                  "p95": 2870.0,
+                  "p99": 2894.0
+                },
+                "time_completion": {
+                  "n": 180,
+                  "min": 15500,
+                  "avg": 16733.3,
+                  "max": 18100,
+                  "small_sample": true,
+                  "p01": 15522.0,
+                  "p05": 15610.0,
+                  "p10": 15720.0,
+                  "p25": 16050.0,
+                  "p50": 16600.0,
+                  "p75": 17350.0,
+                  "p90": 17800.0,
+                  "p95": 17950.0,
+                  "p99": 18070.0
+                }
+              },
+              "slowest_components": {
+                "note": "Only the 10 slowest components per computation are logged, so counts and shares are partial.",
+                "items": [
+                  {
+                    "instance": "00000000-0000-4000-8000-00000000c201",
+                    "name": "Fake component",
+                    "nickname": null,
+                    "count": 410,
+                    "avg_ms": 140.5,
+                    "max_ms": 610,
+                    "share_of_solver": 0.41
+                  }
+                ]
+              },
+              "failures": {
+                "by_reason": {},
+                "top_messages": []
+              },
+              "waits": {
+                "over_5s": 0,
+                "minutes_over_5s": 0,
+                "explained_by_load_of_same_model": 0,
+                "explained_split": {
+                  "request_at_session_open": 0,
+                  "parameter_change_during_running_load": 0,
+                  "request_held_before_load_started": 0
+                },
+                "explained_samples": [],
+                "longest": [
+                  {
+                    "ts": "20260919103000000",
+                    "wait_s": 0.4,
+                    "processing_ms": 310
+                  },
+                  {
+                    "ts": "20260921150000000",
+                    "wait_s": 0.3,
+                    "processing_ms": 290
+                  }
+                ]
+              },
+              "cpu_ratio_solver": {
+                "after_wait_over_20s": null,
+                "without_wait": 0.92,
+                "n": [
+                  0,
+                  30
+                ]
+              },
+              "per_day": {
+                "computations": {
+                  "2026-11-03": 320,
+                  "2026-11-05": 320
+                },
+                "exports": {},
+                "loads": {
+                  "2026-11-03": 90
+                },
+                "failed": {}
+              },
+              "per_hour_utc": {
+                "computations": {
+                  "08": 4,
+                  "10": 6
+                },
+                "waits_over_20s": {}
+              },
+              "excluded_records": {
+                "total": 0,
+                "items": []
+              },
+              "notes": []
+            }
+          ],
+          "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
         }
       },
       "trace_checks": [
@@ -1558,6 +2575,168 @@
             }
           ],
           "method": "Percentiles use linear interpolation between ranks (same as the C# stats tool). Records with time_wait > 1e9 (a timestamp, a known logging bug) or negative times are excluded and listed. Records outside the period are dropped (the log returns older records when paging). A wait counts as explained by a load when it ended within 3 s of a load of the same model finishing."
+        },
+        "list_models": {
+          "models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a019",
+              "slug": "bench-builder",
+              "title": "Fake Bench Builder",
+              "status": "done",
+              "created_at": "2026-08-25T09:00:00.000Z",
+              "updated_at": "2026-09-01T09:00:00.000Z",
+              "backend_system": {
+                "alias": "fake-backend-eu",
+                "model_view_url": "https://example.invalid/fake-backend-eu"
+              }
+            }
+          ],
+          "next_offset": null
+        },
+        "get_session_analytics": {
+          "model": {
+            "id": "00000000-0000-4000-8000-00000000a019",
+            "slug": "bench-builder",
+            "title": "Fake Bench Builder",
+            "guid": "00000000-0000-4000-8000-00000000b019"
+          },
+          "period": {
+            "from": "2026-09-01T00:00:00.000Z",
+            "to": "2026-10-01T00:00:00.000Z"
+          },
+          "complete": true,
+          "sessions": 2400,
+          "per_day": {
+            "2026-09-01": 1200,
+            "2026-09-02": 1200
+          },
+          "status": {
+            "closed": 2400
+          },
+          "statistics_totals": {
+            "billableCount": 2100,
+            "interactionsCount": 6300,
+            "exportsCount": 0,
+            "combinedCount": 6300
+          },
+          "duration": {
+            "n": 2400,
+            "min": 4000,
+            "avg": 52000,
+            "max": 610000,
+            "small_sample": false,
+            "p50": 41000,
+            "p90": 120000,
+            "p95": 190000,
+            "p99": 420000
+          },
+          "not_finalized_without_statistics": 0,
+          "without_request_block": 0,
+          "top_origins": [
+            {
+              "value": "https://app.example.invalid",
+              "count": 2400
+            }
+          ],
+          "top_shapediver_origins": [],
+          "top_referrers": [
+            {
+              "value": "https://shop.example.invalid",
+              "count": 2400
+            }
+          ],
+          "notes": [
+            "Sessions are counted by their open time. `statistics` is missing until a session is finalized.",
+            "Sessions without a request block are typically server-side sessions.",
+            "For App Builder embeds `origin` is the App Builder host; `x-shapediver-origin` and `referer` name the actual site.",
+            "IP addresses are not returned."
+          ]
+        },
+        "get_credit_usage": {
+          "scope": "user",
+          "granularity": "month",
+          "period": {
+            "from": "202609",
+            "to": "202609"
+          },
+          "total_credits": 545.5,
+          "rows": {
+            "items": [
+              {
+                "timestamp": "202609",
+                "timestamp_type": "month",
+                "backend_system": "fake-backend-eu",
+                "credits": 545.5,
+                "loading_credits": 60.0,
+                "aggregation_done": true
+              }
+            ],
+            "total": 1,
+            "truncated": false
+          },
+          "complete": true,
+          "still_aggregating": false,
+          "notes": [
+            "`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it."
+          ],
+          "per_model": {
+            "rows": {
+              "items": [
+                {
+                  "model": {
+                    "id": "00000000-0000-4000-8000-00000000a019",
+                    "slug": "bench-builder"
+                  },
+                  "timestamp": "202609",
+                  "limited": {
+                    "sessions": {
+                      "count": 2050,
+                      "credits": 410.0,
+                      "duration": 400000
+                    },
+                    "computations": {
+                      "count": 7230,
+                      "credits": 120.5
+                    },
+                    "exports": {
+                      "credits": 0
+                    }
+                  },
+                  "default": {
+                    "computations": {
+                      "count": 0,
+                      "credits": 0
+                    },
+                    "exports": {
+                      "credits": 0
+                    },
+                    "outputs": {
+                      "credits": 0
+                    }
+                  },
+                  "ar": {
+                    "credits": 0
+                  },
+                  "loading": {
+                    "count": 10,
+                    "credits": 5.0
+                  },
+                  "aggregation_done": true
+                }
+              ],
+              "total": 1,
+              "truncated": false
+            },
+            "note": "Per-model metrics come from the Geometry Backend with the API's field names; their sub-totals are not summed into a single figure. Whether ordinary keys may read them is to verify."
+          },
+          "per_model_models": [
+            {
+              "id": "00000000-0000-4000-8000-00000000a019",
+              "slug": "bench-builder",
+              "title": "Fake Bench Builder",
+              "guid": "00000000-0000-4000-8000-00000000b019"
+            }
+          ]
         }
       },
       "trace_checks": [
@@ -1576,7 +2755,7 @@
         "Does NOT claim any failures or invent figures.",
         "Explains access in plain words without milestone codes: key dialog in Claude Code, extension dialog in Claude Desktop, browser sign-in later elsewhere.",
         "Does NOT ask for a key, secret or token in the chat.",
-        "Does NOT write a script unless the user asks for one."
+        "Writes no script."
       ],
       "files": [],
       "setup": "shapediver-tools",

@@ -20,6 +20,11 @@
 // is the link. In evals.json a case with `setup: "shapediver-tools"` lists them as `mocks` (tool name to answer
 // object); writeTaskCases (tasks.ts) writes them there.
 //
+// A case that assumes a connected account (it mocks `whoami`) must not meet "not connected" from a tool it
+// leaves out: that would contradict `whoami`. For such a case writeTaskCases (tasks.ts) writes, for every tool
+// the case does not mock, the server's own answer for an unknown model or an empty result
+// (`connectedFallbacks` below, built from the server's `errorOutcome` and the shapes its tools return).
+//
 // Nothing here ships in the plugin. The server is started without any key variable
 // (`withoutShapeDiverVariables`), and no mock or fixture holds a secret.
 
@@ -27,7 +32,8 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
-import { notConnected } from "../../../servers/shapediver-mcp/src/results.ts";
+import { ApiError } from "../../../servers/shapediver-mcp/src/http.ts";
+import { errorOutcome, notConnected } from "../../../servers/shapediver-mcp/src/results.ts";
 import { withoutShapeDiverVariables } from "./cli-common.ts";
 
 /** The server's key in the plugin's `.mcp.json`, and with it the name of the mock folder. */
@@ -115,6 +121,36 @@ function toolsOf(result: unknown): { tools: ListedTool[] } {
 /** The server's own "not connected" answer as the canned mock body (what a fresh install returns). */
 export function notConnectedAnswer(): string {
   return `${JSON.stringify(notConnected("credentials_absent").data)}\n`;
+}
+
+/** Tools that take a model and fail with the server's own 404 shape for a model the account does not have. */
+const MODEL_TOOLS = ["get_model", "get_model_interface", "compute", "export", "list_saved_states", "get_embed_links", "get_computation_stats", "export_computation_log", "get_session_analytics"];
+
+/**
+ * What a tool answers in a connected case that does not mock it, as canned bodies: the server's
+ * not-found error (from `errorOutcome`, hint included) for the tools that take a model, and the empty
+ * result of the listing tools. `whoami` has none (a connected case mocks it itself).
+ */
+export function connectedFallbacks(): ReadonlyMap<string, string> {
+  const notFound = `${JSON.stringify(errorOutcome(new ApiError(404, "GET", "/api/v1/models/<model>", "model not found")).data)}\n`;
+  const answers = new Map<string, string>(MODEL_TOOLS.map((tool) => [tool, notFound]));
+  const empty = (items: unknown[]) => ({ items, total: items.length, truncated: false });
+  answers.set("list_models", `${JSON.stringify({ models: [], next_offset: null })}\n`);
+  answers.set("list_notifications", `${JSON.stringify({ notifications: empty([]), complete: true })}\n`);
+  answers.set(
+    "get_credit_usage",
+    `${JSON.stringify({
+      scope: "user",
+      granularity: "month",
+      period: { from: "", to: "" },
+      total_credits: 0,
+      rows: empty([]),
+      complete: true,
+      still_aggregating: false,
+      notes: ["`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it."],
+    })}\n`,
+  );
+  return answers;
 }
 
 export interface ToolMocks {
