@@ -381,6 +381,13 @@ test("the task runner grades shapediver-tools runs on their traces, records the 
     const calm = runBatch([plain], options);
     assert.equal(typeof calm, "object");
     assert.doesNotMatch(readFileSync(join(log, "args.txt"), "utf8"), /--keep-temp/);
+
+    // With --keep-temp the user keeps the traced runs' folders; the grading is the same.
+    writeFileSync(scenarioFile, JSON.stringify({ [good.id]: [{ trace: trace(tool("list_models", { query: "chair" }, "a")), total: 1 }] }));
+    const kept = runBatch([good], { ...options, keepTemp: true });
+    assert.equal(typeof kept, "object");
+    if (typeof kept !== "string") assert.equal(kept.with[0]?.passed, 1);
+    assert.equal(existsSync(join(runs, "e-1", "out", "trace.jsonl")), true);
   } finally {
     console.error = quiet;
     process.env.PATH = saved.PATH;
