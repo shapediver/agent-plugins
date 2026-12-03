@@ -64,10 +64,15 @@ function firstFields(value: unknown): string[] {
   return typeof first === "object" && first !== null ? Object.keys(first).sort() : [];
 }
 
+/** The summarized interface wraps each list as `{ items, total, truncated }`; a raw answer does not. */
+function listOf(value: unknown): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && "items" in value ? (value as { items: unknown }).items : value;
+}
+
 function shape(label: string, interfaceOf: Rec): void {
-  const p = interfaceOf["parameters"];
-  const o = interfaceOf["outputs"];
-  const e = interfaceOf["exports"];
+  const p = listOf(interfaceOf["parameters"]);
+  const o = listOf(interfaceOf["outputs"]);
+  const e = listOf(interfaceOf["exports"]);
   console.log(`  ${label}: parameters ${count(p)}, outputs ${count(o)}, exports ${count(e)}`);
   if (count(p) > 0) console.log(`    parameter fields: ${firstFields(p).join(", ")}`);
 }
