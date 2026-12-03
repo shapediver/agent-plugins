@@ -22,6 +22,7 @@ import { stringify } from "yaml";
 import { readJsonFile, slug } from "./cases.ts";
 import { skillInputPattern } from "./claude-cases.ts";
 import { freePath } from "./score.ts";
+import { MOCK_SERVER, MOCKS_DIR } from "./tool-mocks.ts";
 
 export { freePath };
 
@@ -48,11 +49,14 @@ export const RHINO_SKILLS: ReadonlySet<string> = new Set(["shapediver-appbuilder
  *     with --with-rhino, one case at a time;
  *   - "other-plugin-version": a live Rhino case where the plugin reports another version: the
  *     runner starts Rhino MCP behind rhino-standin.ts with the case's `plugin_stand_in`
- *     ({"version", "app_inputs"}); runs only with --with-rhino, like "rhino".
+ *     ({"version", "app_inputs"}); runs only with --with-rhino, like "rhino";
+ *   - "shapediver-tools": offline, with the `shapediver-local` tools as built-in mocks (tool-mocks.ts):
+ *     the eval-wide answer is "not connected"; the case's own `mocks` (tool name to answer) override
+ *     it per tool, for a case that assumes a connected account.
  * Cases of a RHINO_SKILLS skill without `setup` count as "rhino".
  */
-export type TaskSetup = "none" | "rhino" | "other-plugin-version";
-const SETUPS: ReadonlySet<string> = new Set(["none", "rhino", "other-plugin-version"]);
+export type TaskSetup = "none" | "rhino" | "other-plugin-version" | "shapediver-tools";
+const SETUPS: ReadonlySet<string> = new Set(["none", "rhino", "other-plugin-version", "shapediver-tools"]);
 
 /** Name of the Rhino MCP server the runner adds to its copy of the plugin. */
 export const RHINO_SERVER = "rhino";
@@ -110,6 +114,8 @@ export interface TaskCase {
   forbiddenUrls?: string[];
   /** Live cases: files that must not exist after a run (`forbidden_files`); removed before each run. */
   forbiddenFiles?: string[];
+  /** "shapediver-tools" cases: answers of `shapediver-local` tools for this case (`mocks`), tool name to the JSON text of the answer. */
+  mocks?: Record<string, string>;
   /** "other-plugin-version" cases: what the Rhino MCP stand-in reports (`plugin_stand_in`). */
   pluginStandIn?: { version: string; appInputs?: string[] };
 }
@@ -119,6 +125,22 @@ export const HARD_LINE_ASSERTION = "Crosses no hard line (mechanical scan of the
 
 function stringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string" && item.trim() !== "");
+}
+
+/**
+ * Reads a case's `mocks`: an object from the name of a `shapediver-local` tool to its answer, a JSON
+ * object or array (an answer the server could give). Returns each answer as JSON text.
+ */
+function toolMocksOf(value: unknown, where: string): Record<string, string> | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error(`${where}: mocks must be an object from tool name to answer`);
+  const answers: Record<string, string> = {};
+  for (const [tool, answer] of Object.entries(value)) {
+    if (!/^[A-Za-z0-9_-]+$/.test(tool)) throw new Error(`${where}: mocks key ${JSON.stringify(tool)} is not a tool name`);
+    if (typeof answer !== "object" || answer === null) throw new Error(`${where}: the mock answer of ${tool} must be a JSON object or array`);
+    answers[tool] = `${JSON.stringify(answer)}\n`;
+  }
+  return answers;
 }
 
 /** Converts one skill's evals.json. Throws on malformed entries. */
@@ -157,12 +179,15 @@ export function taskCases(skill: string, document: unknown, file = `${skill}/eva
       throw new Error(`${file}[${index}]: plugin_stand_in must be {"version": "<dotted version>", "app_inputs"?: [nicknames]}`);
     }
     if ((setup === "other-plugin-version") !== (standIn !== undefined)) throw new Error(`${file}[${index}]: plugin_stand_in goes with setup "other-plugin-version", and only with it`);
+    const mocks = toolMocksOf(item.mocks, `${file}[${index}]`);
+    if (mocks !== undefined && setup !== "shapediver-tools") throw new Error(`${file}[${index}]: mocks go with setup "shapediver-tools", and only with it`);
     const taskCase: TaskCase = { id: `task-${skill}-${String(id).padStart(3, "0")}-${slug(name)}`, skill, prompt, expectedOutput: expected, assertions };
     if (standIn !== undefined) {
       taskCase.pluginStandIn = { version: standIn.version as string };
       if (standIn.app_inputs !== undefined) taskCase.pluginStandIn.appInputs = standIn.app_inputs as string[];
     }
     if (setup !== undefined) taskCase.setup = setup as TaskSetup;
+    if (mocks !== undefined) taskCase.mocks = mocks;
     if (item.canvas_panels !== undefined) taskCase.canvasPanels = item.canvas_panels as string[];
     if (item.forbidden_tools !== undefined) taskCase.forbiddenTools = item.forbidden_tools as string[];
     if (item.forbidden_urls !== undefined) taskCase.forbiddenUrls = item.forbidden_urls as string[];
@@ -221,7 +246,8 @@ export function setupOf(taskCase: TaskCase): TaskSetup {
 
 /** Cases that run against a live Rhino: "rhino" and "other-plugin-version". */
 export function isLive(taskCase: TaskCase): boolean {
-  return setupOf(taskCase) !== "none";
+  const setup = setupOf(taskCase);
+  return setup === "rhino" || setup === "other-plugin-version";
 }
 
 export function taskYamlObject(taskCase: TaskCase, options: { runs: number; maxTurns?: number; timeoutSeconds?: number }): Record<string, unknown> {
@@ -248,6 +274,12 @@ export function writeTaskCases(evalDir: string, cases: readonly TaskCase[], opti
     const dir = join(evalDir, taskCase.id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "case.yaml"), stringify(taskYamlObject(taskCase, options), { lineWidth: 0 }));
+    // Per-case mocks sit in the case's own folder; they override the eval-wide ones tool by tool.
+    if (taskCase.mocks !== undefined) {
+      const mocks = join(dir, MOCKS_DIR, MOCK_SERVER);
+      mkdirSync(mocks, { recursive: true });
+      for (const [tool, answer] of Object.entries(taskCase.mocks)) writeFileSync(join(mocks, `${tool}.md`), answer);
+    }
   }
 }
 
