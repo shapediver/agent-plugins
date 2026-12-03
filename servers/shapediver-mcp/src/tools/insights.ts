@@ -20,7 +20,7 @@ import type { Period } from "../time.ts";
 import { backendFor, DATA_NOTE, day, defineTool, modelRef, READ_ONLY, unixSeconds, withPlatform } from "./common.ts";
 import type { AnyToolDef } from "./common.ts";
 
-const SKILL = "The shapediver-model-insights skill explains the results.";
+const SKILL = "Open the shapediver-model-insights skill before the first call: it says what to ask first, how to read the fields and how to report.";
 const PERIOD_NOTE = "Times are UTC; a plain day YYYY-MM-DD as `to` includes that whole day.";
 
 type Rec = Record<string, unknown>;

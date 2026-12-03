@@ -21,12 +21,14 @@ import {
 } from "./common.ts";
 import type { AnyToolDef } from "./common.ts";
 
-const SKILL = "The shapediver-models skill explains the results.";
+const SKILL = "Open the shapediver-models skill before the first call: it has the rules for credits, batches and links, and explains the results.";
 const CREDITS_ONLINE = "Each call may consume ShapeDiver credits of the model owner's account";
+const CREDIT_GATE =
+  "Before each call, tell the user in one sentence that it may consume credits. Before more than one call for one request (variants, ranges, batches), tell the user how many calls and that each may consume credits, and wait for an explicit yes.";
 const creditsText = (local: boolean): string =>
   local
-    ? `${CREDITS_ONLINE} (online target); confirm batches of calls with the user first. The local target consumes no credits.`
-    : `${CREDITS_ONLINE}; confirm batches of calls with the user first.`;
+    ? `${CREDITS_ONLINE} (online target). ${CREDIT_GATE} The local target consumes no credits.`
+    : `${CREDITS_ONLINE}. ${CREDIT_GATE}`;
 
 /** The optional `target` input, present only while the local target is enabled. */
 const targetInput = (local: boolean): { target?: typeof target } => (local ? { target } : {});
