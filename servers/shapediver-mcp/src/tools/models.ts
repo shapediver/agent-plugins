@@ -1,7 +1,6 @@
 // Account and model tools, explained by the `shapediver-models` act skill.
 
 import { z } from "zod";
-import { EgressError } from "../egress.ts";
 import type { PlatformRecord } from "../platform.ts";
 import { scopesOf } from "../platform.ts";
 import { capList, text } from "../results.ts";
@@ -19,7 +18,6 @@ import {
   withLocalSession,
   withOnlineSession,
   withPlatform,
-  withSessionOn,
 } from "./common.ts";
 import type { AnyToolDef } from "./common.ts";
 
@@ -190,7 +188,7 @@ export function buildInterfaceTools(local: boolean): readonly AnyToolDef[] {
   const getModelInterface = defineTool({
     name: "get_model_interface",
     title: "Get model interface",
-    description: `Parameters (id, name, type, range, choices, default), outputs and exports of a model, read from the model's definitions on the Geometry Backend without opening a session (a session only when the definitions are not available). ${SKILL} ${DATA_NOTE}`,
+    description: `Parameters (id, name, type, range, choices, default), outputs and exports of a model, read from the model's definitions on the Geometry Backend; opens no session and consumes no credits. ${SKILL} ${DATA_NOTE}`,
     input: { model: modelRef, ...targetInput(local) },
     annotations: READ_ONLY,
     run: (ctx, args) => {
@@ -200,17 +198,16 @@ export function buildInterfaceTools(local: boolean): readonly AnyToolDef[] {
         const { client, guids } = await backendFor(ctx, platform, [String(m["id"])], ["group.view"]);
         const guid = guids[0] ?? String(m["guid"] ?? "");
         // The model's definitions answer without a session (checked 2026-12-03 against a session's
-        // answer: identical parameters, outputs and exports with a group.view token). A session
-        // only when the definitions are missing or the request fails.
-        let definitions: Record<string, unknown> | undefined;
-        try {
-          const gb = await client.call("GET", `/api/v2/model/${encodeURIComponent(guid)}`);
-          if (gb["parameters"] !== undefined && gb["outputs"] !== undefined) definitions = gb;
-        } catch (error) {
-          if (error instanceof EgressError) throw error;
+        // answer: identical parameters, outputs and exports with a group.view token). Sessions cost
+        // credits and load the Geometry Backend, so only compute and export open one (D24).
+        const gb = await client.call("GET", `/api/v2/model/${encodeURIComponent(guid)}`);
+        if (gb["parameters"] === undefined || gb["outputs"] === undefined) {
+          return {
+            isError: true,
+            data: { error: { kind: "api", message: "The Geometry Backend returned no parameter or output definitions for this model and key. The key needs view access to the model (scope models-read)." } },
+          };
         }
-        const summary = definitions !== undefined ? summarizeInterface(definitions) : await withSessionOn(client, guid, async (s) => summarizeInterface(s.response));
-        return { data: { model: modelSummary(m), ...summary } };
+        return { data: { model: modelSummary(m), ...summarizeInterface(gb) } };
       });
     },
   });

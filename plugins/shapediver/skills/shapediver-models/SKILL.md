@@ -43,7 +43,7 @@ Refer to tools by these names; the client may show them with its own prefix.
 | `whoami` | Who is connected, plan, token scopes and expiry | No |
 | `list_models` | Find models by `query` (title or slug), `status`, `created_after`, `created_before`, with `limit` and `offset` | No |
 | `get_model` | Status, backend system, slug, settings, check result and its reasons, usage statistics, compute limits | No |
-| `get_model_interface` | Parameters, outputs and exports | See its description |
+| `get_model_interface` | Parameters, outputs and exports (opens no session) | No |
 | `compute` | Run the model with parameter values and return outputs | **May consume credits** |
 | `export` | Run an export and return download links | **May consume credits** |
 | `list_saved_states` | Saved states of a model | No |
