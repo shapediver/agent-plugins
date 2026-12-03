@@ -70,7 +70,7 @@ What is left of M1, as cards an agent can pick up. Each card has a Jira sub-task
 | C1 | SS-10750 | Local compute target out of M1 (D21) | Sonnet; main model reviews | Landed 2026-12-02 (`3505467`); Ready for Deployment |
 | C2 | SS-10751 | Live account checks and platform facts (WP3, D8, D10) | Haiku (part A), Sonnet in the owner's session (part B) | A now; B when the owner has an hour |
 | C3 | SS-10752 | Setup reads `whoami` with the real facts (WP5b) | Main model | After C2 |
-| C4 | SS-10753 | Tool mocks and act-skill task evals (WP6, D19) | Sonnet, Haiku; main model reviews | Done 2026-12-03, passes D16; owner review |
+| C4 | SS-10753 | Tool mocks and act-skill task evals (WP6, D19) | Sonnet, Haiku; main model reviews | Done; landed 2026-12-03 (`task/SS-10753`, owner reviewed) |
 | C5 | SS-10754 | Small routing gate (D16) | Sonnet; main model judges | After C1 and C4 |
 | C6 | SS-10755 | Claude Desktop install check (WP7) | Haiku prepares; owner installs | Now |
 | C7 | SS-10756 | `.mcpb` without certificate signature: release workflow and texts (D11) | Main model; owner asks IT | Landed 2026-12-03 (`task/SS-10756`, owner reviewed); IT questions open |
