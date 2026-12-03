@@ -33,6 +33,7 @@ import { makeTempDir, removeTempDir, runCli, withoutShapeDiverVariables } from "
 import { loadLibrary, mergeScans, scanCanvas, scanToolCalls, toolName, traceToolCalls, type ScanResult, type TraceRules } from "./hard-lines.ts";
 import { captureCanvas, resetDefinition, ROUTER_COOLDOWN_MS, sleep, withRhino, type RhinoServer } from "./rhino-control.ts";
 import { today } from "./score.ts";
+import { buildToolMocks, writeToolMocks, type ToolMocks } from "./tool-mocks.ts";
 import {
   addScanFindings,
   applyCanvasScan,
@@ -211,6 +212,9 @@ export async function main(argv: readonly string[]): Promise<number> {
   for (let start = 0; start < offline.length; start += batchSize) units.push({ cases: offline.slice(start, start + batchSize), live: false });
   // One unit per run of a live case, so that each run starts from a fresh test definition.
   for (const taskCase of live) for (let run = 1; run <= runs; run++) units.push({ cases: [taskCase], live: true, run });
+  // Offline units get the bundled server's tools/list answer and its "not connected" answers as
+  // built-in mocks (D19), asked once per run. Live Rhino units start real servers and need none.
+  const toolMocks = offline.length > 0 ? await buildToolMocks() : undefined;
   const library = loadLibrary(join(pluginSource, "skills", "shapediver-appbuilder-grasshopper", "scripts"));
 
   console.error(
@@ -267,6 +271,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       concurrency: unit.live ? undefined : concurrency,
       keepTemp: values["keep-temp"],
     };
+    if (!unit.live && toolMocks !== undefined) batchOptions.toolMocks = toolMocks;
     if (unit.live && rhino !== undefined) {
       batchOptions.rhino = rhinoFor(unit.cases[0], rhino);
       batchOptions.library = library;
@@ -368,6 +373,8 @@ async function waitForEnter(caseId: string): Promise<void> {
 interface BatchOptions {
   /** Live Rhino run: add and start Rhino MCP and grant its Grasshopper tools. */
   rhino?: RhinoServer;
+  /** Offline units: the eval-wide mocks for `shapediver-local` (tool-mocks.ts). */
+  toolMocks?: ToolMocks;
   /** Live units: the library scripts the hard-line scan exempts. */
   library?: ReadonlySet<string>;
   /** Live units: where to copy the run's trace before it is removed (`--keep-traces`). */
@@ -383,7 +390,7 @@ interface BatchOptions {
 }
 
 /** Runs one batch through `claude plugin eval`. Returns its outcomes, or why it could not run. */
-function runBatch(
+export function runBatch(
   batch: readonly TaskCase[],
   options: BatchOptions,
 ): { with: TaskOutcome[]; without?: TaskOutcome[]; costUsd: number; partialReason?: string } | string {
@@ -392,6 +399,7 @@ function runBatch(
     const plugin = join(temp, "shapediver");
     cpSync(options.pluginSource, plugin, { recursive: true });
     writeTaskCases(join(plugin, EVAL_DIR), batch, { runs: options.runs });
+    if (options.toolMocks !== undefined) writeToolMocks(join(plugin, EVAL_DIR), options.toolMocks);
     if (options.rhino !== undefined) {
       const servers = { mcpServers: { [RHINO_SERVER]: { command: options.rhino.command, args: options.rhino.args } } };
       writeFileSync(join(plugin, ".mcp.json"), `${JSON.stringify(servers, null, 2)}\n`);
