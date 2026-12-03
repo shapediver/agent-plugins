@@ -264,8 +264,8 @@ describe("analysis tools", () => {
   it("get_credit_usage filters on timestamp strings and sums the billable credits", async () => {
     const mock = connectedAccount().on("POST", /\/api\/v1\/user_credit_metrics\/query$/, ok({
       result: [
-        { timestamp: "20261002", timestamp_type: "day", credits: 5, backend_system: { alias: "sdr8euc1" }, data: { loading: { credits: 2 } } },
-        { timestamp: "20261001", timestamp_type: "day", credits: 7, backend_system: { alias: "sdr8euc1" }, data: {} },
+        { timestamp: "20261002", timestamp_type: "day", credits: 5, backend_system: { alias: "sdr8euc1" }, data: { isCompilationDone: false, loading: { credits: 2 } } },
+        { timestamp: "20261001", timestamp_type: "day", credits: 7, backend_system: { alias: "sdr8euc1" }, data: { isCompilationDone: true } },
       ],
       pagination: {},
     }));
@@ -274,17 +274,38 @@ describe("analysis tools", () => {
     assert.deepEqual(filters, { user_id: USER_ID, timestamp_type: "day", "timestamp[>=]": "20261001", "timestamp[<=]": "20261031" });
     assert.ok(!JSON.stringify(filters).includes("timestamp_date"));
     assert.equal(data["total_credits"], 12);
-    assert.equal((data["rows"] as { items: Array<Record<string, unknown>> }).items[0]?.["timestamp"], "20261001");
+    const items = (data["rows"] as { items: Array<Record<string, unknown>> }).items;
+    assert.equal(items[0]?.["timestamp"], "20261001");
+    assert.deepEqual(items.map((r) => r["aggregation_done"]), [true, false]);
+    assert.equal(data["still_aggregating"], true);
+    assert.match((data["notes"] as string[]).join(" "), /still being aggregated/);
+  });
+
+  it("get_credit_usage reports no aggregation note when every period is done or the flag is absent", async () => {
+    const mock = connectedAccount().on("POST", /\/api\/v1\/user_credit_metrics\/query$/, ok({
+      result: [
+        { timestamp: "202609", timestamp_type: "month", credits: 4, data: { isCompilationDone: true } },
+        { timestamp: "202610", timestamp_type: "month", credits: 2, data: {} },
+      ],
+      pagination: {},
+    }));
+    const { data } = await call(mock, "get_credit_usage", { scope: "user", granularity: "month", from: "2026-09-01", to: "2026-10-31" });
+    const items = (data["rows"] as { items: Array<Record<string, unknown>> }).items;
+    assert.deepEqual(items.map((r) => r["aggregation_done"]), [true, null]);
+    assert.equal(data["still_aggregating"], false);
+    assert.doesNotMatch((data["notes"] as string[]).join(" "), /still being aggregated/);
   });
 
   it("get_credit_usage per model uses Geometry Backend credit metrics with an analytics token", async () => {
     const mock = connectedAccount()
       .on("POST", /\/api\/v1\/organization_credit_metrics\/query$/, ok({ result: [], pagination: {} }))
-      .on("PUT", /\/api\/v2\/analytics\/credit-metrics$/, { body: { analytics: { creditMetrics: [{ modelId: "g-0001", timestamp: "202610", limited: { sessions: { count: 3, credits: 3 } }, loading: { credits: 1, count: 1 } }] } } });
+      .on("PUT", /\/api\/v2\/analytics\/credit-metrics$/, { body: { analytics: { creditMetrics: [{ modelId: "g-0001", timestamp: "202610", isCompilationDone: false, limited: { sessions: { count: 3, credits: 3 } }, loading: { credits: 1, count: 1 } }] } } });
     const { data } = await call(mock, "get_credit_usage", { scope: "organization", granularity: "month", from: "2026-10-01", to: "2026-10-31", per_model: true, models: ["my-model"] });
     assert.deepEqual(mock.callsTo(/credit-metrics$/)[0]?.body, { parameters: [{ id: { modelIds: ["g-0001"] }, timestamp_from: "202610", timestamp_to: "202610" }] });
     const rows = ((data["per_model"] as Record<string, unknown>)["rows"] as { items: Array<Record<string, unknown>> }).items;
     assert.deepEqual(rows[0]?.["model"], { id: "m-0001", slug: "my-model" });
+    assert.equal(rows[0]?.["aggregation_done"], false);
+    assert.equal(data["still_aggregating"], true);
     const other = await call(connectedAccount(), "get_credit_usage", { scope: "organization", organization_id: "o-other", granularity: "day", from: "2026-10-01", to: "2026-10-02" });
     assert.equal(other.result.isError, true);
   });

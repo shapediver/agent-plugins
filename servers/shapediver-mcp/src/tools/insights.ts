@@ -289,6 +289,14 @@ function creditPeriod(period: Period, granularity: "hour" | "day" | "month"): { 
   return { from: creditTimestamp(period.from, granularity), to: creditTimestamp(new Date(period.to.getTime() - 1), granularity) };
 }
 
+/** The API's `isCompilationDone`: false while the period is still being aggregated; null when absent. */
+function aggregationDone(value: unknown): boolean | null {
+  return typeof value === "boolean" ? value : null;
+}
+
+const STILL_AGGREGATING_NOTE =
+  "Some periods are still being aggregated (`aggregation_done` false): their figures may still change. Say so when you report them.";
+
 async function perModelCredits(
   ctx: ServerContext,
   platform: PlatformClient,
@@ -327,6 +335,7 @@ async function perModelCredits(
         },
         ar: rec(item["ar"]),
         loading: rec(item["loading"]),
+        aggregation_done: aggregationDone(item["isCompilationDone"]),
       });
     }
   }
@@ -381,9 +390,11 @@ export const getCreditUsage = defineTool({
           backend_system: rec(r["backend_system"])["alias"] ?? r["backend_system_id"] ?? null,
           credits: typeof r["credits"] === "number" ? r["credits"] : null,
           loading_credits: rec(rec(r["data"])["loading"])["credits"] ?? null,
+          aggregation_done: aggregationDone(rec(r["data"])["isCompilationDone"]),
         }))
         .sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
       const total = rows.reduce((s, r) => s + (r.credits ?? 0), 0);
+      const stillAggregating = rows.some((r) => r.aggregation_done === false);
       const data: Rec = {
         scope: args.scope,
         granularity: args.granularity,
@@ -391,7 +402,11 @@ export const getCreditUsage = defineTool({
         total_credits: total,
         rows: capList(rows, MAX_CREDIT_ROWS),
         complete,
-        notes: ["`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it."],
+        still_aggregating: stillAggregating,
+        notes: [
+          "`credits` per row is the billable figure; `loading_credits` (model loading) is not part of it.",
+          ...(stillAggregating ? [STILL_AGGREGATING_NOTE] : []),
+        ],
       };
       if (args.per_model) {
         let models: PlatformRecord[];
@@ -404,6 +419,11 @@ export const getCreditUsage = defineTool({
           models = page.result;
         }
         data["per_model"] = models.length === 0 ? { rows: [], note: "No models found." } : await perModelCredits(ctx, platform, models, bounds);
+        const perModelRows = rec(rec(data["per_model"])["rows"])["items"];
+        if (!stillAggregating && Array.isArray(perModelRows) && perModelRows.some((r) => rec(r)["aggregation_done"] === false)) {
+          data["still_aggregating"] = true;
+          (data["notes"] as string[]).push(STILL_AGGREGATING_NOTE);
+        }
         data["per_model_models"] = models.map(identity);
       }
       return { data };

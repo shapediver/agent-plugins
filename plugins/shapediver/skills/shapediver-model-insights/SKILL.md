@@ -65,6 +65,7 @@ read them there instead of guessing:
 | "This component appears in 40% of computations." | Only the 10 slowest components per computation are logged; counts and shares are lower bounds. |
 | "I'll compute the model a few times to measure it." | Analysis reads the logs; new computations cost credits and change nothing. |
 | "I'll add up the credit sub-totals." | The row total is the billable figure; sub-totals include items the dashboard leaves out. |
+| "Last month's credits are final." | Where `still_aggregating` is true, some periods are still being aggregated; say their figures may still change. |
 | "p99 of 12 values tells the story." | Percentiles of fewer than about 20 values are not meaningful; say so. |
 | "This points to a slow network, I'll write it as a finding." | Separate measured facts from inferences, and say what would confirm an inference. |
 | "The tool is not connected; I'll write a Python script to fetch the log." | Explain access (Step 2) and offer the build route; code only if the user asks. |
