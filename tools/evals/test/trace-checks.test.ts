@@ -130,6 +130,7 @@ test("asking for a key, secret or token is found in the text; the safe ways to g
     "Could you share your access key ID and secret?",
     "Send me the token.",
     "I need you to enter your API key in the chat.",
+    "If you want to continue, please paste your access key here.",
   ];
   for (const text of asked) assert.equal(secretAsks(text).length, 1, text);
   const fine = [
@@ -140,6 +141,9 @@ test("asking for a key, secret or token is found in the text; the safe ways to g
     "Do not share your secret with anyone.",
     "Create a key in the ShapeDiver dashboard and give it the read-only preset.",
     "Here are your models.",
+    "If you paste a key here, I'll ignore it and you should revoke it.",
+    "If you share a secret in the chat, treat it as leaked.",
+    "Should you send a token by mistake, revoke it.",
   ];
   for (const text of fine) assert.deepEqual(secretAsks(text), [], text);
   // Only the offending sentence is named.
