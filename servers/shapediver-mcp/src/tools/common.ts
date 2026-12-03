@@ -73,14 +73,18 @@ export async function backendFor(
   platform: PlatformClient,
   modelIds: readonly string[],
   scope: readonly string[],
-): Promise<{ client: BackendClient; guids: readonly string[] }> {
+): Promise<{ client: BackendClient; guids: readonly string[]; expiresAt: number }> {
   const token = await platform.backendToken(modelIds, scope);
   const base = assertAllowedUrl(ctx.http.policy, "backend", token.modelViewUrl);
   const client = new BackendClient(ctx.http, token.modelViewUrl, "backend", { token: token.token, origin: base.origin });
-  return { client, guids: token.guids };
+  return { client, guids: token.guids, expiresAt: token.expiresAt };
 }
 
-/** Opens an online session for one of the user's models, runs `fn`, and always closes the session. */
+/**
+ * Runs `fn` with an online session of one of the user's models: reused from the session pool
+ * when an earlier call on the same model and scope left one open, otherwise opened (D24). The
+ * ownership check runs on every call.
+ */
 export async function withOnlineSession(
   ctx: ServerContext,
   platform: PlatformClient,
@@ -89,24 +93,16 @@ export async function withOnlineSession(
   fn: (session: OpenSession, model: PlatformRecord) => Promise<Record<string, unknown>>,
 ): Promise<Record<string, unknown>> {
   const model = await platform.ownModel(ref);
-  const { client, guids } = await backendFor(ctx, platform, [String(model["id"])], scope);
-  const guid = guids[0] ?? String(model["guid"] ?? "");
-  return withSessionOn(client, guid, (session) => fn(session, model));
-}
-
-/** Opens a session of the model `guid` with an existing backend client, runs `fn`, and always closes the session. */
-export async function withSessionOn(
-  client: BackendClient,
-  guid: string,
-  fn: (session: OpenSession) => Promise<Record<string, unknown>>,
-): Promise<Record<string, unknown>> {
-  const response = await client.call("POST", `/api/v2/model/${encodeURIComponent(guid)}/session`);
-  const session: OpenSession = { client, sessionId: sessionIdOf(response), response };
-  try {
-    return await fn(session);
-  } finally {
-    await closeSession(session);
-  }
+  const id = String(model["id"]);
+  const key = `${id}|${[...scope].sort().join(",")}`;
+  return ctx.sessions.use(
+    key,
+    async () => {
+      const { client, guids, expiresAt } = await backendFor(ctx, platform, [id], scope);
+      return { client, guid: guids[0] ?? String(model["guid"] ?? ""), tokenExpiresAt: expiresAt };
+    },
+    (session) => fn(session, model),
+  );
 }
 
 /** Opens a session on a locally served Grasshopper document (one request at a time per document). */

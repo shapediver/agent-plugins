@@ -25,8 +25,8 @@ Ask instead of guessing when a value is ambiguous, out of range or has no matchi
 ## 2. Batches
 
 Runs use the user's ShapeDiver account, and users know that runs use credits; that is how
-ShapeDiver works. How credits arise (session billing windows, export requests, computation
-time, depending on the plan) is described in
+ShapeDiver works. Through these tools each output or export request costs a credit, and each
+full 10 seconds of computation time adds one; opening the session costs nothing. Details in
 [credit-metrics-and-notifications.md](../../shapediver-platform-backend/references/credit-metrics-and-notifications.md#how-credits-arise).
 
 One run, or a few runs the user named one by one: run them. Do not stop to mention credits.
@@ -36,8 +36,8 @@ parameter sweep or range, "every colour", "all exports", or more than five runs.
 the runs and wait for a clear yes.
 
 > This would run 12 exports of `chair-v2` (Width 100–210 in steps of 10, STL each).
-> Each export request may be charged, and the session may start billing windows. Shall I run
-> all 12?
+> Each export costs at least one credit, more if a computation takes 10 seconds or longer.
+> Shall I run all 12?
 
 Rules:
 

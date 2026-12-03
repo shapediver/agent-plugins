@@ -10,17 +10,21 @@ Geometry Backend analytics (computation log, session analytics, per-model credit
 
 ## How credits arise
 
-Credits are charged on the Geometry Backend and aggregated per hour, day and month. The
-categories below are the fields of a credit metrics row (`data`):
+Credits are charged on the Geometry Backend and aggregated per hour, day and month
+([ShapeDiver help: credits](https://help.shapediver.com/doc/credits)). Sessions that a browser
+opens with an embedding ticket (configurator pages, App Builder) are billed per 10-minute
+period (timeslot pricing, `limited`). Calls through the API with a backend token are billed per
+request (default pricing): opening a session through the API costs nothing. The categories
+below are the fields of a credit metrics row (`data`):
 
 | Category | What is charged |
 | :-- | :-- |
-| Sessions, timeslot pricing (`limited.sessions.credits`) | Each started 10-minute period of a session. Opening a session, for example by a configurator page or a compute request, starts one. |
+| Sessions, timeslot pricing (`limited.sessions.credits`) | Each started 10-minute period of a session opened with an embedding ticket (a configurator page). Opening the session starts one; a new one starts with the first request after it. |
 | Exports (`limited.exports`, `default.exports`) | Each pure export request |
 | Combined (`limited.combined`, `default.combined`) | Each request for exports and outputs together |
 | Outputs (`default.outputs`) | Each pure output request under default pricing; under timeslot pricing outputs are only counted |
-| Computations (`*.computations.credits`) | Finished 10-second chunks of computation time |
-| Model loading (`loading.credits`) | Started 10-second chunks of model loads |
+| Computations (`*.computations.credits`) | Finished 10-second chunks of computation time; a computation under 10 seconds costs nothing |
+| Model loading (`loading.credits`) | Started 10-second chunks of model loads; not billed at present (help page, 2026-12-03) |
 | AR (`ar.credits`) | AR scene downloads |
 
 Which categories apply depends on the account's plan; the row tells what was actually charged.

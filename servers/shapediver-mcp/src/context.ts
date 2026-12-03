@@ -12,6 +12,7 @@ import { DirectoryDiscovery, ENV_LOCAL_DISCOVERY_DIR } from "./local/discovery.t
 import type { LocalDiscovery } from "./local/discovery.ts";
 import { KeyedQueue } from "./local/queue.ts";
 import { PlatformClient } from "./platform.ts";
+import { SESSION_IDLE_MS, SessionPool } from "./session-pool.ts";
 import { Redactor } from "./redact.ts";
 import { notConnected } from "./results.ts";
 import type { ToolOutcome } from "./results.ts";
@@ -26,6 +27,8 @@ export interface ContextOptions {
   readonly cwd?: string;
   readonly home?: string;
   readonly discovery?: LocalDiscovery;
+  /** How long an idle Geometry Backend session stays open for reuse (D24); 0 closes it after each call. */
+  readonly sessionIdleMs?: number;
 }
 
 export type Connection = { readonly ok: true; readonly platform: PlatformClient } | { readonly ok: false; readonly outcome: ToolOutcome };
@@ -41,6 +44,7 @@ export class ServerContext {
   readonly home: string;
   readonly discovery: LocalDiscovery;
   readonly localQueue = new KeyedQueue();
+  readonly sessions: SessionPool;
   readonly http: HttpClient;
   /** Set when SHAPEDIVER_PLATFORM_URL is not a valid https URL. */
   readonly platformUrlError: string | null;
@@ -55,6 +59,7 @@ export class ServerContext {
     this.cwd = options.cwd ?? process.cwd();
     this.home = options.home ?? homedir();
     this.discovery = options.discovery ?? new DirectoryDiscovery(options.env[ENV_LOCAL_DISCOVERY_DIR]);
+    this.sessions = new SessionPool(this.now, options.sessionIdleMs ?? SESSION_IDLE_MS);
     const fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
     let urlError: string | null = null;
     let policy;

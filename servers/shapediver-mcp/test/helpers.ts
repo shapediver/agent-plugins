@@ -88,6 +88,8 @@ export function makeContext(fetchMock: MockFetch | null, options: Partial<Contex
       throw new Error("no network in tests");
     }),
     discovery: options.discovery ?? noDiscovery,
+    // Most tests check that a call closes its session; the reuse tests set their own idle time.
+    sessionIdleMs: 0,
     ...options,
   });
 }

@@ -217,6 +217,74 @@ describe("account and model tools", () => {
     assert.equal(mock.callsTo(/\/output$/).length, 0);
   });
 
+  describe("session reuse (D24)", () => {
+    const priceOutput = { body: { outputs: { "o-price": { id: "o-price", name: "Price", version: "v2", content: [{ format: "data", data: 42 }] } } } };
+    const computeMock = () =>
+      connectedAccount()
+        .on("POST", /\/api\/v2\/model\/g-0001\/session$/, { status: 201, body: sessionResponse() })
+        .on("PUT", /\/api\/v2\/session\/s-0001\/output$/, priceOutput)
+        .on("POST", /\/close$/, { body: {} });
+
+    it("reuses one session for consecutive computes of the same model and closes it on shutdown", async () => {
+      const mock = computeMock();
+      const ctx = makeContext(mock, { sessionIdleMs: 60_000 });
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Width: 800 } });
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Width: 900 } });
+      assert.equal(mock.callsTo(/\/session$/).length, 1);
+      assert.equal(mock.callsTo(/\/output$/).length, 2);
+      assert.equal(mock.callsTo(/\/close$/).length, 0);
+      assert.equal(ctx.sessions.size, 1);
+      await ctx.sessions.closeAll();
+      assert.equal(mock.callsTo(/\/close$/).length, 1);
+      assert.equal(ctx.sessions.size, 0);
+    });
+
+    it("closes a session after it was idle", async () => {
+      const mock = computeMock();
+      const ctx = makeContext(mock, { sessionIdleMs: 5 });
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Width: 800 } });
+      assert.equal(mock.callsTo(/\/close$/).length, 0);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(mock.callsTo(/\/close$/).length, 1);
+      assert.equal(ctx.sessions.size, 0);
+    });
+
+    it("closes the session after a failed call and opens a new one for the next", async () => {
+      const mock = computeMock();
+      const ctx = makeContext(mock, { sessionIdleMs: 60_000 });
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Height: 1 } });
+      assert.equal(mock.callsTo(/\/close$/).length, 1);
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Width: 800 } });
+      assert.equal(mock.callsTo(/\/session$/).length, 2);
+      await ctx.sessions.closeAll();
+    });
+
+    it("does not reuse a session that is too old or whose backend token is about to expire", async () => {
+      const mock = computeMock();
+      let now = Date.UTC(2026, 10, 26, 12, 0, 0);
+      const ctx = makeContext(mock, { sessionIdleMs: 60 * 60_000, now: () => now });
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Width: 800 } });
+      now += 50 * 60_000;
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Width: 900 } });
+      assert.equal(mock.callsTo(/\/session$/).length, 2);
+      assert.equal(mock.callsTo(/\/close$/).length, 1);
+      await ctx.sessions.closeAll();
+    });
+
+    it("keeps separate sessions for compute and export of the same model (different token scopes)", async () => {
+      const mock = computeMock().on("PUT", /\/api\/v2\/session\/s-0001\/export$/, {
+        body: { exports: { "e-stl": { id: "e-stl", name: "STL download", status_computation: "success", content: [] } } },
+      });
+      const ctx = makeContext(mock, { sessionIdleMs: 60_000 });
+      await callTool(ctx, "compute", { model: "my-model", parameters: { Width: 800 } });
+      await callTool(ctx, "export", { model: "my-model", export: "STL download", parameters: {} });
+      assert.equal(mock.callsTo(/\/session$/).length, 2);
+      assert.equal(ctx.sessions.size, 2);
+      await ctx.sessions.closeAll();
+      assert.equal(mock.callsTo(/\/close$/).length, 2);
+    });
+  });
+
   it("export runs an export by name with an export token and returns download links", async () => {
     const mock = connectedAccount()
       .on("POST", /\/api\/v2\/model\/g-0001\/session$/, { status: 201, body: sessionResponse() })

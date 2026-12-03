@@ -25,6 +25,18 @@ async function main(argv: readonly string[]): Promise<void> {
   const server = createServer(ctx);
   process.on("uncaughtException", (error) => logLine(ctx.redactor, `uncaught: ${error.stack ?? error.message}`));
   process.on("unhandledRejection", (error) => logLine(ctx.redactor, `unhandled: ${error instanceof Error ? error.stack ?? error.message : String(error)}`));
+  // Close reused Geometry Backend sessions when the client goes away (D24); at most 3 s.
+  let closing = false;
+  const shutdown = (): void => {
+    if (closing) return;
+    closing = true;
+    const timeout = new Promise<void>((resolve) => setTimeout(resolve, 3000).unref());
+    void Promise.race([ctx.sessions.closeAll(), timeout]).finally(() => process.exit(0));
+  };
+  process.stdin.on("end", shutdown);
+  process.stdin.on("close", shutdown);
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
   await server.connect(new StdioServerTransport());
 }
 
