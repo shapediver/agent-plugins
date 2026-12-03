@@ -202,7 +202,7 @@ describe("account and model tools", () => {
     assert.equal(mesh["pending"], false);
     assert.equal((mesh["content"] as { items: Array<Record<string, unknown>> }).items[0]?.["size"], 2048);
     assert.equal(data["timed_out"], false);
-    assert.match(String(data["credits"]), /credits/);
+    assert.match(String(data["credits"]), /one credit, also when the result came from the cache/);
     assert.equal(mock.callsTo(/\/close$/).length, 1);
   });
 

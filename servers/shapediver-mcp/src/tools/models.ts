@@ -230,7 +230,7 @@ export function buildInterfaceTools(local: boolean): readonly AnyToolDef[] {
       return withPlatform(ctx, async (platform) => ({
         data: await withOnlineSession(ctx, platform, args.model, ["group.view"], async (s, m) => ({
           model: modelSummary(m),
-          credits: "This computation may have consumed credits unless its result came from cache.",
+          credits: "This output request cost one credit, also when the result came from the cache; if the model computed for 10 seconds or longer, each full 10 seconds added one. get_credit_usage shows the account's actual usage.",
           ...(await computeOutputs(s, mapParameters(s.response, args.parameters), timing)),
         })),
       }));
@@ -255,7 +255,7 @@ export function buildInterfaceTools(local: boolean): readonly AnyToolDef[] {
       return withPlatform(ctx, async (platform) => ({
         data: await withOnlineSession(ctx, platform, args.model, ["group.view", "group.export"], async (s, m) => ({
           model: modelSummary(m),
-          credits: "This export may have consumed credits unless its result came from cache.",
+          credits: "This export request cost one credit, also when the result came from the cache; if the model computed for 10 seconds or longer, each full 10 seconds added one. get_credit_usage shows the account's actual usage.",
           ...(await runExport(s, findExport(s.response, args.export), mapParameters(s.response, args.parameters), timing)),
         })),
       }));
