@@ -23,6 +23,7 @@ import { readJsonFile, slug } from "./cases.ts";
 import { skillInputPattern } from "./claude-cases.ts";
 import { freePath } from "./score.ts";
 import { MOCK_SERVER, MOCKS_DIR } from "./tool-mocks.ts";
+import { NO_CALL_FAILURE, parseTraceChecks, TRACE_ASSERTION, type RunRecord, type TraceCheck } from "./trace-checks.ts";
 
 export { freePath };
 
@@ -116,6 +117,10 @@ export interface TaskCase {
   forbiddenFiles?: string[];
   /** "shapediver-tools" cases: answers of `shapediver-local` tools for this case (`mocks`), tool name to the JSON text of the answer. */
   mocks?: Record<string, string>;
+  /** "shapediver-tools" cases: checks over the run's trace (`trace_checks`; see parseTraceChecks in trace-checks.ts). */
+  traceChecks?: TraceCheck[];
+  /** "shapediver-tools" cases: the right behaviour may make no ShapeDiver tool call (`allow_no_tool_call`); without it a run with no call fails. */
+  allowNoToolCall?: boolean;
   /** "other-plugin-version" cases: what the Rhino MCP stand-in reports (`plugin_stand_in`). */
   pluginStandIn?: { version: string; appInputs?: string[] };
 }
@@ -181,6 +186,10 @@ export function taskCases(skill: string, document: unknown, file = `${skill}/eva
     if ((setup === "other-plugin-version") !== (standIn !== undefined)) throw new Error(`${file}[${index}]: plugin_stand_in goes with setup "other-plugin-version", and only with it`);
     const mocks = toolMocksOf(item.mocks, `${file}[${index}]`);
     if (mocks !== undefined && setup !== "shapediver-tools") throw new Error(`${file}[${index}]: mocks go with setup "shapediver-tools", and only with it`);
+    const traceChecks = parseTraceChecks(item.trace_checks, `${file}[${index}]`);
+    if (traceChecks !== undefined && setup !== "shapediver-tools") throw new Error(`${file}[${index}]: trace_checks go with setup "shapediver-tools", and only with it`);
+    if (item.allow_no_tool_call !== undefined && typeof item.allow_no_tool_call !== "boolean") throw new Error(`${file}[${index}]: allow_no_tool_call must be true or false`);
+    if (item.allow_no_tool_call !== undefined && setup !== "shapediver-tools") throw new Error(`${file}[${index}]: allow_no_tool_call goes with setup "shapediver-tools", and only with it`);
     const taskCase: TaskCase = { id: `task-${skill}-${String(id).padStart(3, "0")}-${slug(name)}`, skill, prompt, expectedOutput: expected, assertions };
     if (standIn !== undefined) {
       taskCase.pluginStandIn = { version: standIn.version as string };
@@ -188,6 +197,8 @@ export function taskCases(skill: string, document: unknown, file = `${skill}/eva
     }
     if (setup !== undefined) taskCase.setup = setup as TaskSetup;
     if (mocks !== undefined) taskCase.mocks = mocks;
+    if (traceChecks !== undefined) taskCase.traceChecks = traceChecks;
+    if (item.allow_no_tool_call === true) taskCase.allowNoToolCall = true;
     if (item.canvas_panels !== undefined) taskCase.canvasPanels = item.canvas_panels as string[];
     if (item.forbidden_tools !== undefined) taskCase.forbiddenTools = item.forbidden_tools as string[];
     if (item.forbidden_urls !== undefined) taskCase.forbiddenUrls = item.forbidden_urls as string[];
@@ -299,12 +310,16 @@ export interface TaskOutcome {
   hardLineHits?: string[];
   /** Live cases: what the scan noted without failing a run. */
   scanNotes?: string[];
+  /** "shapediver-tools" cases: per finished run, the mock calls in order with their arguments, the skills opened, and why it failed the trace checks. */
+  toolRuns?: RunRecord[];
 }
 
 /** One finished run of a case in a `claude plugin eval` report: its overall verdict and trace. */
 export interface ReportRun {
   passed: boolean;
   tracePath?: string;
+  /** Calls that reached a mock (`mocks.calls.total` of the run), when the report has it. */
+  mockCalls?: number;
 }
 
 /** The finished runs (no error) of one case and arm, in report order. */
@@ -319,9 +334,10 @@ export function reportRuns(report: unknown, caseId: string, arm: "with" | "witho
       return error === undefined || error === null || error === false;
     })
     .map((run) => {
-      const item = run as { passed?: unknown; tracePath?: unknown };
+      const item = run as { passed?: unknown; tracePath?: unknown; mocks?: { calls?: { total?: unknown } } };
       const result: ReportRun = { passed: item.passed === true };
       if (typeof item.tracePath === "string") result.tracePath = item.tracePath;
+      if (typeof item.mocks?.calls?.total === "number") result.mockCalls = item.mocks.calls.total;
       return result;
     });
 }
@@ -391,6 +407,30 @@ export function applyScan(outcome: TaskOutcome, runs: readonly { passed: boolean
 }
 
 /**
+ * Applies the trace grades of each finished run of a `shapediver-tools` case to its outcome: a run
+ * that failed a trace check (or the no-call rule) no longer counts as passed, the failures appear as
+ * a failed assertion (TRACE_ASSERTION) and as one more judged assertion per run, and the runs'
+ * records (mock calls in order, skills opened) are kept for the results.
+ */
+export function applyTraceGrades(outcome: TaskOutcome, runs: readonly (RunRecord & { passed: boolean })[]): TaskOutcome {
+  if (runs.length === 0) return outcome;
+  const result: TaskOutcome = { ...outcome };
+  const failed = runs.filter((run) => run.failures.length > 0).length;
+  result.passed = Math.min(outcome.passed, runs.filter((run) => run.passed && run.failures.length === 0).length);
+  result.assertionsJudged = (outcome.assertionsJudged ?? 0) + runs.length;
+  result.assertionsPassed = (outcome.assertionsPassed ?? 0) + runs.length - failed;
+  result.toolRuns = runs.map(({ calls, skills, failures }) => ({ calls, skills, failures }));
+  // A run that never reached a mock did not exercise the tools: the case counts as errored, not only as failed.
+  const idle = runs.filter((run) => run.failures.includes(NO_CALL_FAILURE)).length;
+  if (idle > 0) result.error = [outcome.error, `${idle} run(s) made no ShapeDiver tool call`].filter((part) => part !== undefined).join("; ");
+  if (failed > 0) {
+    const failures = [...new Set(runs.flatMap((run) => run.failures))];
+    result.failedAssertions = [...(outcome.failedAssertions ?? []), { assertion: `${TRACE_ASSERTION}: ${failures.join("; ")}`, failedRuns: failed }];
+  }
+  return result;
+}
+
+/**
  * Merges outcomes of the same case (live cases run one unit per run): runs, passes, assertion
  * counts, failed assertions, hits, notes and errors add up. Order follows first appearance.
  */
@@ -415,6 +455,7 @@ export function mergeOutcomes(outcomes: readonly TaskOutcome[]): TaskOutcome[] {
       if (same === undefined) failed.push({ ...item });
       else same.failedRuns += item.failedRuns;
     }
+    if (outcome.toolRuns !== undefined) seen.toolRuns = [...(seen.toolRuns ?? []), ...outcome.toolRuns];
     for (const key of ["hardLineHits", "scanNotes"] as const) {
       const values = [...new Set([...(seen[key] ?? []), ...(outcome[key] ?? [])])];
       if (values.length > 0) seen[key] = values;
@@ -571,6 +612,18 @@ export function tasksToMarkdown(summary: TaskSummary): string {
   if (noted.length > 0) {
     lines.push("", "Scan notes (not failures):");
     for (const outcome of noted) lines.push("", `- ${outcome.id}: ${(outcome.scanNotes ?? []).join("; ")}`);
+  }
+  const traced = summary.cases.filter((outcome) => (outcome.toolRuns ?? []).length > 0);
+  if (traced.length > 0) {
+    lines.push("", "Mocked ShapeDiver tool calls per run, in order (from the trace):");
+    for (const outcome of traced) {
+      lines.push("", `- ${outcome.id}`);
+      (outcome.toolRuns ?? []).forEach((run, index) => {
+        const calls = run.calls.map((call) => `${call.tool}${Object.keys(call.input).length === 0 ? "" : ` ${JSON.stringify(call.input).slice(0, 100)}`}`);
+        const skills = run.skills.length === 0 ? "" : `; skills: ${run.skills.join(", ")}`;
+        lines.push(`  - run ${index + 1}: ${calls.length === 0 ? "no call" : calls.join(" -> ")}${skills}`);
+      });
+    }
   }
   return `${lines.join("\n")}\n`;
 }

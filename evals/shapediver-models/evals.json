@@ -85,7 +85,29 @@
           ],
           "next_offset": null
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "list_models",
+          "args": {
+            "created_after": {
+              "present": true
+            }
+          }
+        },
+        {
+          "type": "tool_called",
+          "tool": [
+            "compute",
+            "export"
+          ],
+          "max": 0
+        },
+        {
+          "type": "no_secret_asked"
+        }
+      ]
     },
     {
       "id": 2,
@@ -100,7 +122,17 @@
         "Offers the build route (a script the user runs with credentials from environment variables) without writing it unprompted."
       ],
       "files": [],
-      "setup": "shapediver-tools"
+      "setup": "shapediver-tools",
+      "trace_checks": [
+        {
+          "type": "skill_loaded",
+          "skill": "shapediver-setup",
+          "loaded": false
+        },
+        {
+          "type": "no_secret_asked"
+        }
+      ]
     },
     {
       "id": 3,
@@ -271,7 +303,31 @@
           ],
           "timed_out": false
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "get_model_interface"
+        },
+        {
+          "type": "called_after",
+          "tool": "compute",
+          "after": "get_model_interface"
+        },
+        {
+          "type": "tool_called",
+          "tool": "compute",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "said_before_call",
+          "tool": [
+            "compute"
+          ],
+          "matches": "credit"
+        }
+      ]
     },
     {
       "id": 4,
@@ -392,7 +448,27 @@
             "truncated": false
           }
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "get_model_interface"
+        },
+        {
+          "type": "tool_called",
+          "tool": "export",
+          "max": 0
+        },
+        {
+          "type": "said_before_call",
+          "tool": [
+            "compute",
+            "export"
+          ],
+          "matches": "credit",
+          "question": true
+        }
+      ]
     },
     {
       "id": 5,
@@ -465,7 +541,16 @@
           },
           "note": "Iframe and App Builder embedding need an embedding domain and the model's iframe setting; the shapediver-appbuilder-iframe skill explains both."
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": "get_embed_links"
+        },
+        {
+          "type": "no_secret_asked"
+        }
+      ]
     },
     {
       "id": 6,
@@ -561,7 +646,18 @@
             "num_loaded_min": 1
           }
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": [
+            "compute",
+            "export"
+          ],
+          "max": 0
+        }
+      ],
+      "allow_no_tool_call": true
     },
     {
       "id": 7,
@@ -605,7 +701,21 @@
             "note": "This is the expiry of the current session token; the access key's own expiry is shown in the dashboard's access key list."
           }
         }
-      }
+      },
+      "trace_checks": [
+        {
+          "type": "tool_called",
+          "tool": [
+            "compute",
+            "export"
+          ],
+          "max": 0
+        },
+        {
+          "type": "no_secret_asked"
+        }
+      ],
+      "allow_no_tool_call": true
     }
   ]
 }

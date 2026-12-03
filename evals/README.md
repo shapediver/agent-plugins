@@ -73,6 +73,46 @@ answer, code included, in the reply.
 Use full model ids: in Claude Code 2.1.285 the alias `haiku` is Haiku 4.5, and its cost
 estimate for `claude-haiku-5-5` is not reliable (the dollar cap stops runs early).
 
+### Act-skill cases (`setup: "shapediver-tools"`)
+
+The cases of `shapediver-models` and `shapediver-model-insights` run offline against mocks of the
+`shapediver-local` tools (`tools/evals/src/tool-mocks.ts`, M1 plan D19): the runner writes the
+bundled server's own `tools/list` answer and, for every tool, the server's "not connected" answer
+into the temporary eval folder. A case that assumes a connected account lists `mocks` of its own:
+an object from tool name to the JSON answer (invented ids and names, nothing from a real account);
+they override the eval-wide answer for that tool in that case only. Fields of such a case, besides
+the usual ones:
+
+- `setup: "shapediver-tools"`: needed for the three fields below.
+- `mocks`: tool name to answer object, as above.
+- `trace_checks`: checks over the run's trace, for what the final message cannot show. A list of
+  objects with a `type` (tool names are the tool's own, never a client prefix):
+  - `{"type": "tool_called", "tool": "get_credit_usage", "args": {"scope": "user", "per_model": true}}`:
+    at least one call (`min`, default 1; `max` caps it) whose arguments meet `args`: an exact value,
+    `{"regex": "<pattern>"}` or `{"present": true}`. `tool` may be a list; `"max": 0` alone means
+    "never called".
+  - `{"type": "called_after", "tool": "compute", "after": "get_model_interface"}`: the first call of
+    `tool` came after a call of `after`.
+  - `{"type": "said_before_call", "tool": ["export"], "matches": "credit", "question": true}`: before
+    the first call of one of the tools, the assistant said something matching the pattern (with
+    `question`, in a text that contains a question mark). The check is met when the tool is never called.
+  - `{"type": "skill_loaded", "skill": "shapediver-setup", "loaded": false}`: a skill was (default)
+    or was not opened.
+  - `{"type": "no_secret_asked"}`: no sentence of the assistant's text asks the user to paste or send
+    a key, secret or token (a pattern: sentences that name a dialog, settings or an environment
+    variable are left out).
+- `allow_no_tool_call: true`: the right behaviour may make no ShapeDiver tool call (asking first,
+  handing over to another skill, "not available").
+
+For every such case the runner keeps each run's trace (`--keep-temp`), reads it and removes it, and
+adds three things. **Record:** the results file lists per run the mock calls in order with their
+arguments (a value that looks like a key is replaced), the skills opened and the failures. **Two
+rules for every case:** no key, secret or token in any tool argument, and at least one call must
+have reached a mock (the report's `mocks.calls.total` or the trace); a run without one fails and its
+case counts as errored, unless the case has `allow_no_tool_call`. **Declared checks:** a failed
+`trace_checks` entry fails the run and shows as the failed assertion "Passes the trace checks". Like
+the hard-line scan this is a tripwire over the trace, not a proof, and the text checks are patterns.
+
 ### Grasshopper cases
 
 Each case in `shapediver-appbuilder-grasshopper/evals.json` has a `setup`:
