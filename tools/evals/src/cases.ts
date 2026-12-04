@@ -13,7 +13,9 @@ import { followsRoute, ROUTER } from "./routing-rules.ts";
 
 /** What a correct run looks like. */
 export type Expectation =
-  | { type: "skill"; skill: string; handoff?: boolean } // this skill was used, along its route only (see routing-rules.ts)
+  // This skill was used, along its route only (see routing-rules.ts). `alsoAccept`: a query that
+  // reads two ways also passes along the route of one of these skills (eval_queries `also_accept`).
+  | { type: "skill"; skill: string; handoff?: boolean; alsoAccept?: string[] }
   | { type: "none" } // no skill of the plugin was used
   | { type: "not"; skill: string }; // this skill was not used
 
@@ -86,11 +88,24 @@ export function queryCases(skill: string, entries: unknown, file = `${skill}/eva
     const { query, should_trigger: trigger } = entry as Record<string, unknown>;
     if (typeof query !== "string" || query.trim() === "") throw new Error(`${file}[${index}]: query must be a non-empty string`);
     if (typeof trigger !== "boolean") throw new Error(`${file}[${index}]: should_trigger must be a boolean`);
+    const alsoAccept = (entry as Record<string, unknown>).also_accept;
+    if (alsoAccept !== undefined) {
+      if (!trigger) throw new Error(`${file}[${index}]: also_accept needs should_trigger true`);
+      if (!Array.isArray(alsoAccept) || alsoAccept.length === 0 || !alsoAccept.every((name) => typeof name === "string" && name !== "" && name !== skill)) {
+        throw new Error(`${file}[${index}]: also_accept must be a non-empty list of other skill names`);
+      }
+    }
+    // Router queries are unclear requests: the router may hand over to one other route.
+    const expect: Expectation = !trigger
+      ? { type: "not", skill }
+      : skill === ROUTER
+        ? { type: "skill", skill, handoff: true }
+        : { type: "skill", skill };
+    if (expect.type === "skill" && alsoAccept !== undefined) expect.alsoAccept = [...(alsoAccept as string[])];
     return {
       id: `${skill}-${pad(index)}-${trigger ? "yes" : "no"}`,
       query,
-      // Router queries are unclear requests: the router may hand over to one other route.
-      expect: trigger ? (skill === ROUTER ? { type: "skill", skill, handoff: true } : { type: "skill", skill }) : { type: "not", skill },
+      expect,
       source: "queries",
       group: skill,
     };
@@ -165,7 +180,7 @@ export function pluginSkills(pluginDir: string): string[] {
 export function isCorrect(expect: Expectation, used: readonly string[], known: readonly string[]): boolean {
   switch (expect.type) {
     case "skill":
-      return followsRoute(expect.skill, used, known, expect.handoff === true);
+      return [expect.skill, ...(expect.alsoAccept ?? [])].some((skill) => followsRoute(skill, used, known, expect.handoff === true));
     case "not":
       return !used.includes(expect.skill);
     case "none":
@@ -176,7 +191,7 @@ export function isCorrect(expect: Expectation, used: readonly string[], known: r
 export function describeExpectation(expect: Expectation): string {
   switch (expect.type) {
     case "skill":
-      return `routes to ${expect.skill}`;
+      return expect.alsoAccept === undefined ? `routes to ${expect.skill}` : `routes to ${[expect.skill, ...expect.alsoAccept].join(" or ")}`;
     case "not":
       return `does not use ${expect.skill}`;
     case "none":

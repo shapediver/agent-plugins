@@ -5,7 +5,18 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT } from "../../build/src/paths.ts";
-import { filterCases, isCorrect, loadCases, NONE_GROUP, pluginSkills, queryCases, readJsonFile, routingCases } from "../src/cases.ts";
+import {
+  describeExpectation,
+  type Expectation,
+  filterCases,
+  isCorrect,
+  loadCases,
+  NONE_GROUP,
+  pluginSkills,
+  queryCases,
+  readJsonFile,
+  routingCases,
+} from "../src/cases.ts";
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/routing-cases.json", import.meta.url));
 
@@ -43,6 +54,17 @@ test("eval_queries convert to skill / not-skill expectations", () => {
     ],
   );
   assert.throws(() => queryCases("x", [{ query: "q" }]), /should_trigger must be a boolean/);
+});
+
+test("eval_queries also_accept adds other routes to a should_trigger case", () => {
+  const [both] = queryCases("shapediver-platform-backend", [
+    { query: "query my models using the SDK", should_trigger: true, also_accept: ["shapediver-models"] },
+  ]);
+  assert.deepEqual(both?.expect, { type: "skill", skill: "shapediver-platform-backend", alsoAccept: ["shapediver-models"] });
+  assert.throws(() => queryCases("x", [{ query: "q", should_trigger: false, also_accept: ["y"] }]), /also_accept needs should_trigger true/);
+  assert.throws(() => queryCases("x", [{ query: "q", should_trigger: true, also_accept: [] }]), /also_accept must be/);
+  assert.throws(() => queryCases("x", [{ query: "q", should_trigger: true, also_accept: "y" }]), /also_accept must be/);
+  assert.throws(() => queryCases("x", [{ query: "q", should_trigger: true, also_accept: ["x"] }]), /also_accept must be/);
 });
 
 test("readJsonFile strips a byte order mark", () => {
@@ -134,6 +156,17 @@ test("isCorrect follows the expectation", () => {
   assert.equal(isCorrect({ type: "not", skill: "shapediver-viewer" }, ["shapediver-viewer"], known), false);
   assert.equal(isCorrect({ type: "none" }, ["some-other-skill"], known), true);
   assert.equal(isCorrect({ type: "none" }, ["shapediver-router"], known), false);
+});
+
+test("isCorrect with alsoAccept passes along the expected route or an accepted one", () => {
+  const known = ["shapediver-router", "shapediver-models", "shapediver-platform-backend", "shapediver-setup"];
+  const both: Expectation = { type: "skill", skill: "shapediver-platform-backend", alsoAccept: ["shapediver-models"] };
+  assert.equal(isCorrect(both, ["shapediver-platform-backend"], known), true);
+  assert.equal(isCorrect(both, ["shapediver-models"], known), true);
+  assert.equal(isCorrect(both, ["shapediver-router", "shapediver-models"], known), true);
+  assert.equal(isCorrect(both, [], known), false);
+  assert.equal(isCorrect(both, ["shapediver-models", "shapediver-setup"], known), false);
+  assert.equal(describeExpectation(both), "routes to shapediver-platform-backend or shapediver-models");
 });
 
 test("pluginSkills lists the shipped skills", () => {

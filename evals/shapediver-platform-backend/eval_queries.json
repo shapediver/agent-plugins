@@ -5,7 +5,8 @@
   },
   {
     "query": "query my ShapeDiver models using the Platform SDK",
-    "should_trigger": true
+    "should_trigger": true,
+    "also_accept": ["shapediver-models"]
   },
   {
     "query": "add an embedding domain with the ShapeDiver Platform API",

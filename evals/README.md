@@ -5,7 +5,7 @@ Routing evals for the `shapediver` plugin, run per client (M0 plan, WP9). They c
 ## Cases
 
 - `routing/cases.json`: `[{ "query", "expected_skill", "kind" }]`. `expected_skill` is a skill name, or `null` for requests that must not trigger any ShapeDiver skill. `kind` is `act`, `build` or another label; `act` and `build` cases form pairs on the same topic.
-- `<skill>/eval_queries.json`: `[{ "query", "should_trigger" }]` (agentskills.io format). `true` means the skill must be used; `false` means it must not be.
+- `<skill>/eval_queries.json`: `[{ "query", "should_trigger" }]` (agentskills.io format). `true` means the skill must be used; `false` means it must not be. A `true` entry that reads two ways may add `"also_accept": ["<skill>"]`: the run also passes along that skill's route (M1 plan, D25).
 - `<skill>/evals.json`: task-quality cases (agentskills.io format), run by `npm run eval:tasks:claude`; see "Task-quality evals" below. The routing runners do not read them.
 
 Case ids are `routing-<nnn>-<slug>` and `<skill>-<nnn>-yes|no`; use them with `--case`.

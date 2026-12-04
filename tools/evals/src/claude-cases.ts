@@ -66,7 +66,8 @@ export function gradersFor(routingCase: RoutingCase, knownSkills: readonly strin
     case "skill": {
       // The App Builder family entry also counts when one family skill opens directly.
       const members = knownSkills.filter((skill) => skill.startsWith(`${APPBUILDER_FAMILY}-`));
-      const accepted = expect.skill === APPBUILDER_FAMILY ? [expect.skill, ...members] : [expect.skill];
+      const alternatives = expect.alsoAccept ?? [];
+      const accepted = expect.skill === APPBUILDER_FAMILY ? [expect.skill, ...members] : [expect.skill, ...alternatives];
       const graders: Record<string, unknown>[] = [
         { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern(accepted), min: 1 },
       ];
@@ -74,7 +75,12 @@ export function gradersFor(routingCase: RoutingCase, knownSkills: readonly strin
       // "one route", so only the router's use is graded here (the Codex runner checks more).
       if (expect.handoff === true) return graders;
       const route = routeFor(expect.skill);
-      const allowed = expect.skill === APPBUILDER_FAMILY ? [...route.allowed, ...members] : route.allowed;
+      // With alternatives, any skill on one of the accepted routes may load; tool_used graders cannot
+      // say "only one of these routes", so loading two accepted skills also passes here.
+      const allowed =
+        expect.skill === APPBUILDER_FAMILY
+          ? [...route.allowed, ...members]
+          : [...new Set([...route.allowed, ...alternatives.flatMap((skill) => routeFor(skill).allowed)])];
       const forbidden = knownSkills.filter((skill) => !allowed.includes(skill));
       if (forbidden.length > 0) {
         graders.push({ name: NO_OTHER_SKILL, type: "tool_used", tool: "Skill", input_match: skillInputPattern(forbidden), min: 0, max: 0 });

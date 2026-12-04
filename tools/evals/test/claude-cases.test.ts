@@ -60,6 +60,22 @@ test("route graders allow the family router and forbid every other skill", () =>
   assert.equal(gradersFor(setup, KNOWN).some((grader) => grader.type === "tool_order"), false);
 });
 
+test("also_accept lets the accepted skill pass and keeps forbidding the rest", () => {
+  const known = [...KNOWN, "shapediver-models"];
+  const [both] = queryCases("shapediver-platform-backend", [{ query: "q", should_trigger: true, also_accept: ["shapediver-models"] }]);
+  assert.ok(both !== undefined);
+  const graders = gradersFor(both, known);
+  const used = new RegExp(String(graders.find((grader) => grader.name === GRADER_NAME)?.input_match));
+  assert.ok(used.test('{"skill":"shapediver-platform-backend"}'));
+  assert.ok(used.test('{"skill":"shapediver:shapediver-models"}'));
+  assert.ok(!used.test('{"skill":"shapediver-setup"}'));
+  const forbidden = new RegExp(String(graders.find((grader) => grader.name === NO_OTHER_SKILL)?.input_match));
+  assert.ok(!forbidden.test('{"skill":"shapediver-models"}'));
+  assert.ok(!forbidden.test('{"skill":"shapediver-router"}'));
+  assert.ok(forbidden.test('{"skill":"shapediver-setup"}'));
+  assert.ok(forbidden.test('{"skill":"shapediver-appbuilder-fork"}'));
+});
+
 test("router queries grade only the router's use; they may hand over", () => {
   const [router] = queryCases("shapediver-router", [{ query: "how do I embed a model?", should_trigger: true }]);
   assert.ok(router !== undefined);
