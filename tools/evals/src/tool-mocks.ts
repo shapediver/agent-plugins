@@ -160,6 +160,21 @@ export interface ToolMocks {
   answers: ReadonlyMap<string, string>;
 }
 
+/**
+ * Which act skill each tool belongs to, read from the tool's own description ("Open the
+ * shapediver-models skill before the first call", M1 plan D23). Tools that name no skill to open
+ * (`whoami`) are left out. Used by the routing graders for D25: an account request may be answered
+ * with its skill's tools without opening the skill.
+ */
+export function toolSkills(tools: readonly ListedTool[]): Map<string, string> {
+  const skills = new Map<string, string>();
+  for (const tool of tools) {
+    const skill = /\bOpen the (shapediver-[a-z0-9-]+) skill\b/.exec(tool.description ?? "")?.[1];
+    if (skill !== undefined) skills.set(tool.name, skill);
+  }
+  return skills;
+}
+
 /** Asks the bundled server for its tools and pairs each with the "not connected" answer. */
 export async function buildToolMocks(server?: string, env?: NodeJS.ProcessEnv): Promise<ToolMocks> {
   const tools = await listServerTools(server, env);

@@ -9,7 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { followsRoute, ROUTER } from "./routing-rules.ts";
+import { followsRoute, ROUTER, routeFor } from "./routing-rules.ts";
 
 /** What a correct run looks like. */
 export type Expectation =
@@ -176,11 +176,34 @@ export function pluginSkills(pluginDir: string): string[] {
     .sort();
 }
 
-/** Whether a run that used `used` (skill names, in load order) meets the expectation. */
-export function isCorrect(expect: Expectation, used: readonly string[], known: readonly string[]): boolean {
+/** The account tools a run called, and which act skill each tool belongs to (`toolSkills`). */
+export interface AccountCalls {
+  /** Tool names as the server lists them (`list_models`), in call order. */
+  calls: readonly string[];
+  toolSkill: ReadonlyMap<string, string>;
+}
+
+/**
+ * Whether a run reached `skill` by its tools instead of opening it (M1 plan, D25): it called a tool
+ * of that skill, and every plugin skill it did open is on that skill's route (the router may load).
+ */
+export function usedSkillTools(skill: string, used: readonly string[], known: readonly string[], account: AccountCalls): boolean {
+  if (!account.calls.some((tool) => account.toolSkill.get(tool) === skill)) return false;
+  const allowed = routeFor(skill).allowed;
+  return used.filter((name) => known.includes(name)).every((name) => allowed.includes(name));
+}
+
+/**
+ * Whether a run that used `used` (skill names, in load order) meets the expectation. With
+ * `account`, a request whose accepted skill is an act skill also passes when the run called that
+ * skill's tools without opening it (D25); runners that cannot see tool calls leave it out.
+ */
+export function isCorrect(expect: Expectation, used: readonly string[], known: readonly string[], account?: AccountCalls): boolean {
   switch (expect.type) {
     case "skill":
-      return [expect.skill, ...(expect.alsoAccept ?? [])].some((skill) => followsRoute(skill, used, known, expect.handoff === true));
+      return [expect.skill, ...(expect.alsoAccept ?? [])].some(
+        (skill) => followsRoute(skill, used, known, expect.handoff === true) || (account !== undefined && usedSkillTools(skill, used, known, account)),
+      );
     case "not":
       return !used.includes(expect.skill);
     case "none":

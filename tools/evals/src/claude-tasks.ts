@@ -22,9 +22,9 @@
 // SHAPEDIVER_* variables, and live cases need --live-account to say whose account they run in.
 
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { PLUGIN_DIR, REPO_ROOT } from "../../build/src/paths.ts";
 import { readJsonFile } from "./cases.ts";
@@ -34,6 +34,7 @@ import { loadLibrary, mergeScans, scanCanvas, scanToolCalls, toolName, traceTool
 import { captureCanvas, resetDefinition, ROUTER_COOLDOWN_MS, sleep, withRhino, type RhinoServer } from "./rhino-control.ts";
 import { today } from "./score.ts";
 import { buildToolMocks, writeToolMocks, type ToolMocks } from "./tool-mocks.ts";
+import { removeRunFolder, reportTracePaths } from "./run-folders.ts";
 import { gradeRun } from "./trace-checks.ts";
 import {
   addScanFindings,
@@ -356,22 +357,6 @@ export async function main(argv: readonly string[]): Promise<number> {
   return summary.pass ? 0 : 1;
 }
 
-/** The trace file (or the leftover folder of a run without one) of every run in a report, every case and arm, errored runs included. */
-function reportTracePaths(report: unknown): string[] {
-  const cases = (report as { cases?: unknown }).cases;
-  const paths: string[] = [];
-  for (const entry of Array.isArray(cases) ? cases : []) {
-    for (const runs of Object.values((entry as { arms?: Record<string, unknown> }).arms ?? {})) {
-      for (const run of Array.isArray(runs) ? runs : []) {
-        const path = (run as { tracePath?: unknown }).tracePath;
-        // A run that wrote no trace can still have left its `e-XXXX` folder.
-        if (typeof path === "string" && (existsSync(path) || (basename(dirname(dirname(path))).startsWith("e-") && existsSync(dirname(dirname(path)))))) paths.push(path);
-      }
-    }
-  }
-  return paths;
-}
-
 /** The router inside a default macOS Rhino install, when it exists. */
 function defaultRhinoRouter(version: string): string | undefined {
   if (process.platform !== "darwin") return undefined;
@@ -525,34 +510,6 @@ function scanRun(taskCase: TaskCase, tracePath: string | undefined, library: Rea
     rmSync(file, { force: true });
   }
   return mergeScans(results);
-}
-
-/**
- * Removes a run's temporary folder (`…/e-XXXX/out/trace.jsonl`), or at least its trace.
- * claude plugin eval leaves the folder read-only and seals the plugin's home in `sealed/`
- * (mode 000), so the folder and `sealed/` are made writable first.
- */
-function removeRunFolder(tracePath: string): void {
-  const root = dirname(dirname(tracePath));
-  if (basename(root).startsWith("e-")) {
-    for (const dir of [root, join(root, "sealed")]) {
-      try {
-        if (existsSync(dir)) chmodSync(dir, 0o700);
-      } catch {
-        // Not ours to change; the removal below reports what is left.
-      }
-    }
-  }
-  for (const target of basename(root).startsWith("e-") ? [root, tracePath] : [tracePath]) {
-    try {
-      rmSync(target, { recursive: true, force: true });
-      if (!existsSync(target)) return;
-    } catch {
-      // Try the trace alone next.
-    }
-  }
-  if (existsSync(tracePath)) console.error(`  could not remove ${tracePath}; delete it by hand`);
-  else console.error(`  trace removed; ${root} is left (not removable by the runner)`);
 }
 
 if (import.meta.main) await runCli(main);

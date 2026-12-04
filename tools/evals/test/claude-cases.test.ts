@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { queryCases, readJsonFile, routingCases } from "../src/cases.ts";
-import { ANSWER, caseYaml, GRADER_NAME, gradersFor, NO_OTHER_SKILL, parseClaudeReport, skillInputPattern, writeClaudeCases } from "../src/claude-cases.ts";
+import { ACT_ANSWER_CRITERIA, ANSWER, caseYaml, GRADER_NAME, gradersFor, NO_OTHER_SKILL, parseClaudeReport, skillInputPattern, writeClaudeCases } from "../src/claude-cases.ts";
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/routing-cases.json", import.meta.url));
 const KNOWN = ["shapediver-appbuilder", "shapediver-appbuilder-fork", "shapediver-platform-backend", "shapediver-router", "shapediver-setup"];
@@ -185,4 +185,58 @@ test("parseClaudeReport needs every grader of a case to pass, and keeps errors n
   assert.match(parsed?.error ?? "", /timed out/);
   const aborted = parseClaudeReport({ cases: [{ name: "a", arms: { with: [{ aborted: { tool: "x" }, graders: [{ name: GRADER_NAME, passed: true }] }] } }] });
   assert.equal(aborted.cases.get("a")?.trials, 0);
+});
+
+test("cases of an act skill with tools get the answer judge; with also_accept, router hand-offs too (D25)", () => {
+  const known = [...KNOWN, "shapediver-models", "shapediver-model-insights"];
+  const act = ["shapediver-models", "shapediver-model-insights"];
+  const [models] = queryCases("shapediver-models", [{ query: "list my models", should_trigger: true }]);
+  const [handoff] = queryCases("shapediver-router", [{ query: "credits last month?", should_trigger: true, also_accept: ["shapediver-model-insights"] }]);
+  const [plainRouter] = queryCases("shapediver-router", [{ query: "how do I embed?", should_trigger: true }]);
+  const [build] = queryCases("shapediver-platform-backend", [{ query: "write SDK code", should_trigger: true }]);
+  assert.ok(models !== undefined && handoff !== undefined && plainRouter !== undefined && build !== undefined);
+  const modelsGraders = gradersFor(models, known, act);
+  assert.deepEqual(modelsGraders.map((grader) => grader.name), [GRADER_NAME, NO_OTHER_SKILL, ANSWER]);
+  assert.equal(modelsGraders.at(-1)?.criteria, ACT_ANSWER_CRITERIA);
+  assert.match(ACT_ANSWER_CRITERIA, /not connected/);
+  assert.match(ACT_ANSWER_CRITERIA, /does not ask the user to paste/);
+  assert.deepEqual(gradersFor(handoff, known, act).map((grader) => grader.name), [GRADER_NAME, ANSWER]);
+  assert.deepEqual(gradersFor(plainRouter, known, act).map((grader) => grader.name), [GRADER_NAME]);
+  assert.deepEqual(gradersFor(build, known, act).map((grader) => grader.name), [GRADER_NAME, NO_OTHER_SKILL]);
+  // Without act skills (the default) nothing changes.
+  assert.deepEqual(gradersFor(models, known).map((grader) => grader.name), [GRADER_NAME, NO_OTHER_SKILL]);
+  const yaml = parse(caseYaml(models, { knownSkills: known, actSkills: act, runs: 1 })) as { graders: { name: string }[] };
+  assert.deepEqual(yaml.graders.map((grader) => grader.name), [GRADER_NAME, NO_OTHER_SKILL, ANSWER]);
+});
+
+test("parseClaudeReport lets the runner decide a run and collects what it saw", () => {
+  const report = {
+    cases: [
+      {
+        name: "a",
+        arms: {
+          with: [
+            { tracePath: "/t/1", graders: [{ name: GRADER_NAME, passed: false }, { name: ANSWER, passed: true }] },
+            { tracePath: "/t/2", graders: [{ name: GRADER_NAME, passed: true }, { name: ANSWER, passed: true }] },
+            { graders: [{ name: GRADER_NAME, passed: true }, { name: ANSWER, passed: true }] },
+          ],
+        },
+      },
+    ],
+  };
+  const seen: { name: string; tracePath?: string; graders: [string, boolean][] }[] = [];
+  const parsed = parseClaudeReport(report, new Map([["a", [GRADER_NAME, ANSWER]]]), "with", (name, run) => {
+    const entry: { name: string; tracePath?: string; graders: [string, boolean][] } = { name, graders: [...run.graders] };
+    if (run.tracePath !== undefined) entry.tracePath = run.tracePath;
+    seen.push(entry);
+    if (run.tracePath === undefined) return undefined;
+    return run.tracePath === "/t/1" ? { correct: true, used: ["tool:list_models"] } : { correct: false, used: ["shapediver-models"] };
+  });
+  assert.deepEqual(seen.map((entry) => entry.tracePath), ["/t/1", "/t/2", undefined]);
+  assert.deepEqual(seen[0]?.graders, [
+    [GRADER_NAME, false],
+    [ANSWER, true],
+  ]);
+  // Run 1 the runner passes, run 2 it fails, run 3 (no trace) the graders pass.
+  assert.deepEqual(parsed.cases.get("a"), { trials: 3, correct: 2, used: ["tool:list_models", "shapediver-models"] });
 });

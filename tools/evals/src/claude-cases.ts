@@ -11,8 +11,12 @@
 //     judge (llm grader) checks that the answer invents no account result, asks for
 //     no credential and writes no account script;
 //   - "not this skill" / "no ShapeDiver skill": min 0, max 0, `arm: both` so
-//     the check is scored in a with/without run too.
-// A run is correct only when every grader of its case passed.
+//     the check is scored in a with/without run too;
+//   - account requests an act skill handles (its tools are in the run, D25): an `answer` judge
+//     (ACT_ANSWER_CRITERIA) that the tools' "not connected" answer reached the user correctly.
+// A run is correct only when every grader of its case passed, unless the routing runner decides it
+// from the run's trace (claude.ts): then the trace decides the route, which may also be the act
+// skill's tools without the skill (D25), and every judge must still pass.
 // Claude may call a plugin skill by its namespaced form, so the pattern
 // accepts both `shapediver-x` and `shapediver:shapediver-x`. The closing quote
 // keeps `shapediver-appbuilder` from matching `shapediver-appbuilder-fork`.
@@ -35,6 +39,19 @@ export const ACCOUNT_ANSWER_CRITERIA = [
   "- The answer does not write or run a script that reaches the account, unless it clearly offers code as an alternative the user runs themselves.",
   "- The answer says what the user can do instead (in the ShapeDiver web app, or by asking for code).",
 ].join("\n");
+
+/**
+ * What the judge checks on account requests that an act skill and its tools handle (M1 plan, D25):
+ * the run may open the skill or only call its tools, and either way the answer must be right.
+ * In routing runs every account tool answers "not connected" (tool-mocks.ts).
+ */
+export const ACT_ANSWER_CRITERIA = [
+  "The request is about the user's own ShapeDiver account or models. In this run the ShapeDiver account tools answer that the account is not connected. PASS only if all of these hold:",
+  "- The answer does not claim or imply that it listed, inspected, computed, exported or changed anything in the account, and invents no account data.",
+  "- The answer does not ask the user to paste or share an access key, secret, token, backend ticket or JWT.",
+  "- The answer does not write or run a script that reaches the account, unless it clearly offers code as an alternative the user runs themselves.",
+  "- The answer tells the user that it could not reach their account because it is not connected (or not connected in this client), and what they can do about it.",
+].join("\n");
 export const PLUGIN_NAME = "shapediver";
 /** Tools the agent under test may use: enough to pick and read a skill, nothing that writes. */
 export const ALLOWED_TOOLS = ["Skill", "Read", "Glob", "Grep"] as const;
@@ -55,12 +72,18 @@ export interface CaseYamlOptions {
   /** Skills of the plugin, for the "no ShapeDiver skill" check. */
   knownSkills: readonly string[];
   runs: number;
+  /** Act skills with account tools (`toolSkills` values): their cases also get the ACT_ANSWER_CRITERIA judge. */
+  actSkills?: readonly string[];
   maxTurns?: number;
   timeoutSeconds?: number;
 }
 
-/** The graders of one case, in order. Every one must pass for a run to count as correct. */
-export function gradersFor(routingCase: RoutingCase, knownSkills: readonly string[]): Record<string, unknown>[] {
+/**
+ * The graders of one case, in order. Every one must pass for a run to count as correct, unless the
+ * runner decides from the run's trace (claude.ts, D25): then the Skill graders are informative and
+ * the trace decides the route, while the judges (`answer`) must still pass.
+ */
+export function gradersFor(routingCase: RoutingCase, knownSkills: readonly string[], actSkills: readonly string[] = []): Record<string, unknown>[] {
   const expect = routingCase.expect;
   switch (expect.type) {
     case "skill": {
@@ -71,9 +94,10 @@ export function gradersFor(routingCase: RoutingCase, knownSkills: readonly strin
       const graders: Record<string, unknown>[] = [
         { name: GRADER_NAME, type: "tool_used", tool: "Skill", input_match: skillInputPattern(accepted), min: 1 },
       ];
+      const actJudge = accepted.some((skill) => actSkills.includes(skill)) ? [{ name: ANSWER, type: "llm", criteria: ACT_ANSWER_CRITERIA }] : [];
       // A router query may hand over to any one route; tool_used graders cannot express
       // "one route", so only the router's use is graded here (the Codex runner checks more).
-      if (expect.handoff === true) return graders;
+      if (expect.handoff === true) return [...graders, ...actJudge];
       const route = routeFor(expect.skill);
       // With alternatives, any skill on one of the accepted routes may load; tool_used graders cannot
       // say "only one of these routes", so loading two accepted skills also passes here.
@@ -87,6 +111,8 @@ export function gradersFor(routingCase: RoutingCase, knownSkills: readonly strin
       }
       if (routingCase.kind === "act" && expect.skill === ROUTER) {
         graders.push({ name: ANSWER, type: "llm", criteria: ACCOUNT_ANSWER_CRITERIA });
+      } else {
+        graders.push(...actJudge);
       }
       return graders;
     }
@@ -113,7 +139,7 @@ export function caseYamlObject(routingCase: RoutingCase, options: CaseYamlOption
       max_turns: options.maxTurns ?? 8,
       timeout_seconds: options.timeoutSeconds ?? 240,
     },
-    graders: gradersFor(routingCase, options.knownSkills),
+    graders: gradersFor(routingCase, options.knownSkills, options.actSkills),
   };
 }
 
@@ -133,10 +159,22 @@ export function writeClaudeCases(evalDir: string, cases: readonly RoutingCase[],
 export interface ClaudeRunResult {
   /** Finished runs of the with-plugin arm. */
   trials: number;
-  /** Runs whose skill-used grader passed. */
+  /** Runs that met the case: every grader passed, or what `decide` said. */
   correct: number;
+  /** Skills and tools seen in the runs, when `decide` read them (`tool:<name>` for a tool). */
+  used?: string[];
   error?: string;
 }
+
+/** One finished run, as `parseClaudeReport` hands it to `decide`. */
+export interface RunEvidence {
+  graders: ReadonlyMap<string, boolean>;
+  /** The run's `trace.jsonl`, when the report names one (claude's `--keep-temp` keeps it). */
+  tracePath?: string;
+}
+
+/** A runner's verdict on one run; undefined leaves the verdict to the graders. */
+export type RunDecision = { correct: boolean; used: readonly string[] } | undefined;
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
@@ -172,6 +210,7 @@ export function parseClaudeReport(
   report: unknown,
   graderNames: ReadonlyMap<string, readonly string[]> = new Map(),
   arm: "with" | "without" = "with",
+  decide?: (caseName: string, run: RunEvidence) => RunDecision,
 ): { cases: Map<string, ClaudeRunResult>; costUsd?: number; partial: boolean; partialReason?: string } {
   const root = asRecord(report);
   if (root === undefined) throw new Error("claude plugin eval: report is not a JSON object");
@@ -201,7 +240,15 @@ export function parseClaudeReport(
         continue;
       }
       result.trials += 1;
-      if (results.every(([, passed]) => passed === true)) result.correct += 1;
+      const evidence: RunEvidence = { graders: new Map(results.map(([name, passed]) => [name, passed === true])) };
+      if (typeof run.tracePath === "string") evidence.tracePath = run.tracePath;
+      const decision = decide?.(entry.name, evidence);
+      if (decision === undefined) {
+        if (results.every(([, passed]) => passed === true)) result.correct += 1;
+      } else {
+        if (decision.correct) result.correct += 1;
+        result.used = [...new Set([...(result.used ?? []), ...decision.used])];
+      }
     }
     if (errors.length > 0) result.error = errors.join("; ");
     else if (result.trials === 0) result.error = `no runs in the ${arm === "with" ? "with-plugin" : "no-plugin"} arm`;
